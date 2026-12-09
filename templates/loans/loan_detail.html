@@ -1,0 +1,1049 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}{{ appointment.loan_number }} - Loan Details{% endblock %}
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#loanCalculatorModal">
+                        <i class="fas fa-calculator"></i> Calculator
+                    </button>
+    <a href="{% url 'loans:loan_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-list-task"></i> View All Loans
+    </a>
+</div>
+{% endblock %}
+{% block page_title %}
+                <div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Loan Details <span class="mb-2 opacity-75" style="font-size: small;">
+                    <i class="fas fa-user"></i> Member: <a href="{% url 'members:member_detail' appointment.member.member_number %}" style="color: rgb(57, 98, 221); text-decoration: underline;">{{ appointment.member.get_full_name }}</a> &nbsp; |
+&nbsp;                     <i class="fas fa-tag"></i> {{ appointment.loan_product.name }} &nbsp; | &nbsp; 
+                    <i class="fas fa-calendar"></i> Applied {{ appointment.application_date|date:"M d, Y" }}
+                </span></div> 
+                <!-- <h1 class="h2 mb-2">{{ appointment.loan_number }}</h1> -->
+                 {% endblock %}
+{% block extra_css %}
+<style>
+    .loan-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 1.25rem;
+        border-top-left-radius: 7px;
+        border-top-right-radius: 7px;
+        margin-bottom: 1.5rem;
+    }
+    
+    .loan-icon {
+        width: 100px;
+        height: 100px;
+        border-radius: 50%;
+        border: 4px solid white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2.5rem;
+        background: rgba(255, 255, 255, 0.2);
+    }
+    
+    .info-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        height: 100%;
+    }
+    
+    .info-row {
+        padding: 0.5rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .info-row:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .nav-pills .nav-link {
+        color: #666;
+        border-radius: 8px;
+    }
+    
+    .nav-pills .nav-link.active {
+        background: #1B5E96;
+    }
+    
+    .status-badge {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 500;
+        font-size: 0.9rem;
+    }
+    
+    .status-pending {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+    }
+    
+    .status-approved {
+        background: #cfe2ff;
+        color: #084298;
+        border: 1px solid #b6d4fe;
+    }
+    
+    .status-disbursed,
+    .status-active {
+        background: #d1e7dd;
+        color: #0f5132;
+        border: 1px solid #badbcc;
+    }
+    
+    .status-completed {
+        background: #e2e3e5;
+        color: #383d41;
+        border: 1px solid #d3d6d8;
+    }
+    
+    .status-rejected {
+        background: #f8d7da;
+        color: #842029;
+        border: 1px solid #f5c2c7;
+    }
+    
+    /* .metric-card {
+        /* background: white; */
+        /* border-radius: 12px;
+        padding: 0.75rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        padding-top: 0px !important; */
+    } */
+    .metric-card {
+        /* border: none !important; */
+        background: none !important;
+           /* border: 1px solid var(--border-color); */
+            padding: 0.04rem !important;
+            min-height: auto !important;
+            border-right: 1px solid rgba(13,110,253,0.12) !important;
+            /* transition: transform 0.18s ease, box-shadow 0.18s ease !important; */
+        }
+    
+    .metric-icon {
+        font-size: 1.25rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .metric-value {
+         font-size: 1rem !important;
+        font-weight: 700;
+    }
+    
+    .metric-label {
+        color: #666;
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <!-- Loan Header -->
+    <div class="loan-header">
+        <div class="row align-items-center">
+            <div class="col-md-auto">
+                <div class="loan-icon">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                </div>
+            </div>
+            <div class="col-md">
+                <h1 class="h2 mb-2 font-monospace">{{ appointment.loan_number }}</h1>
+                <p class="mb-2 opacity-75">
+                    <i class="fas fa-user"></i> Member: <a href="{% url 'members:member_detail' appointment.member.member_number %}" style="color: white; text-decoration: underline;">{{ appointment.member.get_full_name }}</a> |
+                    <i class="fas fa-tag"></i> {{ appointment.loan_product.name }} |
+                    <i class="fas fa-calendar"></i> Applied {{ appointment.application_date|date:"M d, Y" }}
+                </p>
+                <div>
+                    <!-- <span class="status-badge status-{{ appointment.status|lower }}">
+                        <i class="fas fa-circle"></i> {{ appointment.get_status_display|title }}
+                    </span> -->
+                </div>
+            </div>
+            <div class="col-md-auto">
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <div class="btn-group gap-2" role="group">
+                        {% if appointment.status == 'pending' %}
+                        <a href="{% url 'loans:loan_approve' appointment.pk %}" class="btn btn-light btn-sm ajax-approve" data-url="{% url 'loans:loan_approve' appointment.pk %}">
+                            <i class="fas fa-check-circle"></i> Approve
+                        </a>
+                        <a href="{% url 'loans:loan_reject' appointment.pk %}" class="btn btn-light btn-sm">
+                            <i class="fas fa-times-circle"></i> Reject
+                        </a>
+                        {% elif appointment.status == 'approved' %}
+                        <a href="{% url 'loans:loan_disburse' appointment.pk %}" class="btn btn-light btn-sm ajax-disburse" data-url="{% url 'loans:loan_disburse' appointment.pk %}">
+                            <i class="fas fa-cash-stack"></i> Disburse
+                        </a>
+                        {% elif appointment.status == 'disbursed' or appointment.status == 'active' %}
+                        <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal"
+                            data-loan-id="{{ appointment.pk }}"
+                            data-member-id="{{ appointment.member.pk }}"
+                            data-member-name="{{ appointment.member.get_full_name }}"
+                            data-loan-number="{{ appointment.loan_number }}"
+                            data-outstanding="{{ appointment.outstanding_balance }}"
+                            data-installment="{{ appointment.monthly_installment }}">
+                            <i class="fas fa-plus-circle"></i> Record Repayment
+                        </button>
+                        {% endif %}
+                        {% if appointment.status != 'disbursed' and appointment.status != 'active' %}
+                        <button type="button" class="btn btn-outline-light btn-sm" id="openLoanUpdateBtn" data-bs-toggle="modal" data-bs-target="#loanUpdateModal">
+                            <i class="fas fa-edit"></i> Update Loan Details
+                        </button>
+                        {% endif %}
+                        <button type="button" class="btn btn-light btn-sm open-add-guarantor" id="openAddGuarantorGlobalBtn" data-loan-pk="{{ appointment.pk }}" title="Add Guarantor">
+                            <i class="fas fa-user-plus"></i> Add Guarantor
+                        </button>
+                        <a href="{% url 'loans:loan_print' appointment.pk %}?print=1" target="_blank" class="btn btn-light btn-sm">
+                            <i class="fas fa-print"></i> Print
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loan Metrics Overview -->
+    <div class="row g-3 mb-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <!-- <div class="metric-icon text-primary">
+                    <i class="fas fa-dollar-sign"></i>
+                </div> -->
+                <div class="metric-label">Principal Amount</div>
+                <div class="metric-value text-primary">UGX {{ appointment.approved_amount|default:appointment.requested_amount|floatformat:0|intcomma }}</div>
+                <small class="text-muted">{{ appointment.loan_product.name }}</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <!-- <div class="metric-icon text-warning">
+                    <i class="fas fa-percentage"></i>
+                </div> -->
+                <div class="metric-label">Interest & Duration</div>
+                <div class="metric-value text-warning">{{ appointment.interest_rate }}% / {{ appointment.repayment_period_months }}mo</div>
+                <small class="text-muted">Per month</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <!-- <div class="metric-icon text-danger">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div> -->
+                <div class="metric-label">Expected Interest</div>
+                <div class="metric-value text-danger">UGX {{ appointment.expected_interest|default:0|floatformat:0|intcomma }}</div>
+                <small class="text-muted">Total interest amount</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <!-- <div class="metric-icon text-success">
+                    <i class="fas fa-chart-pie"></i>
+                </div> -->
+                <div class="metric-label">Outstanding Balance</div>
+                <div class="metric-value text-success">UGX {{ appointment.outstanding_balance|default:0|floatformat:0|intcomma }}</div>
+                <small class="text-muted">Remaining</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabbed Content -->
+    <div class="row">
+
+    <!-- Update Loan Modal (loads form fragment via AJAX) -->
+    <div class="modal fade" id="loanUpdateModal" tabindex="-1">
+        <div class="modal-dialog modal-80w">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fas fa-edit"></i> Update Loan Details</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="loanUpdateModalBody">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div>
+                        <div class="mt-3 text-muted">Loading form...</div>
+                    </div>
+                </div>
+                <div class="modal-footer" id="loanUpdateModalFooter" style="display:none;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="loanUpdateSubmitBtn">Save changes</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function(){
+        var updateModal = document.getElementById('loanUpdateModal');
+        if(!updateModal) return;
+
+        updateModal.addEventListener('show.bs.modal', function (event) {
+            var body = document.getElementById('loanUpdateModalBody');
+            var footer = document.getElementById('loanUpdateModalFooter');
+            body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div><div class="mt-3 text-muted">Loading form...</div></div>';
+            footer.style.display = 'none';
+
+            fetch("{% url 'loans:loan_update' appointment.pk %}?ajax=1", {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(resp => resp.text())
+            .then(html => {
+                body.innerHTML = html;
+                footer.style.display = '';
+
+                // Bind submit button
+                var submitBtn = document.getElementById('loanUpdateSubmitBtn');
+                submitBtn.onclick = function(){
+                    var form = body.querySelector('form#loan-application-form');
+                    if(!form) return;
+                    var formData = new FormData(form);
+                    fetch("{% url 'loans:appointment_update_ajax' appointment.pk %}", {
+                        method: 'POST',
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                        body: formData
+                    }).then(r => r.json())
+                    .then(data => {
+                        if(data.success){
+                            window.location.href = data.redirect_url || window.location.href;
+                        } else {
+                            var alertHtml = '<div class="alert alert-danger">' + (data.message || 'Please correct the errors') + '</div>';
+                            if(data.errors){
+                                for(var f in data.errors){
+                                    alertHtml += '<div><strong>' + f + '</strong>: ' + data.errors[f].join(', ') + '</div>';
+                                }
+                            }
+                            var top = body.querySelector('.modal-body') || body;
+                            top.insertAdjacentHTML('afterbegin', alertHtml);
+                        }
+                    }).catch(err => {
+                        body.insertAdjacentHTML('afterbegin', '<div class="alert alert-danger">Network error</div>');
+                    });
+                };
+            }).catch(err => {
+                body.innerHTML = '<div class="alert alert-danger">Failed to load form.</div>';
+            });
+        });
+    });
+    </script>
+
+        
+        <div class="col-md-12">
+            <div class="info-card">
+                <ul class="nav nav-pills mb-3" id="loanTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="details-tab" data-bs-toggle="pill" data-bs-target="#details" type="button">
+                            <i class="fas fa-file-alt"></i> Loan Details
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="repayment-tab" data-bs-toggle="pill" data-bs-target="#repayment" type="button">
+                            <i class="fas fa-history"></i> Repayment Status
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="guarantor-tab" data-bs-toggle="pill" data-bs-target="#guarantor" type="button">
+                            <i class="fas fa-shield-alt"></i> Guarantors
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="timeline-tab" data-bs-toggle="pill" data-bs-target="#timeline" type="button">
+                            <i class="fas fa-timeline"></i> Timeline
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content" id="loanTabContent">
+                    <!-- Loan Details Tab -->
+                    <div class="tab-pane fade show active" id="details" role="tabpanel">
+                        <div class="row g-3">
+                            <!-- Column 1: Basic Information -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-info-circle"></i> Loan Information</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Loan Number</div>
+                                    <div class="info-value font-monospace">{{ appointment.loan_number }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Loan Product</div>
+                                    <div class="info-value">{{ appointment.loan_product.name }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Status</div>
+                                    <div class="info-value">
+                                        <span class="status-badge status-{{ appointment.status|lower }}" style="font-size: 0.8rem; padding: 0.3rem 0.6rem;">
+                                            {{ appointment.get_status_display|title }}
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Application Date</div>
+                                    <div class="info-value">{{ appointment.application_date|date:"M d, Y" }}</div>
+                                </div>
+                            </div>
+
+                            <!-- Column 2: Amount Information -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-coins"></i> Amount Details</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Requested Amount</div>
+                                    <div class="info-value text-primary">UGX {{ appointment.requested_amount|floatformat:0|intcomma }}</div>
+                                </div>
+                                {% if appointment.approved_amount %}
+                                <div class="info-row">
+                                    <div class="info-label">Approved Amount</div>
+                                    <div class="info-value text-success">UGX {{ appointment.approved_amount|floatformat:0|intcomma }}</div>
+                                </div>
+                                {% endif %}
+                                {% if appointment.disbursed_amount %}
+                                <div class="info-row">
+                                    <div class="info-label">Disbursed Amount</div>
+                                    <div class="info-value text-info">UGX {{ appointment.disbursed_amount|floatformat:0|intcomma }}</div>
+                                </div>
+                                {% endif %}
+                                <div class="info-row">
+                                    <div class="info-label">Total Paid</div>
+                                    <div class="info-value text-success">UGX {{ appointment.total_paid|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                            </div>
+
+                            <!-- Column 3: Terms & Repayment -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-calendar-alt"></i> Terms & Repayment</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Interest Rate</div>
+                                    <div class="info-value">{{ appointment.interest_rate }}% per month</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Repayment Period</div>
+                                    <div class="info-value">{{ appointment.repayment_period_months }} months</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Expected Interest</div>
+                                    <div class="info-value text-danger">UGX {{ appointment.expected_interest|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                                {% if appointment.monthly_installment %}
+                                <div class="info-row">
+                                    <div class="info-label">Monthly Installment</div>
+                                    <div class="info-value text-info">UGX {{ appointment.monthly_installment|floatformat:0|intcomma }}</div>
+                                </div>
+                                {% endif %}
+                                {% if appointment.disbursement_date %}
+                                <div class="info-row">
+                                    <div class="info-label">Disbursement Date</div>
+                                    <div class="info-value">{{ appointment.disbursement_date|date:"M d, Y" }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Column 4: Purpose & Collateral -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-file-text"></i> Interest & Fees</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Total Payable</div>
+                                    <div class="info-value text-danger">UGX {{ appointment.total_payable|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Expected Interest</div>
+                                    <div class="info-value text-primary">UGX {{ appointment.expected_interest|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Interest Paid</div>
+                                    <div class="info-value text-success">UGX {{ appointment.expected_interest_paid|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Interest Remaining</div>
+                                    <div class="info-value text-warning">UGX {{ appointment.expected_interest_remaining|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3 mt-3">
+                            <!-- Additional Details -->
+                            <div class="col-lg-12">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-info-circle"></i> Loan Purpose & Collateral</h6>
+                                <div class="row">
+                                    {% if appointment.purpose %}
+                                    <div class="col-lg-6">
+                                        <div class="info-row">
+                                            <div class="info-label">Purpose</div>
+                                            <div class="info-value">{{ appointment.purpose }}</div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    {% if appointment.collateral_description %}
+                                    <div class="col-lg-6">
+                                        <div class="info-row">
+                                            <div class="info-label">Collateral</div>
+                                            <div class="info-value">{{ appointment.collateral_description }}</div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% if appointment.notes %}
+                                <div class="info-row">
+                                    <div class="info-label">Notes</div>
+                                    <div class="info-value">{{ appointment.notes }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Repayment Status Tab -->
+                    <div class="tab-pane fade" id="repayment" role="tabpanel">
+                        {% if appointment.status == 'disbursed' or appointment.status == 'active' or appointment.status == 'completed' %}
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <div class="info-card text-center">
+                                    <div class="text-success" style="font-size: 1.5rem; margin-bottom: 0.5rem;">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                    <div style="font-size: 0.9rem; color: #666; margin-bottom: 0.5rem;">Total Paid</div>
+                                    <div style="font-size: 1.25rem; font-weight: 600; color: #28a745;">UGX {{ appointment.total_paid|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="info-card text-center">
+                                    <div class="text-warning" style="font-size: 1.5rem; margin-bottom: 0.5rem;">
+                                        <i class="fas fa-exclamation-circle"></i>
+                                    </div>
+                                    <div style="font-size: 0.9rem; color: #666; margin-bottom: 0.5rem;">Outstanding Balance</div>
+                                    <div style="font-size: 1.25rem; font-weight: 600; color: #ffc107;">UGX {{ appointment.outstanding_balance|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="info-card text-center">
+                                    <div class="text-info" style="font-size: 1.5rem; margin-bottom: 0.5rem;">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </div>
+                                    <div style="font-size: 0.9rem; color: #666; margin-bottom: 0.5rem;">Progress</div>
+                                    {% if appointment.approved_amount > 0 %}
+                                    <div style="font-size: 1.25rem; font-weight: 600; color: #0dcaf0;">{% widthratio appointment.total_paid appointment.approved_amount 100 %}%</div>
+                                    {% else %}
+                                    <div style="font-size: 1.25rem; font-weight: 600; color: #0dcaf0;">0%</div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        {% if appointment.approved_amount > 0 %}
+                        <div class="mb-4">
+                            <h6 class="mb-2">Repayment Progress</h6>
+                            <div class="progress" style="height: 30px;">
+                                <div class="progress-bar bg-success" role="progressbar" 
+                                     style="width: {% widthratio appointment.total_paid appointment.approved_amount 100 %}%">
+                                    {% widthratio appointment.total_paid appointment.approved_amount 100 %}% Repaid
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <div class="d-flex gap-2 mb-4">
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal">
+                                <i class="fas fa-plus-circle"></i> Record Repayment
+                            </button>
+                            <a href="{% url 'loans:loan_repayment' appointment.pk %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-external-link-alt"></i> Open Full Repayment Page
+                            </a>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-clock"></i> Loan Payment History</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-hover mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Transaction #</th>
+                                                <th>Amount</th>
+                                                <th>Method</th>
+                                                <th>Before</th>
+                                                <th>After</th>
+                                                <th>Reference</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for repayment in repayments %}
+                                            <tr>
+                                                <td>{{ repayment.transaction_date|date:"M d, Y" }}</td>
+                                                <td class="font-monospace">{{ repayment.transaction_number }}</td>
+                                                <td class="fw-bold text-success">UGX {{ repayment.amount|floatformat:0|intcomma }}</td>
+                                                <td>{{ repayment.get_payment_method_display }}</td>
+                                                <td>UGX {{ repayment.balance_before|floatformat:0|intcomma }}</td>
+                                                <td>UGX {{ repayment.balance_after|floatformat:0|intcomma }}</td>
+                                                <td>{{ repayment.reference_number|default:"-" }}</td>
+                                            </tr>
+                                            {% empty %}
+                                            <tr>
+                                                <td colspan="7" class="text-center py-4 text-muted">
+                                                    No loan repayments have been recorded yet.
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> Repayment information will be available once the loan is disbursed.
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Guarantor Tab -->
+                    <div class="tab-pane fade" id="guarantor" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-lg-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-users"></i> Guarantor Information</h6>
+                                <div id="guarantorListContainer">
+                                {% if appointment.guarantors.exists %}
+                                <div class="list-group">
+                                    {% for guarantor in appointment.guarantors.all %}
+                                    <div class="list-group-item">
+                                        <div class="d-flex justify-content-between align-items-start">
+                                            <div>
+                                                <h6 class="mb-1">{{ guarantor.guarantor.get_full_name }}</h6>
+                                                <p class="text-muted mb-0">{{ guarantor.guarantor.member_number }} &nbsp; • &nbsp; {{ guarantor.guarantor.phone }}</p>
+                                                {% if guarantor.guarantor_relationship %}
+                                                <small class="text-muted">Relationship: {{ guarantor.guarantor_relationship }}</small>
+                                                {% endif %}
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="badge bg-primary">UGX {{ guarantor.guaranteed_amount|floatformat:0|intcomma }}</span>
+                                                <div><small class="text-muted">Status: {{ guarantor.get_status_display }}</small></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <div class="text-muted">No guarantors assigned</div>
+                                {% endif %}
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-user-circle"></i> Member Details</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Member Name</div>
+                                    <div class="info-value">{{ appointment.member.get_full_name }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Member Number</div>
+                                    <div class="info-value font-monospace">{{ appointment.member.member_number }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Phone</div>
+                                    <div class="info-value">{{ appointment.member.phone }}</div>
+                                </div>
+                                {% if appointment.member.email %}
+                                <div class="info-row">
+                                    <div class="info-label">Email</div>
+                                    <div class="info-value">{{ appointment.member.email }}</div>
+                                </div>
+                                {% endif %}
+                                <div class="info-row">
+                                    <div class="info-label">Total Savings</div>
+                                    <div class="info-value text-success">UGX {{ appointment.member.total_savings|default:0|floatformat:0|intcomma }}</div>
+                                </div>
+                                <div class="mt-3">
+                                    <a href="{% url 'members:member_detail' appointment.member.member_number %}" class="btn btn-outline-primary btn-sm">
+                                        <i class="fas fa-eye"></i> View Member Profile
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline Tab -->
+                    <div class="tab-pane fade" id="timeline" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <h6 class="text-primary mb-4"><i class="fas fa-clock"></i> Loan Timeline</h6>
+                                <ul class="list-unstyled">
+                                    <li class="mb-4">
+                                        <div class="d-flex">
+                                            <div class="me-3" style="position: relative; width: 30px;">
+                                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #0d6efd; margin-top: 6px;"></div>
+                                                <div style="position: absolute; left: 5px; top: 20px; width: 2px; height: 60px; background: #dee2e6;"></div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1"><strong>Application Submitted</strong></h6>
+                                                <p class="text-muted mb-1">{{ appointment.application_date|date:"M d, Y" }}</p>
+                                                <small>By: {{ appointment.processed_by.get_full_name }}</small>
+                                            </div>
+                                        </div>
+                                    </li>
+
+                                    {% if appointment.approval_date %}
+                                    <li class="mb-4">
+                                        <div class="d-flex">
+                                            <div class="me-3" style="position: relative; width: 30px;">
+                                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #198754; margin-top: 6px;"></div>
+                                                <div style="position: absolute; left: 5px; top: 20px; width: 2px; height: 60px; background: #dee2e6;"></div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1"><strong>Loan Approved</strong></h6>
+                                                <p class="text-muted mb-1">{{ appointment.approval_date|date:"M d, Y" }}</p>
+                                                {% if appointment.approved_by %}
+                                                <small>By: {{ appointment.approved_by.get_full_name }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </li>
+                                    {% endif %}
+
+                                    {% if appointment.disbursement_date %}
+                                    <li class="mb-4">
+                                        <div class="d-flex">
+                                            <div class="me-3" style="position: relative; width: 30px;">
+                                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #0dcaf0; margin-top: 6px;"></div>
+                                                <div style="position: absolute; left: 5px; top: 20px; width: 2px; height: 60px; background: #dee2e6;"></div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1"><strong>Loan Disbursed</strong></h6>
+                                                <p class="text-muted mb-1">{{ appointment.disbursement_date|date:"M d, Y" }}</p>
+                                                {% if appointment.disbursed_by %}
+                                                <small>By: {{ appointment.disbursed_by.get_full_name }}</small>
+                                                {% endif %}
+                                            </div>
+                                        </div>
+                                    </li>
+                                    {% endif %}
+
+                                    {% if appointment.actual_completion_date %}
+                                    <li>
+                                        <div class="d-flex">
+                                            <div class="me-3" style="position: relative; width: 30px;">
+                                                <div style="width: 12px; height: 12px; border-radius: 50%; background: #6c757d; margin-top: 6px;"></div>
+                                            </div>
+                                            <div>
+                                                <h6 class="mb-1"><strong>Loan Completed</strong></h6>
+                                                <p class="text-muted mb-0">{{ appointment.actual_completion_date|date:"M d, Y" }}</p>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    {% endif %}
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Repayment Modal (if needed) -->
+{% comment %}
+Include your loan repayment modal here
+{% endcomment %}
+
+<!-- Loan Calculator Modal -->
+<div class="modal fade" id="loanCalculatorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-calculator-fill"></i> Loan Calculator</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row gy-3">
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Loan Inputs</h6>
+                        <div class="mb-3">
+                            <label class="form-label" for="calcMethod">Interest Calculation Method</label>
+                            <select class="form-select" id="calcMethod">
+                                <option value="reducing_balance" {% if appointment.loan_product.interest_calculation_method == 'reducing_balance' %}selected{% endif %}>Reducing balance</option>
+                                <option value="flat_rate" {% if appointment.loan_product.interest_calculation_method == 'flat_rate' %}selected{% endif %}>Flat rate</option>
+                            </select>
+                            <div class="form-text">Choose how interest is calculated for this loan.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="calcPrincipal">Principal Amount (UGX)</label>
+                            <input type="number" class="form-control" id="calcPrincipal" value="{{ appointment.approved_amount|default:appointment.requested_amount|default:1000000 }}" step="1000" min="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="calcInterest">Interest Rate (%)</label>
+                            <input type="number" class="form-control" id="calcInterest" value="{{ appointment.interest_rate|default:15 }}" step="0.1" min="0">
+                            <div class="form-text">Monthly interest rate.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="calcPeriod">Repayment Period (months)</label>
+                            <input type="number" class="form-control" id="calcPeriod" value="{{ appointment.repayment_period_months|default:12 }}" min="1">
+                        </div>
+                        <button type="button" class="btn btn-primary w-100" onclick="calculateLoan()">
+                            <i class="bi bi-calculator"></i> Calculate
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Results</h6>
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">Monthly Installment</h6>
+                                <h3 class="mb-0 text-primary" id="resultMonthly">UGX 0</h3>
+                            </div>
+                        </div>
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">Total Interest</h6>
+                                <h4 class="mb-0 text-success" id="resultInterest">UGX 0</h4>
+                            </div>
+                        </div>
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">Total Payable</h6>
+                                <h4 class="mb-0 text-info" id="resultTotal">UGX 0</h4>
+                            </div>
+                        </div>
+                        <div class="alert alert-secondary mb-0" id="calcBreakdown" style="display:none; white-space:pre-line;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Initialize tabs
+    var triggerTabList = [].slice.call(document.querySelectorAll('#loanTabs button'))
+    triggerTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl)
+        
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault()
+            tabTrigger.show()
+        })
+    })
+
+    function calculateLoan() {
+        var principal = parseFloat(document.getElementById('calcPrincipal').value) || 0;
+        var monthlyRate = parseFloat(document.getElementById('calcInterest').value) || 0;
+        var months = parseInt(document.getElementById('calcPeriod').value, 10) || 1;
+        var method = document.getElementById('calcMethod').value || 'reducing_balance';
+
+        if (months < 1) { months = 1; document.getElementById('calcPeriod').value = 1; }
+
+        var monthlyInstallment = 0;
+        var totalPayable = 0;
+        var totalInterest = 0;
+        var rateLabel = '';
+
+        if (monthlyRate > 0) {
+            if (method === 'flat_rate') {
+                totalInterest = (principal * monthlyRate * months) / 100;
+                totalPayable = principal + totalInterest;
+                monthlyInstallment = totalPayable / months;
+                rateLabel = 'Flat rate (monthly)';
+            } else {
+                var monthlyRateDecimal = monthlyRate / 100;
+                var numerator = monthlyRateDecimal * Math.pow(1 + monthlyRateDecimal, months);
+                var denominator = Math.pow(1 + monthlyRateDecimal, months) - 1;
+                monthlyInstallment = principal * (numerator / denominator);
+                totalPayable = monthlyInstallment * months;
+                totalInterest = totalPayable - principal;
+                rateLabel = 'Reducing balance (monthly)';
+            }
+        } else {
+            totalPayable = principal;
+            monthlyInstallment = principal / months;
+            totalInterest = 0;
+            rateLabel = 'No interest';
+        }
+
+        var formatter = new Intl.NumberFormat('en-UG');
+        document.getElementById('resultMonthly').textContent = 'UGX ' + formatter.format(monthlyInstallment.toFixed(0));
+        document.getElementById('resultInterest').textContent = 'UGX ' + formatter.format(totalInterest.toFixed(0));
+        document.getElementById('resultTotal').textContent = 'UGX ' + formatter.format(totalPayable.toFixed(0));
+
+        var breakdown = document.getElementById('calcBreakdown');
+        breakdown.textContent =
+            'Principal: UGX ' + formatter.format(principal) + '\n' +
+            'Interest Method: ' + rateLabel + '\n' +
+            'Monthly Interest Rate: ' + monthlyRate.toFixed(2) + '%\n' +
+            'Repayment Period: ' + months + ' months\n' +
+            'Monthly Payment: UGX ' + formatter.format(monthlyInstallment.toFixed(0)) + '\n' +
+            'Total Interest: UGX ' + formatter.format(totalInterest.toFixed(0)) + '\n' +
+            'Total Payable: UGX ' + formatter.format(totalPayable.toFixed(0));
+        breakdown.style.display = 'block';
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var calcModal = document.getElementById('loanCalculatorModal');
+        if (calcModal) {
+            calcModal.addEventListener('shown.bs.modal', function () {
+                calculateLoan();
+            });
+        }
+    });
+</script>
+<!-- AJAX modal container -->
+<div id="ajaxModalContainer"></div>
+
+<script>
+// Handle AJAX approval and disbursement modals
+function handleAjaxModalClick(e) {
+    var trigger = e.target.closest('.ajax-approve, .ajax-disburse');
+    if(!trigger) return;
+    e.preventDefault();
+    var url = trigger.dataset.url || trigger.href;
+    if(!url) return;
+
+    fetch(url, {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(function(res){ return res.text(); })
+        .then(function(html){
+            document.getElementById('ajaxModalContainer').innerHTML = html;
+
+            var approveModal = document.getElementById('loanApproveModal');
+            var disburseModal = document.getElementById('loanDisburseModal');
+            var modalEl = approveModal || disburseModal;
+            if(!modalEl) return;
+
+            var modal = new bootstrap.Modal(modalEl);
+            modal.show();
+
+            modalEl.addEventListener('hidden.bs.modal', function(){
+                document.getElementById('ajaxModalContainer').innerHTML = '';
+            }, {once: true});
+
+            // Attach form submit handler for AJAX POST if the modal has a form
+            var form = modalEl.querySelector('form');
+            if(form){
+                // Prefer submit buttons inside the form
+                var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                function submitFormViaAjax(evt){
+                    if(evt) evt.preventDefault();
+                    var fd = new FormData(form);
+                    fd.append('ajax', '1');
+                    fetch(form.action, {
+                        method: (form.method || 'POST').toUpperCase(),
+                        headers: {'X-Requested-With': 'XMLHttpRequest'},
+                        body: fd
+                    })
+                    .then(function(res){
+                        return res.text().then(function(text){
+                            var contentType = res.headers.get('Content-Type') || '';
+                            if(contentType.indexOf('application/json') !== -1){
+                                try {
+                                    return JSON.parse(text);
+                                } catch(parseErr){
+                                    throw new Error('Invalid JSON response from server');
+                                }
+                            }
+                            // If server returned HTML (error page or fragment), return as text
+                            return {__html: text, ok: res.ok, status: res.status};
+                        });
+                    })
+                    .then(function(data){
+                        if(data && data.success){
+                            if(data.redirect){ window.location = data.redirect; }
+                            else { window.location.reload(); }
+                            return;
+                        }
+
+                        // If server returned HTML (non-JSON), show it in modal or alert for debugging
+                        if(data && data.__html){
+                            console.error('Server returned non-JSON response', data);
+                            // try to inject server HTML into modal body if it looks like a fragment
+                            if(data.ok === false){
+                                // show raw text in console and a brief alert
+                                alert('Server error: ' + (data.status || ''));
+                                return;
+                            }
+                            modalEl.querySelector('.modal-body').innerHTML = data.__html;
+                            return;
+                        }
+
+                        if(data && data.errors){
+                            var modalBody = modalEl.querySelector('.modal-body');
+                            if(modalBody){
+                                var errorHtml = '<div class="alert alert-danger" role="alert">';
+                                errorHtml += '<h6 class="alert-heading">Please fix the following:</h6>';
+                                errorHtml += '<ul class="mb-0">';
+                                data.errors.forEach(function(err){
+                                    errorHtml += '<li>' + err + '</li>';
+                                });
+                                errorHtml += '</ul></div>';
+                                // remove existing validation alerts
+                                var existing = modalBody.querySelectorAll('.alert.alert-danger.validation');
+                                existing.forEach(function(el){ el.remove(); });
+                                // insert new alert at top
+                                var wrapper = document.createElement('div');
+                                wrapper.className = 'alert-container';
+                                wrapper.innerHTML = '<div class="alert alert-danger validation" role="alert">' +
+                                    '<h6 class="alert-heading">Please fix the following:</h6><ul class="mb-0"></ul></div>';
+                                var ul = wrapper.querySelector('ul');
+                                data.errors.forEach(function(err){
+                                    var li = document.createElement('li');
+                                    li.textContent = err;
+                                    ul.appendChild(li);
+                                });
+                                modalBody.insertAdjacentElement('afterbegin', wrapper);
+                                // ensure modal scroll to top so user sees the errors
+                                modalEl.querySelector('.modal-dialog').scrollTop = 0;
+                            } else {
+                                alert(data.errors.join('\n'));
+                            }
+                            return;
+                        }
+
+                        if(data && !data.success){
+                            if(data.html){
+                                modalEl.querySelector('.modal-body').innerHTML = data.html;
+                            } else {
+                                alert(data.message || 'Action failed');
+                            }
+                            return;
+                        }
+
+                        // Fallback
+                        alert('Unexpected server response');
+                    })
+                    .catch(function(err){
+                        console.error('Modal submit error', err);
+                        alert('Error submitting form: ' + (err.message || err));
+                    });
+                }
+
+                if(submitBtn){
+                    submitBtn.addEventListener('click', submitFormViaAjax);
+                }
+
+                // Also support external submit buttons placed in modal-footer (e.g., #loanApproveSubmit)
+                var externalSubmit = modalEl.querySelector('#loanApproveSubmit, #loanDisburseSubmit');
+                if(externalSubmit){
+                    externalSubmit.addEventListener('click', submitFormViaAjax);
+                }
+            }
+        })
+        .catch(function(err){
+            console.error('Error loading modal', err);
+            alert('Error loading the form');
+        });
+}
+
+document.addEventListener('click', handleAjaxModalClick);
+</script>
+{% endblock %}

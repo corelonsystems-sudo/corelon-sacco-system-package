@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Reject Loan - {{ loan.loan_number }}{% endblock %}
+
+{% block page_title %}Reject Loan Application{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="bi bi-x-circle"></i> Reject Loan Application</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Loan Details -->
+                    <div class="alert alert-warning">
+                        <h6 class="alert-heading"><i class="bi bi-info-circle"></i> Loan Application Details</h6>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Loan Number:</strong> {{ loan.loan_number }}</p>
+                                <p class="mb-1"><strong>Member:</strong> {{ loan.member.get_full_name }}</p>
+                                <p class="mb-1"><strong>Member Number:</strong> {{ loan.member.member_number }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Loan Product:</strong> {{ loan.loan_product.name }}</p>
+                                <p class="mb-1"><strong>Requested Amount:</strong> <span class="text-danger fw-bold">UGX {{ loan.requested_amount|floatformat:0|intcomma }}</span></p>
+                                <p class="mb-1"><strong>Application Date:</strong> {{ loan.application_date|date:"M d, Y" }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Rejection Form -->
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i> <strong>Rejection Notice</strong>
+                            <p class="mb-0 mt-2">Please provide a clear reason for rejecting this loan application. This information will help the member understand the decision.</p>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Rejection Reason <span class="text-danger">*</span></label>
+                            <select class="form-select" name="reason" id="rejectionReason" required>
+                                <option value="">Select a reason...</option>
+                                <option value="Insufficient savings balance">Insufficient savings balance</option>
+                                <option value="Poor credit history">Poor credit history</option>
+                                <option value="Inadequate collateral">Inadequate collateral</option>
+                                <option value="Incomplete documentation">Incomplete documentation</option>
+                                <option value="Member not eligible">Member not eligible</option>
+                                <option value="Exceeds borrowing limit">Exceeds borrowing limit</option>
+                                <option value="Other">Other (specify below)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Additional Details</label>
+                            <textarea class="form-control" name="details" rows="4" 
+                                      placeholder="Provide additional details about the rejection..."></textarea>
+                            <small class="text-muted">This will be visible to the member and other staff members.</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'loans:loan_detail' loan.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="bi bi-x-circle"></i> Reject Application
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,280 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corelon SACCO System | SACCO Management Software by Corelon Systems</title>
+    <meta name="description" content="Corelon SACCO System is a complete SACCO management platform by Corelon Systems for members, savings, loans, shares, reporting and self-service portals.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: {{ sacco_settings.primary_color|default:'#1B5E96' }};
+            --primary-dark: {{ sacco_settings.primary_dark|default:'#154a7a' }};
+            --primary-light: {{ sacco_settings.primary_light|default:'#e6f1fa' }};
+            --success: {{ sacco_settings.success_color|default:'#2E8B57' }};
+            --accent: {{ sacco_settings.accent_color|default:'#00A86B' }};
+            --ink: #0f1f2e;
+            --muted: #5b6b7b;
+            --line: #e6ebf0;
+            --bg-soft: #f6f8fb;
+        }
+        * { box-sizing: border-box; }
+        body { font-family: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: #fff; -webkit-font-smoothing: antialiased; }
+        a { text-decoration: none; }
+
+        /* Navbar */
+        .site-nav { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+        .brand { display: flex; align-items: center; gap: .75rem; color: var(--ink); font-weight: 700; font-size: 1.05rem; }
+        .brand-mark { width: 40px; height: 40px; border-radius: 10px; background: var(--primary); color: #fff; display: grid; place-items: center; font-size: 1.1rem; }
+        .brand img { height: 40px; width: auto; border-radius: 8px; }
+        .nav-link-s { color: var(--muted); font-weight: 500; font-size: .95rem; padding: .5rem .75rem; }
+        .nav-link-s:hover { color: var(--primary); }
+
+        .btn-primary-s { background: var(--primary); color: #fff; border: 1px solid var(--primary); font-weight: 600; padding: .7rem 1.4rem; border-radius: 10px; transition: background .2s, transform .2s; }
+        .btn-primary-s:hover { background: var(--primary-dark); border-color: var(--primary-dark); color: #fff; transform: translateY(-1px); }
+        .btn-outline-s { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 600; padding: .7rem 1.4rem; border-radius: 10px; transition: border-color .2s, color .2s; }
+        .btn-outline-s:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-lg-s { padding: .9rem 1.75rem; font-size: 1rem; }
+
+        /* Hero */
+        .hero { background: radial-gradient(1200px 500px at 85% -10%, var(--primary-light), transparent 60%), linear-gradient(180deg, #fff 0%, var(--bg-soft) 100%); padding: 5.5rem 0 5rem; }
+        .eyebrow { display: inline-flex; align-items: center; gap: .5rem; background: #fff; border: 1px solid var(--line); color: var(--primary); font-weight: 600; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; padding: .4rem .8rem; border-radius: 999px; }
+        .hero h1 { font-size: clamp(2.2rem, 4.5vw, 3.4rem); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; margin: 1.25rem 0 1rem; }
+        .hero h1 span { color: var(--primary); }
+        .hero .lead { color: var(--muted); font-size: 1.15rem; max-width: 540px; }
+        .trust-row { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 2rem; color: var(--muted); font-size: .9rem; }
+        .trust-row i { color: var(--success); margin-right: .4rem; }
+
+        .portal-card { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 60px -20px rgba(15,31,46,.25); overflow: hidden; }
+        .portal-card .pc-head { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 1.5rem; }
+        .portal-card .pc-head small { opacity: .8; }
+        .pc-row { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; border-top: 1px solid var(--line); }
+        .pc-row:first-of-type { border-top: 0; }
+        .pc-ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-light); color: var(--primary); margin-right: .85rem; }
+        .pc-label { font-weight: 600; font-size: .95rem; }
+        .pc-sub { color: var(--muted); font-size: .8rem; }
+        .pc-badge { font-size: .75rem; font-weight: 600; color: var(--success); background: #e8f5ee; padding: .25rem .6rem; border-radius: 999px; }
+
+        /* Sections */
+        section { padding: 5rem 0; }
+        .section-title { font-size: clamp(1.7rem, 3vw, 2.3rem); font-weight: 800; letter-spacing: -.02em; }
+        .section-sub { color: var(--muted); max-width: 620px; margin: .75rem auto 0; }
+        .kicker { color: var(--primary); font-weight: 700; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; }
+
+        .svc { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1.75rem; height: 100%; transition: box-shadow .25s, transform .25s, border-color .25s; }
+        .svc:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -18px rgba(15,31,46,.25); border-color: transparent; }
+        .svc-ico { width: 52px; height: 52px; border-radius: 14px; background: var(--primary-light); color: var(--primary); display: grid; place-items: center; font-size: 1.35rem; margin-bottom: 1.25rem; }
+        .svc h3 { font-size: 1.15rem; font-weight: 700; }
+        .svc p { color: var(--muted); font-size: .95rem; margin: 0; }
+
+        .steps { background: var(--bg-soft); }
+        .step-num { width: 44px; height: 44px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; display: grid; place-items: center; margin-bottom: 1rem; }
+        .step h4 { font-size: 1.1rem; font-weight: 700; }
+        .step p { color: var(--muted); font-size: .95rem; }
+
+        .access-card { border-radius: 18px; padding: 2.25rem; height: 100%; border: 1px solid var(--line); background: #fff; }
+        .access-card.primary { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; border: 0; }
+        .access-card.primary p, .access-card.primary li { color: rgba(255,255,255,.85); }
+        .access-card h3 { font-weight: 800; font-size: 1.5rem; }
+        .access-card ul { list-style: none; padding: 0; margin: 1.25rem 0 1.75rem; }
+        .access-card li { padding: .35rem 0; color: var(--muted); }
+        .access-card li i { width: 1.4rem; color: var(--accent); }
+        .access-card.primary li i { color: #9fe3c4; }
+        .btn-light-s { background: #fff; color: var(--primary); font-weight: 600; padding: .8rem 1.5rem; border-radius: 10px; border: 0; }
+        .btn-light-s:hover { color: var(--primary-dark); background: #f1f5f9; }
+
+        .contact-item { display: flex; gap: 1rem; align-items: flex-start; }
+        .contact-item .pc-ico { margin: 0; flex-shrink: 0; }
+
+        footer { background: var(--ink); color: rgba(255,255,255,.7); padding: 2.5rem 0; font-size: .9rem; }
+        footer a { color: rgba(255,255,255,.85); }
+        footer a:hover { color: #fff; }
+
+        .btn-primary-s, .btn-outline-s { white-space: nowrap; }
+
+        .check-list { list-style: none; padding: 0; margin: 1rem 0 0; color: var(--muted); font-size: .9rem; }
+        .check-list li { padding: .28rem 0; }
+        .check-list i { color: var(--accent); width: 1.3rem; }
+        .brand small { display: block; color: var(--muted); font-size: .68rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+        @media (max-width: 575px) { .site-nav .btn-primary-s { padding: .55rem .9rem; font-size: .9rem; } .brand { font-size: .95rem; } .brand-mark, .brand img { width: 36px; height: 36px; } }
+        @media (max-width: 991px) { .hero { padding: 3.5rem 0; } .portal-card { margin-top: 3rem; } section { padding: 3.5rem 0; } }
+    </style>
+{% include 'pwa/head.html' %}
+</head>
+<body>
+
+    <nav class="site-nav">
+        <div class="container d-flex align-items-center justify-content-between py-3">
+            <a href="{% url 'landing' %}" class="brand">
+                <span class="brand-mark"><i class="fas fa-landmark"></i></span>
+                <span>Corelon SACCO System<small>by Corelon Systems</small></span>
+            </a>
+            <div class="d-none d-lg-flex align-items-center">
+                <a href="#platform" class="nav-link-s">Platform</a>
+                <a href="#modules" class="nav-link-s">Modules</a>
+                <a href="#access" class="nav-link-s">Access</a>
+                <a href="#contact" class="nav-link-s">Contact</a>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ staff_login_url }}" class="btn-outline-s d-none d-sm-inline-block">Staff Login</a>
+                <a href="{{ member_login_url }}" class="btn-primary-s">Member Portal</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="hero" id="platform">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-6">
+                    <span class="eyebrow"><i class="fas fa-shield-halved"></i> SACCO management software by Corelon Systems</span>
+                    <h1>Run your entire SACCO on <span>one secure system.</span></h1>
+                    <p class="lead">Corelon SACCO System is a complete digital platform for savings and credit cooperatives. It brings member records, savings accounts, loans, shares, dividends, reports, staff operations and member self-service into one easy-to-use system.</p>
+                    <div class="d-flex flex-wrap gap-3 mt-4">
+                        <a href="{{ member_login_url }}" class="btn-primary-s btn-lg-s"><i class="fas fa-arrow-right-to-bracket me-2"></i>Access Member Portal</a>
+                        <a href="#modules" class="btn-outline-s btn-lg-s">Explore the System</a>
+                    </div>
+                    <div class="trust-row">
+                        <span><i class="fas fa-database"></i>Centralised member records</span>
+                        <span><i class="fas fa-lock"></i>Secure role-based access</span>
+                        <span><i class="fas fa-mobile-screen"></i>Online member self-service</span>
+                    </div>
+                </div>
+                <div class="col-lg-5 offset-lg-1">
+                    <div class="portal-card">
+                        <div class="pc-head">
+                            <small>Corelon SACCO System</small>
+                            <div class="fs-5 fw-bold mt-1">Complete cooperative operations</div>
+                        </div>
+                        <div class="pc-row">
+                            <div class="d-flex align-items-center"><span class="pc-ico"><i class="fas fa-users"></i></span><div><div class="pc-label">Member management</div><div class="pc-sub">Registration, accounts and statuses</div></div></div>
+                            <span class="pc-badge">Core</span>
+                        </div>
+                        <div class="pc-row">
+                            <div class="d-flex align-items-center"><span class="pc-ico"><i class="fas fa-piggy-bank"></i></span><div><div class="pc-label">Savings operations</div><div class="pc-sub">Deposits, withdrawals and balances</div></div></div>
+                            <span class="pc-badge">Live</span>
+                        </div>
+                        <div class="pc-row">
+                            <div class="d-flex align-items-center"><span class="pc-ico"><i class="fas fa-hand-holding-dollar"></i></span><div><div class="pc-label">Loan management</div><div class="pc-sub">Applications, approval and repayment</div></div></div>
+                            <i class="fas fa-chevron-right text-muted small"></i>
+                        </div>
+                        <div class="pc-row">
+                            <div class="d-flex align-items-center"><span class="pc-ico"><i class="fas fa-chart-pie"></i></span><div><div class="pc-label">Shares &amp; dividends</div><div class="pc-sub">Ownership records and distributions</div></div></div>
+                            <i class="fas fa-chevron-right text-muted small"></i>
+                        </div>
+                        <div class="pc-row">
+                            <div class="d-flex align-items-center"><span class="pc-ico"><i class="fas fa-file-lines"></i></span><div><div class="pc-label">Reports &amp; statements</div><div class="pc-sub">Operational visibility and accountability</div></div></div>
+                            <i class="fas fa-chevron-right text-muted small"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section id="modules">
+        <div class="container">
+            <div class="text-center mb-5">
+                <div class="kicker">System Modules</div>
+                <h2 class="section-title mt-2">Everything a SACCO needs to operate digitally</h2>
+                <p class="section-sub">The system is designed around the daily work of SACCO staff while giving members direct, transparent access to their own financial information.</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-users"></i></div><h3>Member Management</h3><p>Maintain complete member profiles and account information in one place.</p><ul class="check-list"><li><i class="fas fa-check"></i>Member registration and approval</li><li><i class="fas fa-check"></i>Member and account numbers</li><li><i class="fas fa-check"></i>Active/inactive status control</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-piggy-bank"></i></div><h3>Savings Accounts</h3><p>Record member savings activity accurately and keep balances up to date.</p><ul class="check-list"><li><i class="fas fa-check"></i>Deposits and withdrawals</li><li><i class="fas fa-check"></i>Real-time account balances</li><li><i class="fas fa-check"></i>Transaction references and receipts</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-hand-holding-dollar"></i></div><h3>Loan Management</h3><p>Manage the full loan lifecycle from application to final repayment.</p><ul class="check-list"><li><i class="fas fa-check"></i>Loan products and applications</li><li><i class="fas fa-check"></i>Approval and disbursement tracking</li><li><i class="fas fa-check"></i>Installments, schedules and balances</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-chart-pie"></i></div><h3>Shares &amp; Dividends</h3><p>Track member ownership and manage cooperative distributions clearly.</p><ul class="check-list"><li><i class="fas fa-check"></i>Share capital records</li><li><i class="fas fa-check"></i>Dividend calculations and payments</li><li><i class="fas fa-check"></i>Member dividend notifications</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-mobile-screen"></i></div><h3>Member Portal</h3><p>Give members secure online access without visiting the SACCO office.</p><ul class="check-list"><li><i class="fas fa-check"></i>Savings, loan and share balances</li><li><i class="fas fa-check"></i>Statements and transaction history</li><li><i class="fas fa-check"></i>Notifications and member requests</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-user-shield"></i></div><h3>Staff Operations</h3><p>Separate staff tools make daily administration fast and controlled.</p><ul class="check-list"><li><i class="fas fa-check"></i>Staff user accounts and roles</li><li><i class="fas fa-check"></i>Transaction processing tools</li><li><i class="fas fa-check"></i>System settings and branding</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-chart-line"></i></div><h3>Reports &amp; Oversight</h3><p>Understand performance and support accountable decision-making.</p><ul class="check-list"><li><i class="fas fa-check"></i>Financial and operational reports</li><li><i class="fas fa-check"></i>Member statements and printouts</li><li><i class="fas fa-check"></i>Budget and activity monitoring</li></ul></div></div>
+                <div class="col-md-6 col-lg-3"><div class="svc"><div class="svc-ico"><i class="fas fa-lock"></i></div><h3>Security &amp; Communication</h3><p>Protect sensitive financial data while keeping users informed.</p><ul class="check-list"><li><i class="fas fa-check"></i>Secure HTTPS access</li><li><i class="fas fa-check"></i>Password reset and account controls</li><li><i class="fas fa-check"></i>Automated email notifications</li></ul></div></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="how" class="steps">
+        <div class="container">
+            <div class="text-center mb-5">
+                <div class="kicker">Implementation</div>
+                <h2 class="section-title mt-2">How Corelon Systems deploys the platform</h2>
+                <p class="section-sub">The system can be configured around each SACCO’s structure, products and operating procedures.</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-4 step"><div class="step-num">1</div><h4>Configure the SACCO</h4><p>Set the organisation profile, branding, savings products, loan products, user roles and operational preferences.</p></div>
+                <div class="col-md-4 step"><div class="step-num">2</div><h4>Onboard members and staff</h4><p>Create staff users, register members, allocate account numbers and provide secure member portal credentials.</p></div>
+                <div class="col-md-4 step"><div class="step-num">3</div><h4>Operate and monitor</h4><p>Process savings and loans, communicate with members, monitor performance and produce reports from one system.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="access">
+        <div class="container">
+            <div class="text-center mb-5">
+                <div class="kicker">Access Points</div>
+                <h2 class="section-title mt-2">Separate portals for members and staff</h2>
+                <p class="section-sub">Corelon SACCO System separates public access, member self-service and staff administration for clarity and security.</p>
+            </div>
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="access-card primary">
+                        <h3><i class="fas fa-user-circle me-2"></i>Member Portal</h3>
+                        <p>For SACCO members who want direct access to their financial information.</p>
+                        <ul>
+                            <li><i class="fas fa-check"></i>View savings, loans and shares</li>
+                            <li><i class="fas fa-check"></i>Follow repayment schedules and history</li>
+                            <li><i class="fas fa-check"></i>Download statements and receive notifications</li>
+                        </ul>
+                        <a href="{{ member_login_url }}" class="btn-light-s">Open Member Portal <i class="fas fa-arrow-right ms-2"></i></a>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="access-card">
+                        <h3><i class="fas fa-user-shield me-2" style="color: var(--primary)"></i>Staff System</h3>
+                        <p class="text-muted">For authorised administrators and SACCO operations teams.</p>
+                        <ul>
+                            <li><i class="fas fa-check"></i>Register members and process transactions</li>
+                            <li><i class="fas fa-check"></i>Approve, disburse and monitor loans</li>
+                            <li><i class="fas fa-check"></i>Manage reports, settings and system users</li>
+                        </ul>
+                        <a href="{{ staff_login_url }}" class="btn-primary-s">Open Staff System <i class="fas fa-arrow-right ms-2"></i></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="contact" class="steps">
+        <div class="container">
+            <div class="row align-items-center g-5">
+                <div class="col-lg-5">
+                    <div class="kicker">Corelon Systems</div>
+                    <h2 class="section-title mt-2">Interested in the system?</h2>
+                    <p class="text-muted mt-3">Corelon Systems builds and maintains practical digital systems for cooperatives and growing organisations. Contact us about setup, customization, training or support for Corelon SACCO System.</p>
+                </div>
+                <div class="col-lg-7">
+                    <div class="row g-4">
+                        <div class="col-sm-6"><div class="contact-item"><span class="pc-ico"><i class="fas fa-envelope"></i></span><div><div class="pc-label">Email</div><a href="mailto:corelonesystems@gmail.com" class="pc-sub">corelonesystems@gmail.com</a></div></div></div>
+                        <div class="col-sm-6"><div class="contact-item"><span class="pc-ico"><i class="fas fa-globe"></i></span><div><div class="pc-label">Website</div><a href="https://corelonsystems.com" class="pc-sub">corelonsystems.com</a></div></div></div>
+                        <div class="col-sm-6"><div class="contact-item"><span class="pc-ico"><i class="fas fa-cloud"></i></span><div><div class="pc-label">Deployment</div><div class="pc-sub">Secure cloud-hosted system</div></div></div></div>
+                        <div class="col-sm-6"><div class="contact-item"><span class="pc-ico"><i class="fas fa-clock"></i></span><div><div class="pc-label">Availability</div><div class="pc-sub">Member access available 24/7</div></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
+            <div>&copy; {% now "Y" %} Corelon Systems. Corelon SACCO System. All rights reserved.</div>
+            <div class="d-flex gap-4">
+                <a href="{{ member_login_url }}">Member Portal</a>
+                <a href="{{ staff_login_url }}">Staff Login</a>
+            </div>
+        </div>
+    </footer>
+
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Dividends{% endblock %}
+{% block content %}
+<div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="stat-card"><div class="stat-icon tone-green"><i class="bi bi-gift"></i></div><div class="stat-value">{{ total_paid|floatformat:0|intcomma }}</div><div class="stat-label">Received (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-amber"><i class="bi bi-hourglass-split"></i></div><div class="stat-value">{{ total_pending|floatformat:0|intcomma }}</div><div class="stat-label">Declared, not yet paid (UGX)</div></div>
+</div>
+<div class="card">
+    <div class="card-header">Dividend history</div>
+    {% for p in payouts %}
+    <div class="transaction-item">
+        <span class="transaction-icon deposit"><i class="bi bi-gift"></i></span>
+        <div class="transaction-details"><div class="transaction-title">{{ p.dividend.period_start|date:"M Y" }} – {{ p.dividend.period_end|date:"M Y" }}</div><div class="transaction-date">{% if p.paid %}Paid {{ p.paid_at|date:"d M Y" }}{% else %}Declared {{ p.dividend.declaration_date|date:"d M Y" }}{% if p.dividend.payment_date %} &middot; payment due {{ p.dividend.payment_date|date:"d M Y" }}{% endif %}{% endif %}{% if p.number_of_shares %} &middot; {{ p.number_of_shares }} shares{% endif %}</div></div>
+        <div class="transaction-amount positive">{{ p.amount|floatformat:0|intcomma }}<div><span class="badge {% if p.paid %}badge-success{% else %}badge-warning{% endif %}">{% if p.paid %}Paid{% else %}Pending{% endif %}</span> {% if p.paid %}<a href="{% url 'members:member_dividend_receipt' p.pk %}?print=1" target="_blank" title="Receipt"><i class="bi bi-receipt"></i></a>{% endif %}</div></div>
+    </div>
+    {% empty %}
+    <div class="empty"><i class="bi bi-gift"></i><strong>No dividends yet</strong><p>Dividends declared by the SACCO will appear here.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

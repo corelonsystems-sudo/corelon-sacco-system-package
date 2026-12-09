@@ -1,0 +1,34 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Shares{% endblock %}
+{% block content %}
+<div class="balance-card">
+    <div class="balance-label">Total Share Capital</div>
+    <div class="balance-amount"><small>UGX</small>{{ member.share_value|floatformat:0|intcomma }}</div>
+    <div class="balance-meta"><span class="chip"><i class="bi bi-pie-chart"></i> {{ member.total_shares }} share{{ member.total_shares|pluralize }}</span><span class="chip">{{ member.get_member_type_display }}</span></div>
+</div>
+<div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="stat-card"><div class="stat-icon tone-violet"><i class="bi bi-bag-check-fill"></i></div><div class="stat-value">{{ number_of_purchases|default:0 }}</div><div class="stat-label">Share purchases</div></div>
+    <div class="stat-card"><div class="stat-icon tone-green"><i class="bi bi-cash-coin"></i></div><div class="stat-value">{{ total_share_value|default:0|floatformat:0|intcomma }}</div><div class="stat-label">Total paid (UGX)</div></div>
+</div>
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">Purchase history</div>
+        {% for txn in share_transactions %}
+        <div class="transaction-item">
+            <span class="transaction-icon" style="background:var(--violet-soft);color:var(--violet)"><i class="bi bi-pie-chart-fill"></i></span>
+            <div class="transaction-details"><div class="transaction-title">{{ txn.description|default:"Share purchase" }}</div><div class="transaction-date">{{ txn.transaction_date|date:"d M Y" }}</div></div>
+            <div class="transaction-amount">{{ txn.amount|floatformat:0|intcomma }}</div>
+        </div>
+        {% empty %}
+        <div class="empty"><i class="bi bi-pie-chart"></i><strong>No share purchases yet</strong><p>Buy shares at the SACCO office to grow your stake.</p></div>
+        {% endfor %}
+    </div>
+    <div class="card">
+        <div class="card-header">Why hold shares?</div>
+        <div class="transaction-item"><span class="transaction-icon tone-green"><i class="bi bi-graph-up-arrow"></i></span><div class="transaction-details"><div class="transaction-title">Dividends</div><div class="transaction-date">Earn annual dividends from SACCO performance</div></div></div>
+        <div class="transaction-item"><span class="transaction-icon tone-blue"><i class="bi bi-people-fill"></i></span><div class="transaction-details"><div class="transaction-title">Voting rights</div><div class="transaction-date">Take part in SACCO decisions</div></div></div>
+        <div class="transaction-item"><span class="transaction-icon tone-amber"><i class="bi bi-cash-stack"></i></span><div class="transaction-details"><div class="transaction-title">Loan eligibility</div><div class="transaction-date">More shares can qualify you for larger loans</div></div></div>
+    </div>
+</div>
+{% endblock %}

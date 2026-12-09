@@ -1,0 +1,30 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}My Requests{% endblock %}
+{% block content %}
+<div class="grid-2" style="margin-bottom:16px">
+    <a class="btn btn-primary btn-block" href="{% url 'members:member_withdrawal_request' %}"><i class="bi bi-cash"></i> Request withdrawal</a>
+    <a class="btn btn-secondary btn-block" href="{% url 'members:member_profile_edit' %}"><i class="bi bi-pencil"></i> Update my details</a>
+</div>
+<div class="card">
+    <div class="card-header">Requests</div>
+    {% for r in requests_list %}
+    <div class="transaction-item" style="align-items:flex-start">
+        <span class="transaction-icon {% if r.status == 'approved' %}deposit{% elif r.status == 'rejected' %}withdrawal{% else %}tone-amber{% endif %}"><i class="bi bi-{% if r.request_type == 'withdrawal' %}cash{% else %}person-lines-fill{% endif %}"></i></span>
+        <div class="transaction-details">
+            <div class="transaction-title">{{ r.get_request_type_display }}{% if r.amount %} &middot; UGX {{ r.amount|floatformat:0|intcomma }}{% endif %}</div>
+            <div class="transaction-date">Sent {{ r.created_at|date:"d M Y, H:i" }}{% if r.savings_account %} &middot; A/C {{ r.savings_account.account_number }}{% endif %}{% if r.reference %} &middot; {{ r.reference }}{% endif %}</div>
+            {% if r.request_type == 'profile_update' %}<div class="transaction-date" style="white-space:normal">{% for name, c in r.data.items %}{{ c.label }}: {{ c.new|default:"(blank)" }}{% if not forloop.last %}; {% endif %}{% endfor %}{% if r.photo %}{% if r.data %}; {% endif %}New photo{% endif %}</div>{% endif %}
+            {% if r.staff_note %}<div class="transaction-date" style="white-space:normal"><strong>Office:</strong> {{ r.staff_note }}</div>{% endif %}
+            {% if r.transaction %}<div class="transaction-date"><a href="{% url 'members:member_transaction_receipt' r.transaction.pk %}?print=1" target="_blank"><i class="bi bi-receipt"></i> Receipt {{ r.transaction.transaction_number }}</a></div>{% endif %}
+        </div>
+        <div style="text-align:right">
+            <span class="badge {% if r.status == 'approved' %}badge-success{% elif r.status == 'rejected' %}badge-danger{% elif r.status == 'pending' %}badge-warning{% else %}badge-muted{% endif %}">{{ r.get_status_display }}</span>
+            {% if r.status == 'pending' %}<form method="post" action="{% url 'members:member_request_cancel' r.pk %}" style="margin-top:6px" onsubmit="return confirm('Cancel this request?')">{% csrf_token %}<button class="btn btn-secondary" style="min-height:30px;padding:3px 10px;font-size:12px">Cancel</button></form>{% endif %}
+        </div>
+    </div>
+    {% empty %}
+    <div class="empty"><i class="bi bi-inbox"></i><strong>No requests yet</strong><p>Withdrawal requests and profile updates you send will appear here.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

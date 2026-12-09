@@ -1,0 +1,135 @@
+{% load humanize %}
+<!-- Withdrawal Modal -->
+<div class="modal fade" id="withdrawalModal" tabindex="-1" role="dialog" aria-labelledby="withdrawalModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="withdrawalModalLabel">
+                    <i class="fas fa-minus-circle text-danger"></i> Record Savings Withdrawal
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="withdrawalForm" method="POST" action="{% url 'transactions:savings_withdrawal_ajax' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="member" value="{{ member.pk }}">
+                    
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Available Balance: <strong>UGX {{ member.total_savings|floatformat:0|intcomma }}</strong>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="withdrawalAmount" class="form-label">Withdrawal Amount (UGX) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="withdrawalAmount" name="amount" placeholder="0" min="0" step="1" required>
+                        <small class="text-muted">Enter amount to withdraw</small>
+                    </div>
+
+                    {% if savings_accounts and savings_accounts|length > 0 %}
+                    <div class="mb-3">
+                        <label for="withdrawalAccountId" class="form-label">Withdraw From Existing Account</label>
+                        <select class="form-select" id="withdrawalAccountId" name="account_id">
+                            <option value="">Choose an account</option>
+                            {% for account in savings_accounts %}
+                            <option value="{{ account.pk }}">
+                                {{ account.account_type|title }} - {{ account.account_number }} (UGX {{ account.current_balance|floatformat:0|intcomma }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Select an active savings account to withdraw from.</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="withdrawalAccountType" class="form-label">Account Type</label>
+                        <select class="form-select" id="withdrawalAccountType" name="account_type">
+                            <option value="regular">Regular Savings</option>
+                            <option value="fixed_deposit">Fixed Deposit</option>
+                            <option value="target">Target Savings</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="withdrawalMethod" class="form-label">Payment Method</label>
+                        <select class="form-select" id="withdrawalMethod" name="payment_method">
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="check">Check</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="withdrawalNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="withdrawalNotes" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-check-circle"></i> Record Withdrawal
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const withdrawalForm = document.getElementById('withdrawalForm');
+    if (withdrawalForm) {
+        withdrawalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Require selecting an account for withdrawals
+            const withdrawalAccountSel = document.getElementById('withdrawalAccountId');
+            if (withdrawalAccountSel && !withdrawalAccountSel.value) {
+                alert('Please select an active savings account to withdraw from.');
+                return;
+            }
+
+            const formData = new FormData(this);
+            const submitBtn = withdrawalForm.querySelector('button[type="submit"]');
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.innerHTML = `
+                        <i class="fas fa-check-circle"></i> ${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    document.body.insertBefore(alert, document.body.firstChild);
+                    
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('withdrawalModal')).hide();
+                    
+                    // Reload page after 1 second
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert(data.message || 'Error recording withdrawal');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Withdrawal';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while recording the withdrawal');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Withdrawal';
+            });
+        });
+    }
+});
+</script>

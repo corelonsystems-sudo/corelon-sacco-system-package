@@ -1,0 +1,49 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Financial Summary{% endblock %}
+{% block content %}
+<div class="card no-print">
+    <form method="get" class="filter-grid">
+        <div class="field"><label>From</label><input type="date" name="date_from" value="{{ date_from|date:'Y-m-d' }}" class="form-control"></div>
+        <div class="field"><label>To</label><input type="date" name="date_to" value="{{ date_to|date:'Y-m-d' }}" class="form-control"></div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Show</button>
+        <a class="btn btn-secondary" target="_blank" href="{% url 'members:member_financial_statement_print' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}&print=1"><i class="bi bi-printer"></i> Print</a>
+    </form>
+</div>
+<div class="balance-card">
+    <div class="balance-label">Net Worth</div>
+    <div class="balance-amount"><small>UGX</small>{{ net_worth|floatformat:0|intcomma }}</div>
+    <div class="balance-meta"><span class="chip">{{ date_from|date:"d M Y" }} – {{ date_to|date:"d M Y" }}</span></div>
+</div>
+<div class="stats-grid">
+    <div class="stat-card"><div class="stat-icon tone-green"><i class="bi bi-safe"></i></div><div class="stat-value">{{ total_assets|floatformat:0|intcomma }}</div><div class="stat-label">Total assets (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-red"><i class="bi bi-cash-stack"></i></div><div class="stat-value">{{ total_loan_balance|floatformat:0|intcomma }}</div><div class="stat-label">Loan balance (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-blue"><i class="bi bi-arrow-down-left"></i></div><div class="stat-value">{{ total_income|floatformat:0|intcomma }}</div><div class="stat-label">Money in (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-amber"><i class="bi bi-arrow-up-right"></i></div><div class="stat-value">{{ total_expenses|floatformat:0|intcomma }}</div><div class="stat-label">Money out (UGX)</div></div>
+</div>
+<div class="grid-2">
+    <div class="card"><div class="card-header">Assets</div>
+        {% for account in savings_accounts %}<div class="kv"><span>{{ account.get_account_type_display }} &middot; {{ account.account_number }}</span><span>UGX {{ account.current_balance|floatformat:0|intcomma }}</span></div>{% endfor %}
+        <div class="kv"><span>Share capital</span><span>UGX {{ total_shares|floatformat:0|intcomma }}</span></div>
+        <div class="kv"><span class="fw-bold" style="color:var(--text)">Total assets</span><span class="text-success">UGX {{ total_assets|floatformat:0|intcomma }}</span></div>
+    </div>
+    <div class="card"><div class="card-header">Liabilities</div>
+        {% for loan in active_loans %}<div class="kv"><span>{{ loan.loan_product.name }} &middot; {{ loan.loan_number }}</span><span>UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</span></div>
+        {% empty %}<div class="kv"><span>Loans</span><span>None</span></div>{% endfor %}
+        <div class="kv"><span class="fw-bold" style="color:var(--text)">Total liabilities</span><span class="text-danger">UGX {{ total_loan_balance|floatformat:0|intcomma }}</span></div>
+    </div>
+</div>
+<div class="card" style="border-left:4px solid {% if net_income >= 0 %}var(--success){% else %}var(--danger){% endif %}">
+    <div class="kv"><span>Net {% if net_income >= 0 %}inflow{% else %}outflow{% endif %} for the period</span><span class="{% if net_income >= 0 %}text-success{% else %}text-danger{% endif %}" style="font-size:18px">{% if net_income >= 0 %}+{% endif %}UGX {{ net_income|floatformat:0|intcomma }}</span></div>
+</div>
+<div class="grid-2">
+    <div class="card"><div class="card-header">Money in {% if total_income %}<a target="_blank" href="{% url 'members:member_financial_statement_print' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}">See all</a>{% endif %}</div>
+        {% for txn in income_transactions %}<div class="transaction-item"><span class="transaction-icon deposit"><i class="bi bi-arrow-down-left"></i></span><div class="transaction-details"><div class="transaction-title">{{ txn.get_transaction_type_display }}</div><div class="transaction-date">{{ txn.transaction_date|date:"d M Y" }}</div></div><div class="transaction-amount positive">+{{ txn.amount|floatformat:0|intcomma }}</div></div>
+        {% empty %}<div class="empty"><i class="bi bi-inbox"></i><strong>Nothing in this period</strong></div>{% endfor %}
+    </div>
+    <div class="card"><div class="card-header">Money out {% if total_expenses %}<a target="_blank" href="{% url 'members:member_financial_statement_print' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}">See all</a>{% endif %}</div>
+        {% for txn in expense_transactions %}<div class="transaction-item"><span class="transaction-icon withdrawal"><i class="bi bi-arrow-up-right"></i></span><div class="transaction-details"><div class="transaction-title">{{ txn.get_transaction_type_display }}</div><div class="transaction-date">{{ txn.transaction_date|date:"d M Y" }}</div></div><div class="transaction-amount negative">-{{ txn.amount|floatformat:0|intcomma }}</div></div>
+        {% empty %}<div class="empty"><i class="bi bi-inbox"></i><strong>Nothing in this period</strong></div>{% endfor %}
+    </div>
+</div>
+{% endblock %}

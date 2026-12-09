@@ -1,0 +1,41 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Statement {{ member.member_number }}{% endblock %}
+{% block doc_title %}Account Statement{% endblock %}
+{% block doc_sub %}Period: {{ date_from|date:"d M Y" }} &ndash; {{ date_to|date:"d M Y" }}<br>Date: {% now "d M Y" %}{% endblock %}
+{% block content %}
+<div class="grid2" style="margin-top:14px">
+  <div>
+    <h3 class="sec">Member</h3>
+    <div class="kv"><span>Name</span><span>{{ member.get_full_name }}</span></div>
+    <div class="kv"><span>Member No.</span><span>{{ member.member_number }}</span></div>
+    <div class="kv"><span>Account No.</span><span>{{ member.account_number|default:"—" }}</span></div>
+    <div class="kv"><span>Phone</span><span>{{ member.phone|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Summary (UGX)</h3>
+    <div class="kv"><span>Opening balance</span><span>{{ opening_balance|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Total credits</span><span>{{ total_credit|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Total debits</span><span>{{ total_debit|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Closing balance</span><span>{{ closing_balance|floatformat:2|intcomma }}</span></div>
+  </div>
+</div>
+<h3 class="sec">Transactions (UGX)</h3>
+<table class="t">
+  <thead><tr><th>Date</th><th>Reference</th><th>Details</th><th class="r">Debit</th><th class="r">Credit</th><th class="r">Balance</th></tr></thead>
+  <tbody>
+    <tr><td>{{ date_from|date:"d M Y" }}</td><td>—</td><td><strong>Opening balance</strong></td><td class="r"></td><td class="r"></td><td class="r"><strong>{{ opening_balance|floatformat:2|intcomma }}</strong></td></tr>
+    {% for item in transactions_with_balance %}{% with t=item.transaction %}
+    <tr><td>{{ t.transaction_date|date:"d M Y" }}</td><td>{{ t.transaction_number }}</td><td>{{ t.get_transaction_type_display }}</td>
+      <td class="r">{% if item.debit %}{{ item.debit|floatformat:2|intcomma }}{% endif %}</td>
+      <td class="r">{% if item.credit %}{{ item.credit|floatformat:2|intcomma }}{% endif %}</td>
+      <td class="r">{{ item.balance|floatformat:2|intcomma }}</td></tr>
+    {% endwith %}{% empty %}
+    <tr><td colspan="6" class="muted" style="text-align:center">No transactions in this period.</td></tr>
+    {% endfor %}
+  </tbody>
+  <tfoot><tr><td colspan="3">Totals / closing balance</td><td class="r">{{ total_debit|floatformat:2|intcomma }}</td><td class="r">{{ total_credit|floatformat:2|intcomma }}</td><td class="r">{{ closing_balance|floatformat:2|intcomma }}</td></tr></tfoot>
+</table>
+<div class="amount-box avoid"><span class="lbl">Closing balance</span><span class="val">UGX {{ closing_balance|floatformat:2|intcomma }}</span></div>
+{% endblock %}
+{% block foot_note %}This is a computer-generated statement. Please report any discrepancies to the SACCO office.{% if sacco_settings.phone %} Tel: {{ sacco_settings.phone }}{% endif %}{% endblock %}

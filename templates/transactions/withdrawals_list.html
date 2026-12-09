@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Withdrawals List - SACCO{% endblock %}
+
+{% block page_title %}
+<div class="d-flex align-items-center">
+    <i class="bi bi-arrow-up-circle me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+    <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Withdrawals</span>
+</div>
+{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#savingsWithdrawalModal">
+    <i class="bi bi-cash-stack"></i> New Withdrawal
+</button>
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card shadow border-left-danger">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Total Withdrawals</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ stats.total_amount|floatformat:0|intcomma|default:"0" }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-cash-stack fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow border-left-info">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Transactions</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total_count|default:"0" }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-receipt fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">Filters</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{% url 'transactions:withdrawals_list' %}">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label class="form-label">Member</label>
+                    <select name="member" class="form-select">
+                        <option value="">All Members</option>
+                        {% for member in members %}
+                        <option value="{{ member.pk }}" {% if request.GET.member == member.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ member.member_number }} - {{ member.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-funnel"></i> Filter
+                        </button>
+                        <a href="{% url 'transactions:withdrawals_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Withdrawals Table -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Withdrawal Transactions</h6>
+        <span class="badge bg-primary">{{ withdrawals.paginator.count }} Total</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Member</th>
+                        <th>Amount</th>
+                        <th>Balance Before</th>
+                        <th>Balance After</th>
+                        <th>Reason</th>
+                        <th>Processed By</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for withdrawal in withdrawals %}
+                    <tr>
+                        <td>{{ withdrawal.transaction_date|date:"M d, Y" }}<br>
+                            <small class="text-muted">{{ withdrawal.created_at|date:"h:i A" }}</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'members:member_detail' withdrawal.member.member_number %}">
+                                {{ withdrawal.member.member_number }}<br>
+                                <small>{{ withdrawal.member.get_full_name }}</small>
+                            </a>
+                        </td>
+                        <td class="fw-bold text-danger">UGX {{ withdrawal.amount|floatformat:0|intcomma }}</td>
+                        <td>UGX {{ withdrawal.balance_before|floatformat:0|intcomma|default:"0" }}</td>
+                        <td>UGX {{ withdrawal.balance_after|floatformat:0|intcomma|default:"0" }}</td>
+                        <td>
+                            {% if withdrawal.notes %}
+                            {{ withdrawal.notes|truncatewords:10 }}
+                            {% else %}
+                            <em class="text-muted">No reason provided</em>
+                            {% endif %}
+                        </td>
+                        <td>{{ withdrawal.processed_by.get_full_name }}</td>
+                        <td>
+                            <span class="badge bg-{% if withdrawal.status == 'completed' %}success{% elif withdrawal.status == 'pending' %}warning{% else %}danger{% endif %}">
+                                {{ withdrawal.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 3rem;"></i><br>
+                            No withdrawals found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if withdrawals.has_other_pages %}
+        <nav aria-label="Withdrawals pagination">
+            <ul class="pagination justify-content-center">
+                {% if withdrawals.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ withdrawals.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Previous</a>
+                </li>
+                {% endif %}
+
+                {% for num in withdrawals.paginator.page_range %}
+                {% if withdrawals.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > withdrawals.number|add:'-3' and num < withdrawals.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if withdrawals.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ withdrawals.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+{% include 'modals/sacco_modals.html' %}
+{% endblock %}

@@ -1,0 +1,194 @@
+{% extends 'members/portal/base.html' %}
+{% load humanize %}
+
+{% block title %}My Profile{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-1"><i class="bi bi-person-circle"></i> My Profile</h2>
+            <p class="text-muted">View your personal information</p>
+        </div>
+    </div>
+    
+    <div class="row g-4">
+        <!-- Personal Information -->
+        <div class="col-lg-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-person-fill"></i> Personal Information
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Member Number</label>
+                            <div class="fw-bold"><code>{{ member.member_number }}</code></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Account Number</label>
+                            <div class="fw-bold"><code>{{ member.account_number|default:"N/A" }}</code></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">First Name</label>
+                            <div class="fw-bold">{{ member.first_name }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">Middle Name</label>
+                            <div class="fw-bold">{{ member.middle_name|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">Last Name</label>
+                            <div class="fw-bold">{{ member.last_name }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">Date of Birth</label>
+                            <div class="fw-bold">{{ member.date_of_birth|date:"M d, Y"|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">Gender</label>
+                            <div class="fw-bold">{{ member.get_gender_display|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label text-muted small">National ID</label>
+                            <div class="fw-bold">{{ member.national_id|default:"N/A" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contact Information -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-telephone-fill"></i> Contact Information
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Phone Number</label>
+                            <div class="fw-bold">{{ member.phone }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Alternate Phone</label>
+                            <div class="fw-bold">{{ member.alternate_phone|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label text-muted small">Email Address</label>
+                            <div class="fw-bold">{{ member.email|default:"N/A" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Address -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-geo-alt-fill"></i> Address
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-12">
+                            <label class="form-label text-muted small">Address</label>
+                            <div class="fw-bold">
+                                {{ member.address_line1 }}<br>
+                                {% if member.address_line2 %}{{ member.address_line2 }}<br>{% endif %}
+                                {{ member.city }}, {{ member.district }}<br>
+                                {{ member.country|default:"Uganda" }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Next of Kin -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-people-fill"></i> Next of Kin
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Name</label>
+                            <div class="fw-bold">{{ member.next_of_kin_name|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Phone</label>
+                            <div class="fw-bold">{{ member.next_of_kin_phone|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Relationship</label>
+                            <div class="fw-bold">{{ member.next_of_kin_relationship|default:"N/A" }}</div>
+                        </div>
+                        <div class="col-md-12">
+                            <label class="form-label text-muted small">Address</label>
+                            <div class="fw-bold">{{ member.next_of_kin_address|default:"N/A" }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Membership Status -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-card-checklist"></i> Membership Status
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        {% if member.membership_status == 'active' %}
+                            <span class="badge bg-success fs-5">Active Member</span>
+                        {% elif member.membership_status == 'suspended' %}
+                            <span class="badge bg-danger fs-5">Suspended</span>
+                        {% else %}
+                            <span class="badge bg-secondary fs-5">{{ member.get_membership_status_display }}</span>
+                        {% endif %}
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <small class="text-muted">Member Type</small>
+                        <div class="fw-bold">{{ member.get_member_type_display }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <small class="text-muted">Registration Date</small>
+                        <div class="fw-bold">{{ member.registration_date|date:"M d, Y" }}</div>
+                    </div>
+                    <div>
+                        <small class="text-muted">Member Since</small>
+                        <div class="fw-bold">{{ member.registration_date|timesince }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Financial Summary -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-cash-coin"></i> Financial Summary
+                </div>
+                <div class="card-body">
+                    <div class="mb-3 pb-3 border-bottom">
+                        <small class="text-muted">Total Shares</small>
+                        <div class="fw-bold text-success">{{ member.total_shares|default:0 }} shares</div>
+                    </div>
+                    <div class="mb-3 pb-3 border-bottom">
+                        <small class="text-muted">Share Value</small>
+                        <div class="fw-bold text-primary">UGX {{ member.share_value|floatformat:0|intcomma }}</div>
+                    </div>
+                    <div>
+                        <small class="text-muted">Total Savings</small>
+                        <div class="fw-bold text-info">UGX {{ member.total_savings|floatformat:0|intcomma }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Info Notice -->
+    <div class="alert alert-info mt-4">
+        <i class="bi bi-info-circle"></i> 
+        <strong>Need to update your information?</strong> Please contact the SACCO office or visit us in person to update your profile details.
+    </div>
+</div>
+{% endblock %}

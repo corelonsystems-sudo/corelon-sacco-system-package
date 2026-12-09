@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+  <h2>Declare Dividend</h2>
+  <div class="card">
+    <div class="card-body">
+      <form method="post">
+        {% csrf_token %}
+        <h5 class="mb-3">📊 Profit Period</h5>
+        <div class="row">
+          <div class="col-md-6">{{ form.period_start.label_tag }}{{ form.period_start }}</div>
+          <div class="col-md-6">{{ form.period_end.label_tag }}{{ form.period_end }}</div>
+        </div>
+        
+        <h5 class="mt-4 mb-3">💰 Profit Source</h5>
+        <div class="row">
+          <div class="col-md-12">{{ form.profit_source.label_tag }}{{ form.profit_source }}</div>
+        </div>
+        <div id="source-help" style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 4px;">
+          <small id="source-description"></small>
+        </div>
+        
+        <!-- Profit Display Section -->
+        <div id="profit-section" style="display: none; margin-top: 20px;">
+          <div class="alert alert-success" style="background: #f0fdf4; border-left: 4px solid #22c55e;">
+            <h5 style="color: #16a34a; margin-top: 0;">✓ Calculated Profit</h5>
+            <div style="font-size: 24px; font-weight: bold; color: #22c55e; margin: 10px 0;">
+              <span id="profit-amount">Loading...</span>
+            </div>
+            <small style="color: #4ade80;">
+              <span id="profit-period" style="display: block; margin-bottom: 5px;">—</span>
+              <div id="profit-breakdown" style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #dcfce7;">
+                <strong>Breakdown:</strong>
+                <ul style="margin: 5px 0 0 20px; font-size: 13px;">
+                  <li id="breakdown-item-1" style="display: none;"><span id="breakdown-label-1">—</span>: <span id="breakdown-value-1">—</span></li>
+                  <li id="breakdown-item-2" style="display: none;"><span id="breakdown-label-2">—</span>: <span id="breakdown-value-2">—</span></li>
+                </ul>
+              </div>
+            </small>
+          </div>
+        </div>
+        
+        <div id="profit-loading" style="display: none; margin-top: 20px;">
+          <div class="spinner-border spinner-border-sm me-2" role="status"><span class="visually-hidden">Loading...</span></div>
+          <span>Calculating profit for selected period...</span>
+        </div>
+        
+        <div id="profit-error" style="display: none; margin-top: 20px;">
+          <div class="alert alert-warning" role="alert">
+            <strong>⚠️ </strong><span id="profit-error-message">Unable to calculate profit</span>
+          </div>
+        </div>
+        
+        <h5 class="mt-4 mb-3">💵 Distribution Method</h5>
+        <div class="row">
+          <div class="col-md-12">{{ form.calculation_method.label_tag }}{{ form.calculation_method }}</div>
+        </div>
+        
+        <h5 class="mt-4 mb-3">📅 Dividend Timeline Dates</h5>
+        <div class="row">
+          <div class="col-md-6">{{ form.ex_dividend_date.label_tag }}{{ form.ex_dividend_date }}</div>
+          <div class="col-md-6">{{ form.record_date.label_tag }}{{ form.record_date }}</div>
+        </div>
+        <div class="row mt-3">
+          <div class="col-md-6">{{ form.payment_date.label_tag }}{{ form.payment_date }}</div>
+        </div>
+        
+        <div class="mt-4">{{ form.description.label_tag }}{{ form.description }}</div>
+        
+        <div class="alert alert-info mt-4">
+          <strong>📋 Distribution Methods:</strong>
+          <ul class="mb-0 mt-2">
+            <li><strong>Based on Shares Only:</strong> Only members with shares receive dividends, proportional to their share count.</li>
+            <li><strong>Based on Savings Only:</strong> Only members with savings receive dividends, proportional to their savings balance.</li>
+            <li><strong>Based on Shares + Savings:</strong> All members with either shares or savings receive dividends. Distribution is weighted: 60% by shares, 40% by savings.</li>
+          </ul>
+        </div>
+        
+        <div class="alert alert-warning mt-3">
+          <strong>📅 Important Dates Guide:</strong>
+          <ul class="mb-0 mt-2">
+            <li><strong>Ex-Dividend Date:</strong> After this date, new shares/savings acquired will NOT receive this dividend</li>
+            <li><strong>Record Date:</strong> Members eligible based on their holdings on this date</li>
+            <li><strong>Payment Date:</strong> When dividends will be paid to members' accounts</li>
+          </ul>
+        </div>
+        
+        <div class="mt-4">
+          <button class="btn btn-primary">Save Declaration</button>
+          <a href="{% url 'transactions:dividends' %}" class="btn btn-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const periodStartInput = document.querySelector('input[name="period_start"]');
+  const periodEndInput = document.querySelector('input[name="period_end"]');
+  const profitSourceSelect = document.querySelector('select[name="profit_source"]');
+
+  const sourceDescriptions = {
+    'loan_interest': 'Profits will be calculated from loan interest and fees only, then distributed by each member\'s share ownership percentage',
+    'all_income': 'Profits calculated from all income sources (registration, membership, shares, loan interest, fees) minus expenses'
+  };
+
+  function updateSourceDescription() {
+    const source = profitSourceSelect ? profitSourceSelect.value : '';
+    const description = sourceDescriptions[source] || '';
+    const target = document.getElementById('source-description');
+    if (target) {
+      target.textContent = description;
+    }
+  }
+
+  function hideProfitSection() {
+    const section = document.getElementById('profit-section');
+    if (section) section.style.display = 'none';
+  }
+
+  function showProfitSection() {
+    const section = document.getElementById('profit-section');
+    if (section) section.style.display = 'block';
+  }
+
+  function showLoading() {
+    const loading = document.getElementById('profit-loading');
+    if (loading) loading.style.display = 'block';
+  }
+
+  function hideLoading() {
+    const loading = document.getElementById('profit-loading');
+    if (loading) loading.style.display = 'none';
+  }
+
+  function showError(message) {
+    const error = document.getElementById('profit-error');
+    const errorMessage = document.getElementById('profit-error-message');
+    if (errorMessage) errorMessage.textContent = message;
+    if (error) error.style.display = 'block';
+  }
+
+  function hideError() {
+    const error = document.getElementById('profit-error');
+    if (error) error.style.display = 'none';
+  }
+
+  function fetchProfit() {
+    if (!periodStartInput || !periodEndInput || !profitSourceSelect) {
+      return;
+    }
+
+    const startDate = periodStartInput.value;
+    const endDate = periodEndInput.value;
+    const profitSource = profitSourceSelect.value;
+
+    if (!startDate || !endDate) {
+      hideProfitSection();
+      return;
+    }
+
+    showLoading();
+    hideProfitSection();
+    hideError();
+
+    fetch(`{% url 'transactions:get_profit_for_period' %}?start_date=${startDate}&end_date=${endDate}&profit_source=${profitSource}`)
+      .then(response => response.json())
+      .then(data => {
+        hideLoading();
+
+        if (!data.success) {
+          showError(data.error || 'Unable to calculate profit');
+          hideProfitSection();
+          return;
+        }
+
+        const amountEl = document.getElementById('profit-amount');
+        const periodEl = document.getElementById('profit-period');
+        const breakdownEl = document.getElementById('profit-breakdown');
+
+        if (amountEl) amountEl.textContent = data.formatted_profit;
+        if (periodEl) periodEl.textContent = 'Period: ' + data.period;
+
+        if (breakdownEl) {
+          if (data.breakdown) {
+            if (profitSource === 'all_income' && data.breakdown.total_income !== undefined) {
+              breakdownEl.innerHTML = `
+                <strong>Breakdown:</strong>
+                <ul style="margin: 5px 0 0 20px; font-size: 13px;">
+                  <li>Loan Interest: UGX ${parseFloat(data.breakdown.loan_interest).toLocaleString('en-US', {minimumFractionDigits: 2})}</li>
+                  <li>Other Income: UGX ${parseFloat(data.breakdown.other_income).toLocaleString('en-US', {minimumFractionDigits: 2})}</li>
+                  <li><strong>Total Income:</strong> UGX ${parseFloat(data.breakdown.total_income).toLocaleString('en-US', {minimumFractionDigits: 2})}</li>
+                  <li style="margin-top: 5px; border-top: 1px solid #ddd; padding-top: 5px;">Expenses: UGX ${parseFloat(data.breakdown.expenses).toLocaleString('en-US', {minimumFractionDigits: 2})}</li>
+                </ul>
+              `;
+            } else if (profitSource === 'loan_interest' && data.breakdown.loan_interest !== undefined) {
+              breakdownEl.innerHTML = `
+                <strong>Breakdown:</strong>
+                <ul style="margin: 5px 0 0 20px; font-size: 13px;">
+                  <li>Loan Interest from Repayments: UGX ${parseFloat(data.breakdown.loan_interest).toLocaleString('en-US', {minimumFractionDigits: 2})}</li>
+                  <li>Transaction Fees: UGX ${parseFloat(data.breakdown.transaction_fees).toLocaleString('en-US', {minimumFractionDigits: 2})}</li>
+                </ul>
+              `;
+            } else if (data.breakdown.description) {
+              breakdownEl.innerHTML = `<strong>Source:</strong> ${data.breakdown.description}`;
+            } else {
+              breakdownEl.innerHTML = '<strong>Breakdown:</strong> —';
+            }
+          } else {
+            breakdownEl.innerHTML = '<strong>Breakdown:</strong> —';
+          }
+        }
+
+        showProfitSection();
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        hideLoading();
+        showError('Network error. Please try again.');
+        hideProfitSection();
+      });
+  }
+
+  if (periodStartInput) periodStartInput.addEventListener('change', fetchProfit);
+  if (periodEndInput) periodEndInput.addEventListener('change', fetchProfit);
+  if (profitSourceSelect) {
+    profitSourceSelect.addEventListener('change', () => {
+      updateSourceDescription();
+      fetchProfit();
+    });
+    updateSourceDescription();
+  }
+});
+</script>
+{% endblock %}

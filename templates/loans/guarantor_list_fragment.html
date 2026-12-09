@@ -1,0 +1,18 @@
+{% load humanize %}
+{% if guarantors %}
+  <ul class="list-group">
+    {% for g in guarantors %}
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <div>
+          <strong>{{ g.guarantor.get_full_name }}</strong><br>
+          <small class="text-muted">{{ g.guarantor.member_number }} • {{ g.guarantor.phone }}</small>
+        </div>
+        <div>
+          <span class="badge bg-secondary">UGX {{ g.guaranteed_amount|floatformat:0|intcomma }}</span>
+        </div>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="text-muted">No guarantors added for this loan.</div>
+{% endif %}

@@ -1,0 +1,44 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Financial Summary {{ member.member_number }}{% endblock %}
+{% block doc_title %}Financial Summary{% endblock %}
+{% block doc_sub %}Period: {{ date_from|date:"d M Y" }} &ndash; {{ date_to|date:"d M Y" }}<br>Date: {% now "d M Y" %}{% endblock %}
+{% block content %}
+<div class="grid2" style="margin-top:14px">
+  <div>
+    <h3 class="sec">Member</h3>
+    <div class="kv"><span>Name</span><span>{{ member.get_full_name }}</span></div>
+    <div class="kv"><span>Member No.</span><span>{{ member.member_number }}</span></div>
+    <div class="kv"><span>Account No.</span><span>{{ member.account_number|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Position today (UGX)</h3>
+    <div class="kv"><span>Total assets</span><span>{{ total_assets|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Loan balance</span><span>{{ total_loan_balance|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Net worth</span><span>{{ net_worth|floatformat:2|intcomma }}</span></div>
+  </div>
+</div>
+<div class="grid2">
+  <div>
+    <h3 class="sec">Assets (UGX)</h3>
+    {% for a in savings_accounts %}<div class="kv"><span>{{ a.get_account_type_display }} &middot; {{ a.account_number }}</span><span>{{ a.current_balance|floatformat:2|intcomma }}</span></div>{% endfor %}
+    <div class="kv"><span>Share capital</span><span>{{ total_shares|floatformat:2|intcomma }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Liabilities (UGX)</h3>
+    {% for l in active_loans %}<div class="kv"><span>{{ l.loan_product.name }} &middot; {{ l.loan_number }}</span><span>{{ l.outstanding_balance|floatformat:2|intcomma }}</span></div>{% empty %}<div class="kv"><span>Loans</span><span>None</span></div>{% endfor %}
+  </div>
+</div>
+<h3 class="sec">Money in and out during the period (UGX)</h3>
+<table class="t">
+  <thead><tr><th>Date</th><th>Reference</th><th>Details</th><th class="r">In</th><th class="r">Out</th></tr></thead>
+  <tbody>
+  {% for t in income_transactions %}<tr><td>{{ t.transaction_date|date:"d M Y" }}</td><td>{{ t.transaction_number }}</td><td>{{ t.get_transaction_type_display }}</td><td class="r">{{ t.amount|floatformat:2|intcomma }}</td><td class="r"></td></tr>{% endfor %}
+  {% for t in expense_transactions %}<tr><td>{{ t.transaction_date|date:"d M Y" }}</td><td>{{ t.transaction_number }}</td><td>{{ t.get_transaction_type_display }}</td><td class="r"></td><td class="r">{{ t.amount|floatformat:2|intcomma }}</td></tr>{% endfor %}
+  {% if not income_transactions and not expense_transactions %}<tr><td colspan="5" class="muted" style="text-align:center">No transactions in this period.</td></tr>{% endif %}
+  </tbody>
+  <tfoot><tr><td colspan="3">Totals</td><td class="r">{{ total_income|floatformat:2|intcomma }}</td><td class="r">{{ total_expenses|floatformat:2|intcomma }}</td></tr></tfoot>
+</table>
+<div class="amount-box avoid"><span class="lbl">Net worth</span><span class="val">UGX {{ net_worth|floatformat:2|intcomma }}</span></div>
+{% endblock %}
+{% block foot_note %}Computer-generated summary. Loan balances include interest and fees still payable.{% endblock %}

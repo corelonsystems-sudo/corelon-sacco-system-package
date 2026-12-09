@@ -1,0 +1,863 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Loan Dashboard{% endblock %}
+
+{% block page_title %}<div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Loan Dashboard</div> <p class="dashboard-subtitle">Track loan applications, approvals, disbursements and portfolio performance from one clean view.</p> {% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#loanApplicationModal">
+        <i class="bi bi-plus-circle"></i> New Application
+    </button>
+    <a href="{% url 'loans:loan_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-list-task"></i> View All Loans
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        :root {
+            /* Use members dashboard primary gradient colors */
+            --primary-dark: #1B5E96;
+            --primary-light: #2E8B57;
+            --primary-color: var(--primary-dark);
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --info-color: #bfeee8;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --surface: #ffffff;
+            --border-color: #e9ecef;
+            --muted-color: #6c757d;
+            --card-radius: 0.5rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.25rem;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .dashboard-title {
+            margin: 0;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #212529;
+        }
+
+        .dashboard-subtitle {
+            margin: 0;
+            color: var(--muted-color);
+            font-size: 0.95rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            gap: 0.75rem;
+            grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+            margin-bottom: 1.5rem;
+        }
+
+        .dashboard-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            padding: 1.2rem;
+            box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04);
+            min-height: auto;}
+
+        /* Text and coloring styles for dashboard-cardl to match system theme image */
+        .dashboard-card1 {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            text-transform: uppercase;
+            /* background: var(--surface); */
+            /* border: 1px solid var(--border-color); */
+            /* border-radius: var(--card-radius); */
+            padding: 1rem;
+            /* box-shadow: 0 8px 20px rgba(33, 37, 41, 0.04); */
+            min-height: auto;
+            /* border-right: 1px solid var(--primary-dark); */
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        /* .dashboard-cardl h6 {
+            margin: 0 0 0.35rem 0;
+            font-size: 0.85rem;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: #6c757d;
+            font-weight: 600;
+        } */
+
+        /* .dashboard-cardl .dashboard-value {
+            font-size: 1.6rem;
+            font-weight: 800;
+            line-height: 1;
+            color: var(--primary-dark);
+        } */
+
+        /* Variants so individual cards can show different accent colors if needed */
+        .dashboard-cardl.variant-success .dashboard-value { color: var(--success-color); }
+        .dashboard-cardl.variant-warning .dashboard-value { color: var(--warning-color); }
+        .dashboard-cardl.variant-info .dashboard-value { color: var(--primary-color); }
+        .dashboard-cardl.variant-danger .dashboard-value { color: var(--danger-color); }
+        
+        .dashboard-card1 {
+            /* background: var(--surface); */
+            /* border: 1px solid var(--border-color); */
+            /* border-radius: var(--card-radius); */
+            padding: 1rem;
+            /* box-shadow: 0 8px 20px rgba(33, 37, 41, 0.04); */
+            /* min-height: auto; */
+            border-right: 1px solid #aaadae;
+            /* transition: transform 0.18s ease, box-shadow 0.18s ease; */
+        }
+        .dashboard-cardl {
+            /* background: var(--surface); */
+            /* border: 1px solid var(--border-color); */
+            /* border-radius: var(--card-radius); */
+            padding: 1rem;
+            /* box-shadow: 0 8px 20px rgba(33, 37, 41, 0.04); */
+            /* min-height: auto;
+            border-right: 1px solid var(--primary-dark); */
+            /* transition: transform 0.18s ease; */
+            text-transform: uppercase;
+        }
+        .dashboard-card1:hover {
+            transform: translateY(-4px);
+            /* box-shadow: 0 12px 30px rgba(33,37,41,0.08); */
+        }
+        .dashboard-cardl:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(33,37,41,0.08);
+        }
+
+        .dashboard-card h6 {
+            margin-bottom: 0.85rem;
+            color: #212529;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .dashboard-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #212529;
+            line-height: 1;
+        }
+
+        .dashboard-label {
+            color: var(--muted-color);
+            font-size: 0.88rem;
+            margin-top: 0.25rem;
+        }
+
+        .dashboard-card.small-card {
+            padding: 1rem;
+        }
+
+        .pipeline-list {
+            display: grid;
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        .pipeline-item {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            align-items: center;
+            padding: 0.85rem 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #f1f3f5;
+            background: #f8f9fa;
+        }
+
+        .pipeline-item strong {
+            color: #212529;
+            font-size: 0.95rem;
+        }
+
+        .pipeline-badge {
+            min-width: 54px;
+            text-align: center;
+            padding: 0.25rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: #fff;
+        }
+
+        .pipeline-badge.pending { background: #f0ad4e; }
+        .pipeline-badge.approved { background: #0dcaf0; }
+        .pipeline-badge.active { background: #198754; }
+        .pipeline-badge.completed { background: #6c757d; }
+        .pipeline-badge.rejected { background: #dc3545; }
+
+        .dashboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.75rem;
+        }
+
+        .dashboard-table th,
+        .dashboard-table td {
+            padding: 0.85rem 0.95rem;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+        
+        /* Scope override for recent loans table card to remove the primary blue accent line */
+        .loan-recent-card .table-card-header {
+            border-bottom: 1px solid #e9ecef; /* neutral divider instead of blue */
+        }
+
+        .dashboard-table th {
+            text-align: left;
+            color: #495057;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04);
+            overflow: hidden;
+        }
+
+        .table-card-header {
+            padding: 1.1rem 1.25rem;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            background: #f8f9fa;
+            /* border-bottom: 2px solid var(--primary-dark); */
+        }
+        
+        /* Compact row styling for the recent loans table only */
+        .loan-recent-card .dashboard-table th,
+        .loan-recent-card .dashboard-table td {
+            padding: 0.28rem 0.6rem; /* very limited vertical padding */
+            font-size: 0.88rem;
+        }
+
+        .table-card-header h5 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .table-card-header a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .status-pill {
+            /* display: inline-flex; */
+            /* align-items: center; */
+            /* justify-content: center; */
+            padding: 0.35rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .status-pill.pending { color-scheme: #fff3cd; color: #664d03; }
+        .status-pill.approved { color-scheme: #d1ecf1; color: #0c5460; }
+        .status-pill.active { color-scheme: #d4edda; color: #155724; }
+        .status-pill.completed { color-scheme: #e2e3e5; color: #383d41; }
+        .status-pill.rejected { color-scheme: #f8d7da; color: #842029; }
+
+        .table-action .btn {
+            font-size: 0.78rem;
+            padding: 0.4rem 0.75rem;
+        }
+
+        .chart-card-body { padding: 1.1rem 1.25rem; }
+        .chart-wrap { position: relative; height: 260px; }
+
+        .dashboard-card1 h6,
+        .dashboard-card1 .dashboard-value,
+        .dashboard-card1 .dashboard-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-header { gap: 0.5rem; }
+            .table-card-header { flex-direction: column; align-items: flex-start; }
+            .dashboard-table th,
+            .dashboard-table td { padding: 0.75rem 0.8rem; }
+        }
+    </style>
+
+    <section class="dashboard-header">
+        <div style="color: #f8f9fa !important;">
+            <h1 class="dashboard-title" style="color: #f8f9fa !important;">Loan Dashboard</h1>
+            <p class="dashboard-subtitle" style="color: #f8f9fa !important;">Track loan applications, approvals, disbursements and portfolio performance from one clean view.</p>
+        </div>
+    </section>
+
+    <!-- Loan statistics -->
+    <section class="dashboard-grid">
+        <article class="dashboard-card1">
+            <h6>Total Loans</h6>
+            <div class="dashboard-value">{{ total_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Pending</h6>
+            <div class="dashboard-value">{{ pending_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Approved</h6>
+            <div class="dashboard-value">{{ approved_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Active</h6>
+            <div class="dashboard-value" style="color: #842029 !important;">{{ active_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Overdue</h6>
+            <div class="dashboard-value" style="color: #dc3545 !important;">{{ overdue_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Completed</h6>
+            <div class="dashboard-value">{{ completed_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Rejected</h6>
+            <div class="dashboard-value">{{ rejected_loans|default:0 }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Disbursed</h6>
+            <div class="dashboard-value" style="color: #198754 !important;">UGX {{ total_disbursed|default:0|floatformat:0|intcomma }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Repaid</h6>
+            <div class="dashboard-value" style="color: #198754 !important;">UGX {{ total_repaid|default:0|floatformat:0|intcomma }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Outstanding</h6>
+            <div class="dashboard-value" style="color: #c80808 !important;">UGX {{ total_outstanding|default:0|floatformat:0|intcomma }}</div>
+        </article>
+    </section>
+
+    <!-- Portfolio chart + status breakdown -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <div>
+                        <h5>Portfolio health</h5>
+                        <div class="dashboard-label">Principal, interest and balance per disbursed loan.</div>
+                    </div>
+                    <span class="pipeline-badge {% if overdue_loans|default:0 > 0 %}rejected{% else %}active{% endif %} ms-auto">
+                        {{ overdue_loans|default:0 }} overdue
+                    </span>
+                </div>
+                <div class="chart-card-body">
+                    <div class="chart-wrap">
+                        <canvas id="disbursementPaymentsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5>Loan Status</h5>
+                    <a href="{% url 'loans:loan_list' %}" class="ms-auto">View loans</a>
+                </div>
+                <div class="chart-card-body">
+                    <div class="chart-wrap">
+                        <canvas id="loanStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workflow queues + products -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-4">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5>Awaiting approval</h5>
+                    <span class="pipeline-badge pending ms-auto">{{ pending_loans|default:0 }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="dashboard-table">
+                        <tbody>
+                            {% for loan in pending_approval %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'loans:loan_detail' loan.pk %}" class="text-decoration-none">{{ loan.loan_number }}</a>
+                                    <div class="dashboard-label">{{ loan.member.get_full_name }}</div>
+                                </td>
+                                <td style="text-align:right; white-space:nowrap;">UGX {{ loan.requested_amount|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td class="text-center dashboard-label" style="padding:1.5rem 0;">No applications awaiting approval.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5>Ready to disburse</h5>
+                    <span class="pipeline-badge approved ms-auto">{{ approved_loans|default:0 }}</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="dashboard-table">
+                        <tbody>
+                            {% for loan in ready_to_disburse %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'loans:loan_detail' loan.pk %}" class="text-decoration-none">{{ loan.loan_number }}</a>
+                                    <div class="dashboard-label">{{ loan.member.get_full_name }}</div>
+                                </td>
+                                <td style="text-align:right; white-space:nowrap;">UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td class="text-center dashboard-label" style="padding:1.5rem 0;">No approved loans waiting.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5>Loan Products</h5>
+                    <a href="{% url 'loans:loan_products' %}" class="ms-auto">Manage products</a>
+                </div>
+                <div style="padding: 0 1.25rem 1rem;">
+                    <ul class="list-unstyled product-list mb-0">
+                        {% for product in loan_products %}
+                        <li class="d-flex justify-content-between align-items-center py-2" style="border-bottom:1px solid #f1f3f5;">
+                            <div>
+                                <div class="dashboard-label"><strong>{{ product.name }}</strong> - Interest: {{ product.interest_rate }}% · Term: {{ product.term_months }} months</div>
+                            </div>
+                            <a href="#" class="create-link text-primary" data-url="{% url 'loans:loan_create' %}?product={{ product.pk }}" data-product="{{ product.pk }}">Create</a>
+                        </li>
+                        {% empty %}
+                        <li class="py-2 text-muted">No loan products are configured.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent applications -->
+    <div class="table-card loan-recent-card mb-4">
+        <div class="table-card-header">
+            <div class="d-flex align-items-center" style="gap:1rem; width:100%;">
+                <div>
+                    <h5>Recent loan applications</h5>
+                    <!-- <div class="dashboard-label">Showing latest applications</div> -->
+                </div>
+
+                <form class="d-flex align-items-center ms-3" method="get" action="" onsubmit="return false;">
+                    <input id="loan-filter-q" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search member or reference" class="form-control form-control-sm" style="min-width:160px;" autocomplete="off" />
+
+                    <select id="loan-filter-status" name="status" class="form-select form-select-sm ms-2" style="min-width:120px;">
+                        <option value="">All status</option>
+                        <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="approved" {% if request.GET.status == 'approved' %}selected{% endif %}>Approved</option>
+                        <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Active</option>
+                        <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="rejected" {% if request.GET.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                    </select>
+
+                    <select id="loan-filter-product" name="product" class="form-select form-select-sm ms-2" style="min-width:160px;">
+                        <option value="">All products</option>
+                        {% for p in loan_products %}
+                        <option value="{{ p.pk }}" {% if request.GET.product == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <a href="?" class="btn btn-sm btn-outline-secondary ms-2">Clear</a>
+                </form>
+
+                <div class="ms-auto">
+                    <a href="{% url 'loans:loan_list' %}">View all loans</a>
+                </div>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Loan ID</th>
+                        <th>Status</th>
+                        <th>Member</th>
+                        <th>Product</th>
+                        <th style="text-align:right;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for loan in recent_loans %}
+                    <tr>
+                        <td>{{ loan.application_date|date:"d M Y" }}</td>
+                        <td>
+                            <a href="{% url 'loans:loan_detail' loan.pk %}" class="text-decoration-none">{{ loan.loan_number }}</a>
+                        </td>
+                         <td>
+                            {% if loan.status == 'pending' %}
+                                <span class="status-pill pending">Pending</span>
+                            {% elif loan.status == 'approved' %}
+                                <span class="status-pill approved">Approved</span>
+                            {% elif loan.status == 'active' or loan.status == 'disbursed' %}
+                                <span class="status-pill active">Active</span>
+                            {% elif loan.status == 'completed' %}
+                                <span class="status-pill completed">Completed</span>
+                            {% elif loan.status == 'rejected' %}
+                                <span class="status-pill rejected">Rejected</span>
+                            {% else %}
+                                <span class="status-pill completed">{{ loan.status|upper }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'members:member_detail' loan.member.member_number %}" class="text-decoration-none text-primary">
+                                {{ loan.member.get_full_name }}
+                            </a>
+                        </td>
+                        <td>{{ loan.loan_product.name|default:"Personal Loan" }}</td>
+                        <td style="text-align:right;">UGX {{ loan.requested_amount|floatformat:0|intcomma }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align:center; padding: 2rem 0; color: var(--muted-color);">
+                            <i class="bi bi-inbox" style="font-size: 2rem; opacity: 0.35;"></i>
+                            <div>No loan applications found.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal: Create Loan for Product -->
+    <div class="modal fade" id="loanCreateModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Create Loan Request</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Loan product create modal loader
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEl = document.getElementById('loanCreateModal');
+        let bsModal;
+        if (modalEl) {
+            bsModal = new bootstrap.Modal(modalEl);
+        }
+
+        document.querySelectorAll('.create-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const url = this.getAttribute('data-url');
+                const body = modalEl.querySelector('.modal-body');
+                if (!url || !body) return;
+                body.innerHTML = 'Loading...';
+                fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(resp => resp.text())
+                    .then(html => {
+                        body.innerHTML = html;
+                        // Re-run any inline scripts if necessary (simple approach)
+                        body.querySelectorAll('script').forEach(s => {
+                            try { eval(s.textContent); } catch (err) { console.error(err); }
+                        });
+                        bsModal.show();
+                    })
+                    .catch(err => {
+                        body.innerHTML = '<div class="text-danger">Could not load form.</div>';
+                        console.error(err);
+                        bsModal.show();
+                    });
+            });
+        });
+    });
+        function approveAllLoans() {
+            if (confirm('Approve all pending loan applications? This action cannot be undone.')) {
+                // Implement bulk approve functionality
+                console.log('Approving all pending loans');
+            }
+        }
+    </script>
+    <script>
+    // Auto-filter recent loans: debounce and fetch filtered table body
+    (function(){
+        const qInput = document.getElementById('loan-filter-q');
+        const statusSelect = document.getElementById('loan-filter-status');
+        const productSelect = document.getElementById('loan-filter-product');
+        let tableBody = document.querySelector('.table-card.loan-recent-card .dashboard-table tbody');
+        if (!tableBody || !qInput || !statusSelect || !productSelect) return;
+
+        function buildQuery() {
+            const params = new URLSearchParams();
+            if (qInput.value && qInput.value.trim()!=='') params.set('q', qInput.value.trim());
+            if (statusSelect.value) params.set('status', statusSelect.value);
+            if (productSelect.value) params.set('product', productSelect.value);
+            return params.toString();
+        }
+
+        let timer = null;
+        function scheduleFetch(delay=350){
+            clearTimeout(timer);
+            timer = setTimeout(fetchAndReplace, delay);
+        }
+
+        function fetchAndReplace(){
+            const qs = buildQuery();
+            const url = window.location.pathname + (qs? ('?'+qs) : '');
+            // show a minimal loading row
+            const loadingHtml = '<tr><td colspan="6" class="text-center py-2">Loading…</td></tr>';
+            try { tableBody.innerHTML = loadingHtml; } catch(e) { /* ignore */ }
+
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(r => r.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    // Prefer the scoped tbody, but fall back to any tbody if necessary
+                    let newTbody = doc.querySelector('.table-card.loan-recent-card .dashboard-table tbody');
+                    if (!newTbody) newTbody = doc.querySelector('tbody');
+                    if (newTbody) {
+                        // insert the new tbody into current document's table
+                        const currentTable = document.querySelector('.table-card.loan-recent-card .dashboard-table');
+                        if (currentTable) {
+                            currentTable.tBodies[0].replaceWith(newTbody);
+                            // refresh reference
+                            tableBody = document.querySelector('.table-card.loan-recent-card .dashboard-table tbody');
+                            // update URL so users can share current filters
+                            window.history.replaceState({}, '', url);
+                        } else {
+                            console.warn('Current table not found to replace tbody');
+                        }
+                    } else {
+                        console.warn('Filtered tbody not found in fetched HTML');
+                    }
+                })
+                .catch(err => { console.error('Filter fetch failed', err); })
+                .finally(() => {
+                    // if loadingRow still present (fallback), try to restore original table body reference
+                    const tb = document.querySelector('.table-card.loan-recent-card .dashboard-table tbody');
+                    if (tb) tableBody = tb;
+                });
+        }
+
+        // debounce on typing
+        qInput.addEventListener('input', () => scheduleFetch(450));
+        statusSelect.addEventListener('change', () => scheduleFetch(0));
+        productSelect.addEventListener('change', () => scheduleFetch(0));
+
+        // optional: trigger an initial fetch if query params exist
+        (function(){
+            const params = new URLSearchParams(window.location.search);
+            if (params.has('q') || params.has('status') || params.has('product')) scheduleFetch(0);
+        })();
+    })();
+    </script>
+
+    <!-- Chart.js for Disbursement vs Payment (uses existing context values) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        (function() {
+            const ctx = document.getElementById('disbursementPaymentsChart');
+            if (!ctx) return;
+
+            // Prefer per-loan data from `recent_loans` so each bar represents a loan.
+            const loanLabels = [
+                {% for loan in disbursed_loans %}
+                    '{{ loan.loan_number }}'{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            ];
+
+            const principalFromLoans = [
+                {% for loan in disbursed_loans %}
+                    {{ loan.requested_amount|default:0|floatformat:0 }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            ];
+
+            const interestFromLoans = [
+                {% for loan in disbursed_loans %}
+                    {{ loan.expected_interest|default:0|floatformat:0 }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            ];
+
+            const balanceFromLoans = [
+                {% for loan in disbursed_loans %}
+                    {{ loan.outstanding_balance|default:0|floatformat:0 }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            ];
+
+            // Chart data from view (JSON strings) as fallback
+            const chartLabelsFallback = {{ chart_month_labels|default:'[]'|safe }};
+            const chartPrincipalFallback = {{ chart_principal_cum|default:'[]'|safe }};
+            const chartInterestFallback = {{ chart_interest_cum|default:'[]'|safe }};
+            const chartBalanceFallback = {{ chart_balance|default:'[]'|safe }};
+
+            // Use per-loan arrays when available, otherwise fall back to chart variables
+            const labels = (loanLabels && loanLabels.length) ? loanLabels : chartLabelsFallback;
+            const principalSeries = (principalFromLoans && principalFromLoans.length) ? principalFromLoans.map(Number) : chartPrincipalFallback;
+            const interestSeries = (interestFromLoans && interestFromLoans.length) ? interestFromLoans.map(Number) : chartInterestFallback;
+            const balanceSeries = (balanceFromLoans && balanceFromLoans.length) ? balanceFromLoans.map(Number) : chartBalanceFallback;
+
+            const styles = getComputedStyle(document.documentElement);
+            const primary = (styles.getPropertyValue('--primary-color') || '#0b5ed7').trim();
+            const light = (styles.getPropertyValue('--info-color') || '#cfe9ff').trim();
+            const danger = (styles.getPropertyValue('--danger-color') || '#c62828').trim();
+
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Principal',
+                            data: principalSeries,
+                            backgroundColor: primary,
+                            borderColor: primary,
+                            borderWidth: 0,
+                            borderSkipped: 'bottom',
+                            // borderRadius: {topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0},
+                            barThickness: 10,
+                            maxBarThickness: 10,
+                            categoryPercentage: 0.75
+                        },
+                        {
+                            label: 'Interest',
+                            data: interestSeries,
+                            backgroundColor: light,
+                            borderColor: light,
+                            borderWidth: 0,
+                            borderSkipped: 'bottom',
+                            // borderRadius: {topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0},
+                            barThickness: 10,
+                            maxBarThickness: 10,
+                            categoryPercentage: 0.75
+                        },
+                        {
+                            label: 'Balance',
+                            data: balanceSeries,
+                            backgroundColor: danger,
+                            borderColor: danger,
+                            borderWidth: 0,
+                            borderSkipped: 'bottom',
+                            // borderRadius: {topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0},
+                            barThickness: 10,
+                            maxBarThickness: 10,
+                            categoryPercentage: 0.75
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: true, position: 'top' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const label = ctx.dataset.label || '';
+                                    const value = ctx.parsed.y || 0;
+                                    return label + ': UGX ' + Number(value).toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    interaction: { mode: 'index', intersect: false },
+                    scales: {
+                        x: { stacked: false, ticks: { maxRotation: 45, autoSkip: true } },
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) { return value >= 1000 ? value.toLocaleString() : value; }
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+
+    <script>
+        // Loan status doughnut (uses status counts from the view)
+        (function() {
+            const el = document.getElementById('loanStatusChart');
+            if (!el) return;
+            new Chart(el.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: {{ loan_status_labels|default:'[]'|safe }},
+                    datasets: [{
+                        data: {{ loan_status_data|default:'[]'|safe }},
+                        backgroundColor: ['#f0ad4e', '#0dcaf0', '#198754', '#6c757d', '#dc3545', '#842029'],
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } }
+                }
+            });
+        })();
+    </script>
+
+    <!-- Loans Awaiting Approval Section -->
+   
+    <script>
+        function approveAllLoans() {
+            if (confirm('Are you sure you want to approve all pending loans?')) {
+                // This can be implemented to approve all loans at once
+                alert('Approve all functionality would be implemented here');
+            }
+        }
+    </script>
+</div>
+
+<!-- Include SACCO modals -->
+{% include 'modals/sacco_modals.html' %}
+{% endblock %}

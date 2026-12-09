@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Register Member - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-person-plus-fill me-3" style="font-size: 1.5rem;"></i>
+        <span style="font-weight: 700;">Register New Member</span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'members:member_list' %}" class="btn btn-outline-secondary">
+    <i class="bi bi-arrow-left"></i> Back to Members
+</a>
+{% endblock %}
+
+{% block content %}
+<form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+    {% elif form.errors %}
+    <div class="alert alert-danger"><i class="bi bi-exclamation-triangle"></i> Please correct the highlighted fields below.</div>
+    {% endif %}
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header py-3"><h6 class="m-0 fw-bold text-primary"><i class="bi bi-person"></i> Personal Information</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">{{ form.first_name|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.middle_name|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.last_name|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.date_of_birth|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.gender|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.marital_status|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.national_id|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.email|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.phone|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.alternate_phone|as_crispy_field }}</div>
+                    </div>
+                    <small class="text-muted"><i class="bi bi-info-circle"></i> If an email is given, a portal login is created and the member receives a welcome email.</small>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header py-3"><h6 class="m-0 fw-bold text-primary"><i class="bi bi-geo-alt"></i> Address</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">{{ form.address_line1|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.address_line2|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.city|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.district|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.village|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.postal_code|as_crispy_field }}</div>
+                        <div class="col-md-6">{{ form.country|as_crispy_field }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header py-3"><h6 class="m-0 fw-bold text-primary"><i class="bi bi-briefcase"></i> Employment</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">{{ form.occupation|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.employer|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.monthly_income|as_crispy_field }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header py-3"><h6 class="m-0 fw-bold text-primary"><i class="bi bi-people"></i> Next of Kin</h6></div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">{{ form.next_of_kin_name|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.next_of_kin_phone|as_crispy_field }}</div>
+                        <div class="col-md-4">{{ form.next_of_kin_relationship|as_crispy_field }}</div>
+                        <div class="col-12">{{ form.next_of_kin_address|as_crispy_field }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card shadow-sm mb-4">
+                <div class="card-header py-3"><h6 class="m-0 fw-bold text-primary"><i class="bi bi-card-checklist"></i> Membership</h6></div>
+                <div class="card-body">
+                    {{ form.member_type|as_crispy_field }}
+                    {{ form.registration_fee_paid|as_crispy_field }}
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-header py-3"><h6 class="m-0 fw-bold text-primary"><i class="bi bi-file-earmark-arrow-up"></i> Documents</h6></div>
+                <div class="card-body">
+                    {{ form.passport_photo|as_crispy_field }}
+                    {{ form.signature|as_crispy_field }}
+                    {{ form.national_id_document|as_crispy_field }}
+                    {{ form.certificate_of_incorporation|as_crispy_field }}
+                    {{ form.proof_of_residence|as_crispy_field }}
+                    {{ form.other_document_1|as_crispy_field }}
+                    {{ form.other_document_2|as_crispy_field }}
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check-circle"></i> Register Member</button>
+                <a href="{% url 'members:member_list' %}" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}

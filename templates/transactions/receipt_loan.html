@@ -1,0 +1,21 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Loan Receipt {{ transaction.transaction_number }}{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block doc_title %}{% if transaction.transaction_type == 'loan_repayment' %}Loan Repayment{% else %}Loan Disbursement{% endif %}{% endblock %}
+{% block doc_sub %}Receipt No. {{ transaction.transaction_number }}{% endblock %}
+{% block content %}
+{% include "print/_receipt_top.html" %}
+{% if loan %}<h3 class="sec">Loan</h3>
+<div class="grid2">
+  <div class="kv"><span>Loan No.</span><span>{{ loan.loan_number }}</span></div>
+  <div class="kv"><span>Product</span><span>{{ loan.loan_product.name }}</span></div>
+  <div class="kv"><span>Loan amount</span><span>UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:2|intcomma }}</span></div>
+  <div class="kv"><span>Interest / term</span><span>{{ loan.interest_rate|floatformat:2 }}% &middot; {{ loan.repayment_period_months }} months</span></div>
+  <div class="kv"><span>Total paid to date</span><span>UGX {{ loan.total_paid|default:0|floatformat:2|intcomma }}</span></div>
+  <div class="kv"><span>Outstanding balance</span><span>UGX {{ loan.outstanding_balance|default:0|floatformat:2|intcomma }}</span></div>
+</div>{% endif %}
+<div class="amount-box avoid"><span class="lbl">Amount {% if transaction.transaction_type == 'loan_repayment' %}paid{% else %}disbursed{% endif %}</span><span class="val">UGX {{ transaction.amount|floatformat:2|intcomma }}</span></div>
+{% include "print/_receipt_bottom.html" %}
+{% endblock %}
+{% block foot_note %}Official receipt. Please keep it for your records.{% endblock %}

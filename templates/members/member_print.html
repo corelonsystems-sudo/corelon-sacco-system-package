@@ -1,0 +1,49 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Member {{ member.member_number }}{% endblock %}
+{% block doc_title %}Member Profile{% endblock %}
+{% block doc_sub %}{{ member.member_number }}<br>Printed {{ print_date|date:"d M Y" }}{% endblock %}
+{% block content %}
+<div style="display:flex;gap:16px;align-items:center;margin-top:14px">
+  {% if member.passport_photo %}<img src="{{ member.passport_photo.url }}" alt="" style="width:90px;height:110px;object-fit:cover;border:1px solid #d1d5db">{% endif %}
+  <div><div style="font-size:18px;font-weight:800">{{ member.get_full_name }}</div><div class="muted">{{ member.get_member_type_display }} member &middot; {{ member.get_membership_status_display }} &middot; Joined {{ member.registration_date|date:"d M Y" }}</div></div>
+</div>
+<div class="grid2">
+  <div>
+    <h3 class="sec">Personal details</h3>
+    <div class="kv"><span>National ID</span><span>{{ member.national_id|default:"—" }}</span></div>
+    <div class="kv"><span>Date of birth</span><span>{{ member.date_of_birth|date:"d M Y"|default:"—" }}</span></div>
+    <div class="kv"><span>Gender</span><span>{{ member.get_gender_display|default:"—" }}</span></div>
+    <div class="kv"><span>Phone</span><span>{{ member.phone|default:"—" }}</span></div>
+    <div class="kv"><span>Email</span><span>{{ member.email|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Address</h3>
+    <div class="kv"><span>Address</span><span>{{ member.address_line1|default:"—" }}{% if member.address_line2 %}, {{ member.address_line2 }}{% endif %}</span></div>
+    <div class="kv"><span>City / Town</span><span>{{ member.city|default:"—" }}</span></div>
+    <div class="kv"><span>District</span><span>{{ member.district|default:"—" }}</span></div>
+    <div class="kv"><span>Village</span><span>{{ member.village|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Account summary</h3>
+    <div class="kv"><span>Account No.</span><span>{{ member.account_number }}</span></div>
+    <div class="kv"><span>Savings</span><span>UGX {{ member.total_savings|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Shares</span><span>{{ member.total_shares }} (UGX {{ member.share_value|floatformat:2|intcomma }})</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Next of kin</h3>
+    <div class="kv"><span>Name</span><span>{{ member.next_of_kin_name|default:"—" }}</span></div>
+    <div class="kv"><span>Relationship</span><span>{{ member.next_of_kin_relationship|default:"—" }}</span></div>
+    <div class="kv"><span>Phone</span><span>{{ member.next_of_kin_phone|default:"—" }}</span></div>
+  </div>
+</div>
+<h3 class="sec">Loans</h3>
+{% if loans %}<table class="t"><thead><tr><th>Loan No.</th><th>Product</th><th>Applied</th><th class="r">Amount</th><th class="r">Outstanding</th><th>Status</th></tr></thead><tbody>
+{% for loan in loans %}<tr><td>{{ loan.loan_number }}</td><td>{{ loan.loan_product.name }}</td><td>{{ loan.application_date|date:"d M Y" }}</td><td class="r">{{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</td><td class="r">{{ loan.outstanding_balance|floatformat:0|intcomma }}</td><td>{{ loan.get_status_display }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No loans.</p>{% endif %}
+<h3 class="sec">Recent transactions (last 50)</h3>
+{% if transactions %}<table class="t"><thead><tr><th>Date</th><th>Receipt No.</th><th>Type</th><th>Method</th><th class="r">Amount (UGX)</th></tr></thead><tbody>
+{% for t in transactions %}<tr><td>{{ t.transaction_date|date:"d M Y" }}</td><td>{{ t.transaction_number }}</td><td>{{ t.get_transaction_type_display }}</td><td>{{ t.get_payment_method_display }}</td><td class="r">{{ t.amount|floatformat:0|intcomma }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p class="muted">No transactions.</p>{% endif %}
+<div class="sigs avoid"><div class="sig">Prepared by</div><div class="sig">Approved by</div></div>
+{% endblock %}

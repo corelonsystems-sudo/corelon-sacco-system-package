@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}All Transactions - SACCO{% endblock %}
+
+{% block page_title %}
+<div class="d-flex align-items-center">
+    <i class="bi bi-list-ul me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+    <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">All Transactions</span>
+</div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#savingsDepositModal">
+        <i class="bi bi-piggy-bank-fill"></i> Deposit
+    </button>
+    <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#savingsWithdrawalModal">
+        <i class="bi bi-cash-stack"></i> Withdrawal
+    </button>
+    <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#sharePurchaseModal">
+        <i class="bi bi-pie-chart-fill"></i> Buy Shares
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card shadow border-left-primary">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Transactions</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.total.count|default:"0" }}</div>
+                        <div class="text-xs text-success">UGX {{ stats.total.total|floatformat:0|intcomma|default:"0" }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-receipt fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow border-left-success">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Deposits</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.deposits.count|default:"0" }}</div>
+                        <div class="text-xs text-success">UGX {{ stats.deposits.total|floatformat:0|intcomma|default:"0" }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-arrow-down-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow border-left-danger">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Total Withdrawals</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ stats.withdrawals.count|default:"0" }}</div>
+                        <div class="text-xs text-danger">UGX {{ stats.withdrawals.total|floatformat:0|intcomma|default:"0" }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-arrow-up-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="bi bi-funnel"></i> Advanced Filters</h6>
+    </div>
+    <div class="card-body">
+        <form method="GET" action="{% url 'transactions:all_transactions_list' %}">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Search</label>
+                    <input type="text" name="search" class="form-control" placeholder="Member name or number..." value="{{ request.GET.search }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Member</label>
+                    <select name="member" class="form-select">
+                        <option value="">All Members</option>
+                        {% for member in members %}
+                        <option value="{{ member.pk }}" {% if request.GET.member == member.pk|stringformat:"s" %}selected{% endif %}>
+                            {{ member.member_number }} - {{ member.get_full_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Transaction Type</label>
+                    <select name="type" class="form-select">
+                        <option value="">All Types</option>
+                        <option value="savings_deposit" {% if request.GET.type == 'savings_deposit' %}selected{% endif %}>Savings Deposit</option>
+                        <option value="savings_withdrawal" {% if request.GET.type == 'savings_withdrawal' %}selected{% endif %}>Savings Withdrawal</option>
+                        <option value="share_purchase" {% if request.GET.type == 'share_purchase' %}selected{% endif %}>Share Purchase</option>
+                        <option value="loan_disbursement" {% if request.GET.type == 'loan_disbursement' %}selected{% endif %}>Loan Disbursement</option>
+                        <option value="loan_repayment" {% if request.GET.type == 'loan_repayment' %}selected{% endif %}>Loan Repayment</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        <option value="">All Statuses</option>
+                        <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                        <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="failed" {% if request.GET.status == 'failed' %}selected{% endif %}>Failed</option>
+                        <option value="cancelled" {% if request.GET.status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                        <a href="{% url 'transactions:all_transactions_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </a>
+                        <button type="button" class="btn btn-success" onclick="exportToExcel()">
+                            <i class="bi bi-file-earmark-excel"></i> Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Transactions Table -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Transaction Records</h6>
+        <span class="badge bg-primary">{{ transactions.paginator.count }} Total</span>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover" id="transactionsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Member</th>
+                        <th>Type</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                        <th>Payment Method</th>
+                        <th>Processed By</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in transactions %}
+                    <tr>
+                        <td>{{ transaction.transaction_date|date:"M d, Y" }}<br>
+                            <small class="text-muted">{{ transaction.created_at|date:"h:i A" }}</small>
+                        </td>
+                        <td>
+                            <a href="{% url 'members:member_detail' transaction.member.member_number %}">
+                                {{ transaction.member.member_number }}<br>
+                                <small>{{ transaction.member.get_full_name }}</small>
+                            </a>
+                        </td>
+                        <td>
+                            {% if transaction.transaction_type == 'savings_deposit' %}
+                            <span class="badge bg-warning">Savings Deposit</span>
+                            {% elif transaction.transaction_type == 'savings_withdrawal' %}
+                            <span class="badge bg-danger">Savings Withdrawal</span>
+                            {% elif transaction.transaction_type == 'share_purchase' %}
+                            <span class="badge bg-success">Share Purchase</span>
+                            {% elif transaction.transaction_type == 'loan_disbursement' %}
+                            <span class="badge bg-info">Loan Disbursement</span>
+                            {% elif transaction.transaction_type == 'loan_repayment' %}
+                            <span class="badge bg-primary">Loan Repayment</span>
+                            {% else %}
+                            <span class="badge bg-secondary">{{ transaction.get_transaction_type_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ transaction.description|truncatewords:8 }}</td>
+                        <td class="fw-bold {% if 'withdrawal' in transaction.transaction_type %}text-danger{% else %}text-success{% endif %}">
+                            UGX {{ transaction.amount|floatformat:0|intcomma }}
+                        </td>
+                        <td>{{ transaction.get_payment_method_display }}</td>
+                        <td>{{ transaction.processed_by.get_full_name }}</td>
+                        <td>
+                            <span class="badge bg-{% if transaction.status == 'completed' %}success{% elif transaction.status == 'pending' %}warning{% elif transaction.status == 'failed' %}danger{% else %}secondary{% endif %}">
+                                {{ transaction.get_status_display }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            <i class="bi bi-inbox" style="font-size: 3rem;"></i><br>
+                            No transactions found
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if transactions.has_other_pages %}
+        <nav aria-label="Transactions pagination">
+            <ul class="pagination justify-content-center">
+                {% if transactions.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ transactions.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Previous</a>
+                </li>
+                {% endif %}
+
+                {% for num in transactions.paginator.page_range %}
+                {% if transactions.number == num %}
+                <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                {% elif num > transactions.number|add:'-3' and num < transactions.number|add:'3' %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                </li>
+                {% endif %}
+                {% endfor %}
+
+                {% if transactions.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ transactions.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Next</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+    </div>
+</div>
+
+{% include 'modals/sacco_modals.html' %}
+
+<script>
+function exportToExcel() {
+    // Simple CSV export
+    let csv = 'Date,Member,Type,Description,Amount,Payment Method,Processed By,Status\n';
+    const table = document.getElementById('transactionsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let row of rows) {
+        const cells = row.getElementsByTagName('td');
+        if (cells.length > 0) {
+            const rowData = [];
+            for (let cell of cells) {
+                rowData.push('"' + cell.innerText.replace(/"/g, '""') + '"');
+            }
+            csv += rowData.join(',') + '\n';
+        }
+    }
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'transactions_' + new Date().toISOString().split('T')[0] + '.csv';
+    a.click();
+}
+</script>
+{% endblock %}

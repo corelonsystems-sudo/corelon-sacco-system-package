@@ -1,0 +1,41 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Savings{% endblock %}
+{% block content %}
+<div class="balance-card">
+    <div class="balance-label">Total Savings</div>
+    <div class="balance-amount"><small>UGX</small>{{ member.total_savings|floatformat:0|intcomma }}</div>
+    <div class="balance-meta"><span class="chip"><i class="bi bi-wallet2"></i> {{ savings_accounts|length }} account{{ savings_accounts|length|pluralize }}</span></div>
+</div>
+<a class="btn btn-primary btn-block" style="margin-bottom:16px" href="{% url 'members:member_withdrawal_request' %}"><i class="bi bi-cash"></i> Request a withdrawal</a>
+<div class="stats-grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="stat-card"><div class="stat-icon tone-green"><i class="bi bi-arrow-down-left"></i></div><div class="stat-value">{{ total_deposits|default:0|floatformat:0|intcomma }}</div><div class="stat-label">Total deposits (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-red"><i class="bi bi-arrow-up-right"></i></div><div class="stat-value">{{ total_withdrawals|default:0|floatformat:0|intcomma }}</div><div class="stat-label">Total withdrawals (UGX)</div></div>
+</div>
+<div class="grid-2">
+{% for account in savings_accounts %}
+    <div class="card">
+        <div class="card-header"><span>{{ account.get_account_type_display|default:"Savings Account" }}<div class="muted" style="font-size:12px;font-weight:500">A/C {{ account.account_number }}</div></span><span class="badge {% if account.status == 'active' %}badge-success{% elif account.status == 'closed' %}badge-muted{% else %}badge-warning{% endif %}">{{ account.get_status_display }}</span></div>
+        <div style="font-size:26px;font-weight:800;margin-bottom:8px">UGX {{ account.current_balance|floatformat:0|intcomma }}</div>
+        {% if account.available_balance != account.current_balance %}<div class="kv"><span>Available</span><span>UGX {{ account.available_balance|floatformat:0|intcomma }}</span></div>{% endif %}
+        <div class="kv"><span>Interest rate</span><span>{{ account.interest_rate|default:"0" }}% per year</span></div>
+        {% if account.maturity_date %}<div class="kv"><span>Matures</span><span>{{ account.maturity_date|date:"d M Y" }}</span></div>{% endif %}
+        <div class="kv"><span>Opened</span><span>{{ account.opening_date|date:"d M Y"|default:"N/A" }}</span></div>
+    </div>
+{% empty %}
+    <div class="card"><div class="empty"><i class="bi bi-piggy-bank"></i><strong>No savings account yet</strong><p>Visit the SACCO office to open a savings account.</p></div></div>
+{% endfor %}
+</div>
+<div class="card">
+    <div class="card-header">Savings activity <a href="{% url 'members:member_transactions' %}">View all</a></div>
+    {% for txn in savings_transactions|slice:":10" %}
+    <div class="transaction-item">
+        <span class="transaction-icon {% if txn.transaction_type == 'savings_deposit' or txn.transaction_type == 'deposit' %}deposit{% else %}withdrawal{% endif %}"><i class="bi bi-arrow-{% if txn.transaction_type == 'savings_deposit' or txn.transaction_type == 'deposit' %}down-left{% else %}up-right{% endif %}"></i></span>
+        <div class="transaction-details"><div class="transaction-title">{{ txn.get_transaction_type_display }}</div><div class="transaction-date">{{ txn.transaction_date|date:"d M Y" }}</div></div>
+        <div class="transaction-amount {% if txn.transaction_type == 'savings_deposit' or txn.transaction_type == 'deposit' %}positive{% else %}negative{% endif %}">{% if txn.transaction_type == 'savings_deposit' or txn.transaction_type == 'deposit' %}+{% else %}-{% endif %}{{ txn.amount|floatformat:0|intcomma }} <a href="{% url 'members:member_transaction_receipt' txn.pk %}?print=1" target="_blank" title="Receipt"><i class="bi bi-receipt"></i></a></div>
+    </div>
+    {% empty %}
+    <div class="empty"><i class="bi bi-receipt"></i><strong>No savings activity</strong><p>Deposits and withdrawals will show here.</p></div>
+    {% endfor %}
+</div>
+{% endblock %}

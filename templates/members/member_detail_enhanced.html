@@ -1,0 +1,563 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}{{ member.get_full_name }} - Member Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 1rem;
+        border-radius: 12px;
+        margin-bottom: 1rem;
+    }
+    
+    .profile-photo {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 5px solid white;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    
+    .account-number-display {
+        background: rgba(255,255,255,0.2);
+        padding: 1rem;
+        border-radius: 8px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        font-family: 'Courier New', monospace;
+    }
+    
+    .metric-card {
+        background: white;
+        border-left: 4px solid;
+        padding: 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        transition: transform 0.2s;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+    }
+    
+    .metric-card-primary { border-left-color: #1B5E96; }
+    .metric-card-success { border-left-color: #2E8B57; }
+    .metric-card-warning { border-left-color: #ffc107; }
+    .metric-card-danger { border-left-color: #dc3545; }
+    
+    .info-section {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .info-section h5 {
+        color: #1B5E96;
+        font-weight: 600;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #1B5E96;
+    }
+    
+    .info-row {
+        display: flex;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .info-row:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        font-weight: 600;
+        color: #666;
+        min-width: 180px;
+        flex-shrink: 0;
+    }
+    
+    .info-value {
+        color: #333;
+        flex-grow: 1;
+    }
+    
+    .document-card {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 1rem;
+        text-align: center;
+        transition: all 0.2s;
+        height: 100%;
+    }
+    
+    .document-card:hover {
+        border-color: #1B5E96;
+        box-shadow: 0 4px 12px rgba(27, 94, 150, 0.15);
+    }
+    
+    .document-card i {
+        font-size: 3rem;
+        color: #1B5E96;
+        margin-bottom: 0.5rem;
+    }
+    
+    .document-status {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-top: 0.5rem;
+    }
+    
+    .status-uploaded {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .status-missing {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .btn-view-doc {
+        margin-top: 0.5rem;
+    }
+    
+    .status-badge {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        font-weight: 600;
+        text-transform: uppercase;
+        font-size: 0.85rem;
+    }
+    
+    .status-active {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .status-suspended {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .status-dormant {
+        background: #fff3cd;
+        color: #856404;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="row align-items-center">
+            <div class="col-md-2 text-center">
+                {% if member.passport_photo %}
+                    <img src="{{ member.passport_photo.url }}" alt="{{ member.get_full_name }}" class="profile-photo">
+                {% else %}
+                    <div class="profile-photo d-flex align-items-center justify-content-center" style="background: rgba(255,255,255,0.3);">
+                        <i class="fas fa-user" style="font-size: 4rem;"></i>
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-md-7">
+                <h2 class="mb-2">{{ member.get_full_name }}</h2>
+                <p class="mb-2">
+                    <i class="fas fa-id-badge"></i> Member #: <strong>{{ member.member_number }}</strong> | 
+                    <span class="status-badge {{ member.get_membership_status_display|lower }}">{{ member.get_membership_status_display }}</span>
+                </p>
+                <p class="mb-0">
+                    <i class="fas fa-calendar"></i> Member since {{ member.registration_date|date:"F d, Y" }} ({{ member.get_age }} years old)
+                </p>
+            </div>
+            <div class="col-md-3 text-end">
+                <div class="account-number-display">
+                    <div style="font-size: 0.9rem; opacity: 0.8;">Account Number</div>
+                    <div>{{ member.account_number }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Overview -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="metric-card metric-card-primary">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted mb-1">Total Shares</div>
+                        <h3 class="mb-0 text-primary">{{ member.total_shares }}</h3>
+                        <small class="text-muted">Value: UGX {{ member.share_value|floatformat:0|intcomma }}</small>
+                    </div>
+                    <i class="fas fa-certificate text-primary" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="metric-card metric-card-success">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted mb-1">Total Savings</div>
+                        <h3 class="mb-0 text-success">UGX {{ member.total_savings|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <i class="fas fa-piggy-bank text-success" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="metric-card metric-card-warning">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted mb-1">Loan Limit</div>
+                        <h3 class="mb-0 text-warning">UGX {{ loan_limit|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <i class="fas fa-hand-holding-dollar text-warning" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="metric-card metric-card-danger">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted mb-1">Outstanding Balance</div>
+                        <h3 class="mb-0 text-danger">UGX {{ total_outstanding|floatformat:0|intcomma }}</h3>
+                    </div>
+                    <i class="fas fa-exclamation-circle text-danger" style="font-size: 2.5rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column -->
+        <div class="col-md-8">
+            <!-- Personal Information -->
+            <div class="info-section">
+                <h5><i class="fas fa-user-circle"></i> Personal Information</h5>
+                <div class="info-row">
+                    <div class="info-label">Full Name:</div>
+                    <div class="info-value">{{ member.get_full_name }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Date of Birth:</div>
+                    <div class="info-value">{{ member.date_of_birth|date:"F d, Y" }} ({{ member.get_age }} years)</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Gender:</div>
+                    <div class="info-value">{{ member.get_gender_display }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Marital Status:</div>
+                    <div class="info-value">{{ member.get_marital_status_display|default:"Not specified" }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">National ID:</div>
+                    <div class="info-value"><strong>{{ member.national_id }}</strong></div>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            <div class="info-section">
+                <h5><i class="fas fa-phone"></i> Contact Information</h5>
+                <div class="info-row">
+                    <div class="info-label">Primary Phone:</div>
+                    <div class="info-value"><strong>{{ member.phone }}</strong></div>
+                </div>
+                {% if member.alternate_phone %}
+                <div class="info-row">
+                    <div class="info-label">Alternate Phone:</div>
+                    <div class="info-value">{{ member.alternate_phone }}</div>
+                </div>
+                {% endif %}
+                {% if member.email %}
+                <div class="info-row">
+                    <div class="info-label">Email:</div>
+                    <div class="info-value">{{ member.email }}</div>
+                </div>
+                {% endif %}
+                <div class="info-row">
+                    <div class="info-label">Address:</div>
+                    <div class="info-value">
+                        {{ member.address_line1 }}{% if member.address_line2 %}, {{ member.address_line2 }}{% endif %}<br>
+                        {{ member.city }}, {{ member.district }}{% if member.village %}, {{ member.village }}{% endif %}<br>
+                        {{ member.country }}{% if member.postal_code %} - {{ member.postal_code }}{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Employment Information -->
+            <div class="info-section">
+                <h5><i class="fas fa-briefcase"></i> Employment Information</h5>
+                <div class="info-row">
+                    <div class="info-label">Occupation:</div>
+                    <div class="info-value">{{ member.occupation|default:"Not specified" }}</div>
+                </div>
+                {% if member.employer %}
+                <div class="info-row">
+                    <div class="info-label">Employer:</div>
+                    <div class="info-value">{{ member.employer }}</div>
+                </div>
+                {% endif %}
+                <div class="info-row">
+                    <div class="info-label">Monthly Income:</div>
+                    <div class="info-value">UGX {{ member.monthly_income|floatformat:0|intcomma }}</div>
+                </div>
+            </div>
+
+            <!-- Next of Kin -->
+            <div class="info-section">
+                <h5><i class="fas fa-user-friends"></i> Next of Kin / Emergency Contact</h5>
+                <div class="info-row">
+                    <div class="info-label">Name:</div>
+                    <div class="info-value"><strong>{{ member.next_of_kin_name }}</strong></div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Relationship:</div>
+                    <div class="info-value">{{ member.next_of_kin_relationship }}</div>
+                </div>
+                <div class="info-row">
+                    <div class="info-label">Phone:</div>
+                    <div class="info-value">{{ member.next_of_kin_phone }}</div>
+                </div>
+                {% if member.next_of_kin_address %}
+                <div class="info-row">
+                    <div class="info-label">Address:</div>
+                    <div class="info-value">{{ member.next_of_kin_address }}</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-md-4">
+            <!-- Member Documents -->
+            <div class="info-section">
+                <h5><i class="fas fa-folder-open"></i> Member Documents</h5>
+                
+                <div class="row g-3">
+                    <!-- Passport Photo -->
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-portrait"></i>
+                            <h6>Passport Photo</h6>
+                            {% if member.passport_photo %}
+                                <span class="document-status status-uploaded">Uploaded</span>
+                                <br>
+                                <a href="{{ member.passport_photo.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                            {% else %}
+                                <span class="document-status status-missing">Not Uploaded</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- National ID Document -->
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-id-card"></i>
+                            <h6>National ID Scan</h6>
+                            {% if member.national_id_document %}
+                                <span class="document-status status-uploaded">Uploaded</span>
+                                <br>
+                                <a href="{{ member.national_id_document.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                            {% else %}
+                                <span class="document-status status-missing">Not Uploaded</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Signature -->
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-signature"></i>
+                            <h6>Signature</h6>
+                            {% if member.signature %}
+                                <span class="document-status status-uploaded">Uploaded</span>
+                                <br>
+                                <a href="{{ member.signature.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                    <i class="fas fa-eye"></i> View
+                                </a>
+                            {% else %}
+                                <span class="document-status status-missing">Not Uploaded</span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Proof of Residence -->
+                    {% if member.proof_of_residence %}
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-home"></i>
+                            <h6>Proof of Residence</h6>
+                            <span class="document-status status-uploaded">Uploaded</span>
+                            <br>
+                            <a href="{{ member.proof_of_residence.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                <i class="fas fa-download"></i> Download
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Certificate of Incorporation -->
+                    {% if member.certificate_of_incorporation %}
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-building"></i>
+                            <h6>Certificate of Incorporation</h6>
+                            <span class="document-status status-uploaded">Uploaded</span>
+                            <br>
+                            <a href="{{ member.certificate_of_incorporation.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                <i class="fas fa-download"></i> Download
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Other Documents -->
+                    {% if member.other_document_1 %}
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-file-alt"></i>
+                            <h6>Additional Document 1</h6>
+                            <span class="document-status status-uploaded">Uploaded</span>
+                            <br>
+                            <a href="{{ member.other_document_1.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                <i class="fas fa-download"></i> Download
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if member.other_document_2 %}
+                    <div class="col-12">
+                        <div class="document-card">
+                            <i class="fas fa-file-alt"></i>
+                            <h6>Additional Document 2</h6>
+                            <span class="document-status status-uploaded">Uploaded</span>
+                            <br>
+                            <a href="{{ member.other_document_2.url }}" target="_blank" class="btn btn-sm btn-primary btn-view-doc">
+                                <i class="fas fa-download"></i> Download
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="info-section">
+                <h5><i class="fas fa-bolt"></i> Quick Actions</h5>
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-primary" id="editMemberBtn" data-member-id="{{ member.pk }}">
+                        <i class="fas fa-edit"></i> Edit Member
+                    </button>
+                    <a href="#" class="btn btn-success">
+                        <i class="fas fa-coins"></i> Record Transaction
+                    </a>
+                    <a href="#" class="btn btn-warning">
+                        <i class="fas fa-hand-holding-dollar"></i> Apply for Loan
+                    </a>
+                    <a href="{% url 'members:member_details_print' member.member_number %}" class="btn btn-secondary" target="_blank">
+                        <i class="fas fa-print"></i> Print Profile
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Member Update Modal Container -->
+<div id="memberUpdateModalContainer"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const editBtn = document.getElementById('editMemberBtn');
+    
+    if (editBtn) {
+        editBtn.addEventListener('click', function() {
+            const memberId = this.getAttribute('data-member-id');
+            const modalUrl = `/members/ajax/${memberId}/update/`;
+            
+            // Load the modal content
+            fetch(modalUrl)
+                .then(response => response.text())
+                .then(html => {
+                    // Insert modal into page
+                    document.getElementById('memberUpdateModalContainer').innerHTML = html;
+                    
+                    // Show the modal
+                    const modalEl = document.getElementById('memberUpdateModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+
+                    // Initialize submit handler in the injected modal
+                    const submitBtn = modalEl.querySelector('#memberUpdateSubmitBtn');
+                    const form = modalEl.querySelector('#memberUpdateForm');
+                    if (submitBtn && form) {
+                        submitBtn.addEventListener('click', function() {
+                            const formData = new FormData(form);
+                            const csrfTokenInput = form.querySelector('[name="csrfmiddlewaretoken"]');
+                            const csrfToken = csrfTokenInput ? csrfTokenInput.value : '';
+
+                            fetch(form.action || window.location.href, {
+                                method: 'POST',
+                                body: formData,
+                                headers: {
+                                    'X-CSRFToken': csrfToken
+                                }
+                            })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.success) {
+                                    const alert = document.createElement('div');
+                                    alert.className = 'alert alert-success alert-dismissible fade show';
+                                    alert.innerHTML = `\n+                                        <i class="bi bi-check-circle"></i> ${data.message}\n+                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>\n+                                    `;
+                                    document.body.insertBefore(alert, document.body.firstChild);
+                                    modal.hide();
+                                    setTimeout(() => { location.reload(); }, 1000);
+                                } else {
+                                    let errorMessage = 'Error updating member:';
+                                    if (data.errors) {
+                                        for (let field in data.errors) {
+                                            errorMessage += `\n- ${field}: ${data.errors[field].join(', ')}`;
+                                        }
+                                    }
+                                    alert(errorMessage);
+                                }
+                            })
+                            .catch(error => {
+                                console.error('Error:', error);
+                                alert('An error occurred while updating the member.');
+                            });
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading member update modal:', error);
+                    alert('Error loading member update form');
+                });
+        });
+    }
+});
+</script>
+{% endblock %}

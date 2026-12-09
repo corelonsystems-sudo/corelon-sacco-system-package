@@ -1,0 +1,136 @@
+{% extends 'members/portal/base.html' %}
+{% load humanize %}
+
+{% block title %}Transactions{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-1"><i class="bi bi-clock-history"></i> Transaction History</h2>
+            <p class="text-muted">View all your transactions</p>
+        </div>
+    </div>
+    
+    <!-- Filter Form -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Transaction Type</label>
+                    <select name="type" class="form-select">
+                        <option value="">All Types</option>
+                        <option value="savings_deposit" {% if selected_type == 'savings_deposit' %}selected{% endif %}>Savings Deposit</option>
+                        <option value="savings_withdrawal" {% if selected_type == 'savings_withdrawal' %}selected{% endif %}>Savings Withdrawal</option>
+                        <option value="share_purchase" {% if selected_type == 'share_purchase' %}selected{% endif %}>Share Purchase</option>
+                        <option value="loan_repayment" {% if selected_type == 'loan_repayment' %}selected{% endif %}>Loan Repayment</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">From Date</label>
+                    <input type="date" name="date_from" class="form-control" value="{{ request.GET.date_from }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">To Date</label>
+                    <input type="date" name="date_to" class="form-control" value="{{ request.GET.date_to }}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                    <a href="{% url 'members:member_transactions' %}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Summary -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card text-center p-3">
+                <small class="text-muted">Total Deposits</small>
+                <h5 class="text-success mb-0">UGX {{ total_deposits|floatformat:0|intcomma }}</h5>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center p-3">
+                <small class="text-muted">Total Withdrawals</small>
+                <h5 class="text-danger mb-0">UGX {{ total_withdrawals|floatformat:0|intcomma }}</h5>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center p-3">
+                <small class="text-muted">Share Purchases</small>
+                <h5 class="text-primary mb-0">UGX {{ total_share_purchases|floatformat:0|intcomma }}</h5>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Transactions List -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-list-ul"></i> All Transactions ({{ transactions.count }})
+        </div>
+        <div class="card-body">
+            {% if transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Transaction #</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in transactions %}
+                            <tr>
+                                <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                                <td><code>{{ transaction.transaction_number }}</code></td>
+                                <td>
+                                    {% if transaction.transaction_type == 'savings_deposit' %}
+                                        <span class="badge bg-success">Deposit</span>
+                                    {% elif transaction.transaction_type == 'savings_withdrawal' %}
+                                        <span class="badge bg-danger">Withdrawal</span>
+                                    {% elif transaction.transaction_type == 'share_purchase' %}
+                                        <span class="badge bg-primary">Share</span>
+                                    {% elif transaction.transaction_type == 'loan_repayment' %}
+                                        <span class="badge bg-warning">Loan Repay</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ transaction.get_transaction_type_display }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold {% if transaction.transaction_type == 'savings_withdrawal' %}text-danger{% else %}text-success{% endif %}">
+                                    {% if transaction.transaction_type == 'savings_withdrawal' %}-{% else %}+{% endif %}
+                                    UGX {{ transaction.amount|floatformat:0|intcomma }}
+                                </td>
+                                <td>{{ transaction.get_payment_method_display }}</td>
+                                <td>
+                                    {% if transaction.status == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% elif transaction.status == 'pending' %}
+                                        <span class="badge bg-warning">Pending</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ transaction.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                    <p class="text-muted">No transactions found</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

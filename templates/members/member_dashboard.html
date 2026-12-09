@@ -1,0 +1,311 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Member Dashboard - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+        margin-bottom: 1rem;
+    }
+    
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #1B5E96;
+        margin-bottom: 0.25rem;
+    }
+    
+    .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+    }
+    
+    .quick-action {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        text-decoration: none;
+        display: block;
+        transition: all 0.2s;
+    }
+    
+    .quick-action:hover {
+        border-color: #1B5E96;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(27, 94, 150, 0.15);
+    }
+    
+    .quick-action i {
+        font-size: 2.5rem;
+        color: #1B5E96;
+        margin-bottom: 0.5rem;
+    }
+    
+    .recent-table {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .loan-status {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .status-active { background: #d4edda; color: #155724; }
+    .status-pending { background: #fff3cd; color: #856404; }
+    .status-completed { background: #d1ecf1; color: #0c5460; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="h3 mb-2">
+                    <i class="fas fa-user-circle"></i> Welcome back, {{ member.get_full_name }}
+                </h1>
+                <p class="mb-0 opacity-75">
+                    <i class="fas fa-id-card"></i> Member #{{ member.member_number }} | 
+                    <i class="fas fa-calendar"></i> Member since {{ member.registration_date|date:"F Y" }}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <span class="badge bg-light text-dark fs-6 px-3 py-2">
+                    <i class="fas fa-check-circle text-success"></i> {{ member.get_membership_status_display }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Overview -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #e3f2fd;">
+                    <i class="fas fa-certificate text-primary"></i>
+                </div>
+                <div class="stat-value">{{ member.total_shares }}</div>
+                <div class="stat-label">Total Shares</div>
+                <div class="mt-2">
+                    <small class="text-muted">Value: UGX {{ member.share_value|floatformat:0 }}</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #e8f5e9;">
+                    <i class="fas fa-piggy-bank text-success"></i>
+                </div>
+                <div class="stat-value">UGX {{ member.total_savings|floatformat:0 }}</div>
+                <div class="stat-label">Total Savings</div>
+                <div class="mt-2">
+                    <small class="text-success">
+                        <i class="fas fa-arrow-up"></i> +2.5% this month
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #fff3e0;">
+                    <i class="fas fa-hand-holding-dollar text-warning"></i>
+                </div>
+                <div class="stat-value">{{ active_loans_count }}</div>
+                <div class="stat-label">Active Loans</div>
+                <div class="mt-2">
+                    <small class="text-muted">Total: UGX {{ total_loan_amount|floatformat:0 }}</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-card">
+                <div class="stat-icon" style="background: #fce4ec;">
+                    <i class="fas fa-calendar-check text-danger"></i>
+                </div>
+                <div class="stat-value">UGX {{ next_payment_amount|floatformat:0 }}</div>
+                <div class="stat-label">Next Payment Due</div>
+                <div class="mt-2">
+                    <small class="text-muted">{{ next_payment_date|date:"M d, Y" }}</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            <h5 class="mb-3"><i class="fas fa-bolt"></i> Quick Actions</h5>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{% url 'loans:loan_application' %}" class="quick-action">
+                <i class="fas fa-file-invoice-dollar"></i>
+                <div class="fw-bold mt-2">Apply for Loan</div>
+                <small class="text-muted">Submit new application</small>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{% url 'transactions:deposit' %}" class="quick-action">
+                <i class="fas fa-arrow-down"></i>
+                <div class="fw-bold mt-2">Make Deposit</div>
+                <small class="text-muted">Savings or shares</small>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{% url 'members:member_statement' member.member_number %}" class="quick-action">
+                <i class="fas fa-file-alt"></i>
+                <div class="fw-bold mt-2">View Statement</div>
+                <small class="text-muted">Account statement</small>
+            </a>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <a href="{% url 'transactions:share_purchase' %}" class="quick-action">
+                <i class="fas fa-certificate"></i>
+                <div class="fw-bold mt-2">Buy Shares</div>
+                <small class="text-muted">Increase ownership</small>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recent Loans -->
+        <div class="col-md-8">
+            <div class="recent-table">
+                <h5 class="mb-3"><i class="fas fa-coins"></i> My Loans</h5>
+                {% if recent_loans %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Loan #</th>
+                                <th>Product</th>
+                                <th>Amount</th>
+                                <th>Outstanding</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in recent_loans %}
+                            <tr>
+                                <td><strong>{{ loan.loan_number }}</strong></td>
+                                <td>{{ loan.loan_product.name }}</td>
+                                <td>UGX {{ loan.approved_amount|floatformat:0 }}</td>
+                                <td>UGX {{ loan.outstanding_balance|floatformat:0 }}</td>
+                                <td>
+                                    <span class="loan-status status-{{ loan.status }}">
+                                        {{ loan.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <a href="{% url 'loans:loan_detail' loan.loan_number %}" class="btn btn-sm btn-outline-primary">
+                                        <i class="fas fa-eye"></i> View
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end mt-3">
+                    <a href="{% url 'loans:my_loans' %}" class="btn btn-primary">
+                        <i class="fas fa-list"></i> View All Loans
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center py-5 text-muted">
+                    <i class="fas fa-inbox fa-3x mb-3"></i>
+                    <p>No loans yet. Apply for your first loan!</p>
+                    <a href="{% url 'loans:loan_application' %}" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Apply Now
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recent Transactions -->
+        <div class="col-md-4">
+            <div class="recent-table">
+                <h5 class="mb-3"><i class="fas fa-exchange-alt"></i> Recent Transactions</h5>
+                {% if recent_transactions %}
+                <div class="list-group list-group-flush">
+                    {% for transaction in recent_transactions %}
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold">{{ transaction.get_transaction_type_display }}</div>
+                                <small class="text-muted">{{ transaction.transaction_date|date:"M d, Y" }}</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold {% if transaction.transaction_type == 'deposit' %}text-success{% else %}text-danger{% endif %}">
+                                    {% if transaction.transaction_type == 'deposit' %}+{% else %}-{% endif %}
+                                    UGX {{ transaction.amount|floatformat:0 }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="text-end mt-3">
+                    <a href="{% url 'transactions:member_transactions' member.member_number %}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-list"></i> View All
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <i class="fas fa-receipt fa-2x mb-2"></i>
+                    <p class="mb-0">No recent transactions</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add any dashboard-specific JavaScript here
+    console.log('Member dashboard loaded');
+</script>
+{% endblock %}

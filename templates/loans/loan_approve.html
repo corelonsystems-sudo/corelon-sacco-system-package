@@ -1,0 +1,114 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Approve Loan - {{ loan.loan_number }}{% endblock %}
+
+{% block page_title %}Approve Loan Application{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Loan Approval</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Loan Details -->
+                    <div class="alert alert-info">
+                        <h6 class="alert-heading"><i class="bi bi-info-circle"></i> Loan Application Details</h6>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Loan Number:</strong> {{ loan.loan_number }}</p>
+                                <p class="mb-1"><strong>Member:</strong> {{ loan.member.get_full_name }}</p>
+                                <p class="mb-1"><strong>Member Number:</strong> {{ loan.member.member_number }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Loan Product:</strong> {{ loan.loan_product.name }}</p>
+                                <p class="mb-1"><strong>Requested Amount:</strong> <span class="text-primary fw-bold">UGX {{ loan.requested_amount|floatformat:0|intcomma }}</span></p>
+                                <p class="mb-1"><strong>Repayment Period:</strong> {{ loan.repayment_period_months }} months</p>
+                            </div>
+                        </div>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-12">
+                                <p class="mb-1"><strong>Purpose:</strong> {{ loan.purpose }}</p>
+                                {% if loan.collateral_description %}
+                                <p class="mb-0"><strong>Collateral:</strong> {{ loan.collateral_description }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Member Financial Summary -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Total Savings</h6>
+                                    <h5 class="text-success">UGX {{ loan.member.total_savings|default:0|floatformat:0|intcomma }}</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Total Shares</h6>
+                                    <h5 class="text-info">{{ loan.member.total_shares|default:0 }} shares</h5>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Share Value</h6>
+                                    <h5 class="text-primary">UGX {{ loan.member.share_value|default:0|floatformat:0|intcomma }}</h5>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Approval Form -->
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i> <strong>Approval Confirmation</strong>
+                            <p class="mb-0 mt-2">By approving this loan, you confirm that:</p>
+                            <ul class="mb-0 mt-2">
+                                <li>The member is eligible for this loan</li>
+                                <li>The loan amount and terms are acceptable</li>
+                                <li>Required documentation has been verified</li>
+                                <li>The loan will be ready for disbursement</li>
+                            </ul>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Approved Amount (can modify if needed)</label>
+                            <input type="number" class="form-control" name="approved_amount" 
+                                   value="{{ loan.requested_amount }}" step="1000" required>
+                            <small class="text-muted">Original request: UGX {{ loan.requested_amount|floatformat:0|intcomma }}</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Approval Notes (optional)</label>
+                            <textarea class="form-control" name="approval_notes" rows="3" 
+                                      placeholder="Add any notes or conditions for this approval..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'loans:loan_detail' loan.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-check-circle"></i> Approve Loan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

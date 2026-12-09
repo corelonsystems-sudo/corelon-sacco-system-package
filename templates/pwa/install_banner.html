@@ -1,0 +1,53 @@
+<div id="pwa-install" style="display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;border-radius:14px;box-shadow:0 12px 32px rgba(15,31,46,.25);padding:14px 16px;font-family:inherit;">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <img src="/static/pwa/icon-any-192.png" alt="" width="44" height="44" style="border-radius:10px;">
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:700;color:#0f1f2e;font-size:15px;">Install the app</div>
+      <div id="pwa-install-text" style="color:#5b6b7b;font-size:13px;">Quick access to your account from your home screen.</div>
+    </div>
+    <button id="pwa-install-btn" type="button" style="background:{{ sacco_settings.primary_color|default:'#1B5E96' }};color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px;cursor:pointer;">Install</button>
+    <button id="pwa-install-close" type="button" aria-label="Close" style="background:none;border:0;color:#5b6b7b;font-size:22px;line-height:1;padding:4px;cursor:pointer;">&times;</button>
+  </div>
+</div>
+<script>
+(function () {
+  var box = document.getElementById('pwa-install');
+  var btn = document.getElementById('pwa-install-btn');
+  var text = document.getElementById('pwa-install-text');
+  var KEY = 'pwaInstallDismissedAt', SNOOZE = 3 * 24 * 3600 * 1000;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  var ua = navigator.userAgent;
+  var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isMobile = isIOS || /android|mobile/i.test(ua);
+  var deferred = null;
+  try { localStorage.removeItem('pwaInstallDismissed'); } catch (e) {}
+  function snoozed() { var t = +localStorage.getItem(KEY) || 0; return Date.now() - t < SNOOZE; }
+  function manualText() {
+    if (isIOS) return 'In Safari, tap <b>Share</b> <span style="font-size:15px">&#x2B06;&#xFE0E;</span> then <b>Add to Home Screen</b>.';
+    if (/samsungbrowser/i.test(ua)) return 'Tap the menu <b>&#9776;</b> then <b>Add page to</b> &rarr; <b>Home screen</b>.';
+    if (isMobile) return 'Tap the browser menu <b>&#8942;</b> then <b>Install app</b> or <b>Add to Home screen</b>.';
+    return 'Click the install icon in the address bar, or the browser menu &rarr; <b>Install</b>.';
+  }
+  function show(force) {
+    if (standalone || !box) return;
+    if (!force && snoozed()) return;
+    if (deferred) { text.innerHTML = 'Quick access to your account from your home screen.'; btn.style.display = ''; }
+    else { text.innerHTML = manualText(); btn.style.display = 'none'; }
+    box.style.display = 'block';
+  }
+  window.pwaInstall = function () {
+    if (standalone) { alert('The app is already installed on this device.'); return false; }
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; box.style.display = 'none'; }); }
+    else show(true);
+    return false;
+  };
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; show(false); });
+  btn.addEventListener('click', window.pwaInstall);
+  document.getElementById('pwa-install-close').addEventListener('click', function () {
+    box.style.display = 'none'; localStorage.setItem(KEY, String(Date.now()));
+  });
+  window.addEventListener('appinstalled', function () { box.style.display = 'none'; deferred = null; });
+  if (isMobile) setTimeout(function () { if (!deferred) show(false); }, isIOS ? 800 : 4000);
+  if (standalone) document.querySelectorAll('.pwa-install-link').forEach(function (el) { el.style.display = 'none'; });
+})();
+</script>

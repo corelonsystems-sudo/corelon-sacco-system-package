@@ -1,0 +1,80 @@
+{% extends 'members/portal/base.html' %}
+{% load humanize %}
+
+{% block title %}My Shares{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-1"><i class="bi bi-pie-chart"></i> My Shares</h2>
+            <p class="text-muted">View your share capital</p>
+        </div>
+    </div>
+    
+    <!-- Summary -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <i class="bi bi-pie-chart-fill fs-1 text-primary mb-2"></i>
+                <h4 class="text-primary">{{ member.total_shares|default:0 }}</h4>
+                <small class="text-muted">Total Shares</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <i class="bi bi-cash-coin fs-1 text-success mb-2"></i>
+                <h4 class="text-success">UGX {{ total_share_value|floatformat:0|intcomma }}</h4>
+                <small class="text-muted">Share Value</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <i class="bi bi-cart-check fs-1 text-info mb-2"></i>
+                <h4 class="text-info">{{ number_of_purchases }}</h4>
+                <small class="text-muted">Purchases</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Share Purchases -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-clock-history"></i> Share Purchase History
+        </div>
+        <div class="card-body">
+            {% if share_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Transaction #</th>
+                                <th>Amount</th>
+                                <th>Payment Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in share_transactions %}
+                            <tr>
+                                <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                                <td><code>{{ transaction.transaction_number }}</code></td>
+                                <td class="fw-bold text-success">UGX {{ transaction.amount|floatformat:0|intcomma }}</td>
+                                <td>{{ transaction.get_payment_method_display }}</td>
+                                <td><span class="badge bg-success">Completed</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                    <p class="text-muted">No share purchases yet</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

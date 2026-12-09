@@ -1,0 +1,13 @@
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="{{ sacco_settings.primary_color|default:'#1B5E96' }}">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="{{ sacco_settings.sacco_name|default:'Corelon SACCO System' }}">
+<link rel="apple-touch-icon" href="/static/pwa/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/static/pwa/icon-any-192.png">
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js', { scope: '/' }); });
+  }
+</script>

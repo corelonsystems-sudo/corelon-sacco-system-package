@@ -1,0 +1,45 @@
+{% extends 'emails/base_notification.html' %}
+{% load humanize %}
+{% block email_title %}Loan repayment confirmation{% endblock %}
+{% block preheader %}Loan repayment of UGX {{ transaction.amount|floatformat:0|intcomma }} received{% endblock %}
+{% block headline %}Your repayment of UGX {{ transaction.amount|floatformat:0|intcomma }} was received{% endblock %}
+{% block intro %}
+<p>Dear {{ member.get_full_name }},</p>
+<p>Thank you. Your loan repayment has been successfully processed.</p>
+{% endblock %}
+{% block details_title %}Payment Details{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Transaction ID</td><td class="detail-value">{{ transaction.transaction_number }}</td></tr>
+<tr><td class="detail-label">Payment date</td><td class="detail-value">{{ transaction.transaction_date|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Loan number</td><td class="detail-value">{{ loan.loan_number }}</td></tr>
+<tr><td class="detail-label">Amount paid</td><td class="detail-value">UGX {{ transaction.amount|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Payment method</td><td class="detail-value">{{ transaction.get_payment_method_display }}</td></tr>
+<tr><td class="detail-label">Total loan amount</td><td class="detail-value">UGX {{ loan.approved_amount|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Total paid</td><td class="detail-value">UGX {{ loan.total_paid|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Outstanding balance</td><td class="detail-value">UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Processed by</td><td class="detail-value muted-value">{{ transaction.processed_by.get_full_name|default:"SACCO office" }}</td></tr>
+{% endblock %}
+{% block extra_content %}
+{% if loan.approved_amount > 0 %}
+<div class="sub-section-title">Repayment progress</div>
+<div class="text-block">
+    <div style="margin:10px 0 4px;height:8px;background:#e5e7eb;border-radius:999px;overflow:hidden;">
+        <div style="height:8px;width:{% widthratio loan.total_paid loan.approved_amount 100 %}%;background:#1B5E96;border-radius:999px;"></div>
+    </div>
+    <p style="font-size:12px;color:#4b5563;">{% widthratio loan.total_paid loan.approved_amount 100 %}% repaid</p>
+</div>
+{% endif %}
+{% if loan.outstanding_balance > 0 %}
+<div class="sub-section-title">Next steps</div>
+<div class="text-block">
+    <ul>
+        <li><strong>Remaining balance:</strong> UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</li>
+        <li><strong>Monthly installment:</strong> UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</li>
+        {% if loan.expected_completion_date %}<li><strong>Expected completion:</strong> {{ loan.expected_completion_date|date:"d M Y" }}</li>{% endif %}
+    </ul>
+</div>
+{% endif %}
+{% endblock %}
+{% block note_content %}
+<div class="note-box">Keep this receipt for your records. Your transaction ID is <strong>{{ transaction.transaction_number }}</strong>.</div>
+{% endblock %}

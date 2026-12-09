@@ -1,0 +1,80 @@
+{% if user_obj %}
+<form method="post" action="{% url 'accounts:user_edit' user_obj.pk %}">
+{% else %}
+<form method="post" action="{% url 'accounts:user_create' %}">
+{% endif %}
+    {% csrf_token %}
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label">First Name</label>
+            <input type="text" name="first_name" class="form-control" value="{{ user_obj.first_name|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Last Name</label>
+            <input type="text" name="last_name" class="form-control" value="{{ user_obj.last_name|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Username <span class="text-danger">*</span></label>
+            <input type="text" name="username" class="form-control" required value="{{ user_obj.username|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Email</label>
+            <input type="email" name="email" class="form-control" value="{{ user_obj.email|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Role <span class="text-danger">*</span></label>
+            <select name="role" class="form-select" required>
+                {% for value, label in role_choices %}
+                <option value="{{ value }}" {% if user_obj.role == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+            <small class="text-muted">"SACCO Member" accounts sign in through the member portal.</small>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Phone</label>
+            <input type="text" name="phone" class="form-control" value="{{ user_obj.phone|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Employee ID</label>
+            <input type="text" name="employee_id" class="form-control" value="{{ user_obj.employee_id|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">Department</label>
+            <input type="text" name="department" class="form-control" value="{{ user_obj.department|default:'' }}">
+        </div>
+        <div class="col-md-6">
+            <label class="form-label">
+                {% if user_obj %}New Password <small class="text-muted">(leave blank to keep current)</small>{% else %}Password <span class="text-danger">*</span>{% endif %}
+            </label>
+            <input type="text" name="password" class="form-control" {% if not user_obj %}required{% endif %} autocomplete="off">
+        </div>
+        <div class="col-md-6 d-flex align-items-end">
+            <div class="form-check mb-2">
+                <input type="checkbox" name="must_change_password" class="form-check-input" id="mustChange" {% if not user_obj or user_obj.must_change_password %}checked{% endif %}>
+                <label class="form-check-label" for="mustChange">Require password change at next login</label>
+            </div>
+        </div>
+        <div class="col-12">
+            <div class="form-check">
+                <input type="checkbox" name="is_active" class="form-check-input" id="isActive" {% if not user_obj or user_obj.is_active %}checked{% endif %} {% if user_obj == request.user %}disabled{% endif %}>
+                <label class="form-check-label" for="isActive">Account is active (can sign in)</label>
+            </div>
+            {% if request.user.is_superuser %}
+            <div class="form-check">
+                <input type="checkbox" name="is_staff" class="form-check-input" id="isStaff" {% if user_obj.is_staff %}checked{% endif %}>
+                <label class="form-check-label" for="isStaff">Django admin access (is_staff)</label>
+            </div>
+            <div class="form-check">
+                <input type="checkbox" name="is_superuser" class="form-check-input" id="isSuperuser" {% if user_obj.is_superuser %}checked{% endif %}>
+                <label class="form-check-label" for="isSuperuser">Superuser (full admin rights)</label>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">
+            <i class="fas fa-save"></i> {% if user_obj %}Save Changes{% else %}Create User{% endif %}
+        </button>
+    </div>
+</form>

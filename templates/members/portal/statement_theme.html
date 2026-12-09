@@ -1,0 +1,44 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}E-Statement{% endblock %}
+{% block page_subtitle %}View your transactions and balances{% endblock %}
+{% block content %}
+<div class="card">
+    <div class="est-balance-head"><span class="lbl">Current Balance</span><span class="val">{{ closing_balance|floatformat:0|intcomma }}<small>UGX</small></span></div>
+    <div class="kv"><span>Opening balance</span><span>UGX {{ opening_balance|floatformat:0|intcomma }}</span></div>
+    <div class="kv"><span>Total credits</span><span class="text-success">UGX {{ total_credit|floatformat:0|intcomma }}</span></div>
+    <div class="kv"><span>Total debits</span><span class="text-danger">UGX {{ total_debit|floatformat:0|intcomma }}</span></div>
+    <div class="est-period">{{ date_from|date:"M d, Y" }} – {{ date_to|date:"M d, Y" }}</div>
+</div>
+
+<div class="tool-row no-print">
+    <button type="button" class="btn btn-secondary grow" onclick="document.getElementById('stmtFilter').classList.toggle('hide')"><i class="bi bi-calendar3"></i> {{ date_from|date:"d M y" }} – {{ date_to|date:"d M y" }}</button>
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('stmtFilter').classList.toggle('hide')"><i class="bi bi-funnel"></i> Filter</button>
+    <a class="circle-btn" target="_blank" href="{% url 'members:member_statement_print' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}&print=1" title="Download / print"><i class="bi bi-download"></i></a>
+</div>
+<div class="card no-print hide" id="stmtFilter">
+    <form method="get" class="filter-grid">
+        <div class="field"><label>From</label><input type="date" name="date_from" value="{{ date_from|date:'Y-m-d' }}" class="form-control"></div>
+        <div class="field"><label>To</label><input type="date" name="date_to" value="{{ date_to|date:'Y-m-d' }}" class="form-control"></div>
+        <button type="submit" class="btn btn-primary" style="grid-column:1/-1"><i class="bi bi-search"></i> Show</button>
+    </form>
+</div>
+
+<div class="card card-flush">
+    <div class="est-list">
+    {% for item in transactions_with_balance reversed %}{% with t=item.transaction %}
+        <div class="est-item">
+            <div style="min-width:0"><div class="est-title">{{ t.get_transaction_type_display }}</div><div class="est-sub">{{ t.description|default:t.transaction_number|truncatechars:40 }}</div><div class="est-sub">Balance UGX {{ item.balance|floatformat:0|intcomma }}</div></div>
+            <div class="est-right">
+                {% if item.credit %}<div class="est-amt in">+UGX {{ item.credit|floatformat:0|intcomma }}</div>{% elif item.debit %}<div class="est-amt out">-UGX {{ item.debit|floatformat:0|intcomma }}</div>{% else %}<div class="est-amt" style="color:var(--muted)">UGX {{ t.amount|floatformat:0|intcomma }}</div>{% endif %}
+                <div class="est-date">{{ t.transaction_date|date:"M d, Y" }}</div>
+                <a href="{% url 'members:member_transaction_receipt' t.pk %}?print=1" target="_blank" class="est-date"><i class="bi bi-receipt"></i> Receipt</a>
+            </div>
+        </div>
+    {% endwith %}{% empty %}
+        <div class="empty"><i class="bi bi-calendar-x"></i><strong>No transactions in this period</strong><p>Use Filter to choose a different date range.</p></div>
+    {% endfor %}
+    </div>
+</div>
+<p class="muted" style="font-size:12px;text-align:center">Amounts without a sign (such as loan disbursements) do not change your savings balance.</p>
+{% endblock %}

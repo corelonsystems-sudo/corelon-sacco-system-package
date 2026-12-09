@@ -1,0 +1,491 @@
+{% extends 'base.html' %}
+
+{% block title %}Loan Application Details - {{ loan application.member.get_full_name }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-calendar-event-fill me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Loan Application Details</span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+    
+    {% if user.is_staff or user == loan application.member.user %}
+        {% if loan application.status != 'confirmed' %}
+        <button type="button" class="btn btn-success" onclick="document.getElementById('confirmForm{{ loan application.id }}').submit()">
+            <i class="fas fa-check"></i> Confirm Loan Application
+        </button>
+        <form id="confirmForm{{ loan application.id }}" method="post" action="{% url 'loans:loan application_confirm' loan application.id %}" style="display: none;">
+            {% csrf_token %}
+        </form>
+        {% endif %}
+        {% if user.is_staff %}
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loan applicationUpdateModal" onclick="loadLoan ApplicationData({{ loan application.id }})">
+            <i class="fas fa-edit"></i> Edit
+        </button>
+        {% endif %}
+    {% endif %}
+    {% if loan application.status in 'scheduled,confirmed' %}
+        <button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#loan applicationRescheduleModal" onclick="loadRescheduleData({{ loan application.id }})">
+            <i class="bi bi-calendar-event"></i> Reschedule
+        </button>
+        <button class="btn btn-danger" onclick="confirmCancelLoan Application({{ loan application.id }})">
+            <i class="bi bi-x"></i> Cancel
+        </button>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Loan Application Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Loan Application Information</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Loan Application ID:</strong></td>
+                                <td><span class="badge bg-primary">{{ loan application.id }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Date:</strong></td>
+                                <td>{{ loan application.loan application_date|date:"F d, Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Time:</strong></td>
+                                <td>{{ loan application.loan application_time|time:"g:i A" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Duration:</strong></td>
+                                <td>{{ loan application.loan product.duration }} minutes</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Status:</strong></td>
+                                <td>
+                                    <span class="badge bg-{% if loan application.status == 'scheduled' %}secondary{% elif loan application.status == 'confirmed' %}primary{% elif loan application.status == 'in_progress' %}warning{% elif loan application.status == 'completed' %}success{% elif loan application.status == 'cancelled' %}danger{% else %}dark{% endif %}">
+                                        {{ loan application.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Loan Product:</strong></td>
+                                <td>{{ loan application.loan product.name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Provider:</strong></td>
+                                <td>{{ loan application.provider.get_full_name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Price:</strong></td>
+                                <td>${{ loan application.loan product.price }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Priority:</strong></td>
+                                <td>
+                                    <span class="badge bg-{% if loan application.priority == 'high' %}danger{% elif loan application.priority == 'medium' %}warning{% else %}info{% endif %}">
+                                        {{ loan application.get_priority_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created:</strong></td>
+                                <td>{{ loan application.created_at|date:"M d, Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                {% if loan application.reason_for_visit %}
+                <div class="mt-3">
+                    <strong>Reason for Visit:</strong>
+                    <p class="mt-1">{{ loan application.reason_for_visit }}</p>
+                </div>
+                {% endif %}
+                
+                {% if loan application.notes %}
+                <div class="mt-3">
+                    <strong>Notes:</strong>
+                    <p class="mt-1">{{ loan application.notes }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Member Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Member Information</h6>
+                <a href="{% url 'members:member_detail' loan application.member.member_id %}" class="btn btn-sm btn-outline-primary">
+                    View Full Profile
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Name:</strong></td>
+                                <td>{{ loan application.member.get_full_name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Member ID:</strong></td>
+                                <td>{{ loan application.member.member_id }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Age:</strong></td>
+                                <td>{{ loan application.member.get_age }} years</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Gender:</strong></td>
+                                <td>{{ loan application.member.get_gender_display }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Phone:</strong></td>
+                                <td>{{ loan application.member.phone }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>{% if loan application.member.email %}{{ loan application.member.email }}{% else %}<em>Not provided</em>{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Insurance:</strong></td>
+                                <td>{% if loan application.member.insurance_provider %}{{ loan application.member.insurance_provider }}{% else %}<em>No insurance</em>{% endif %}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                {% if loan application.member.allergies %}
+                <div class="alert alert-warning mt-3">
+                    <strong><i class="bi bi-exclamation-triangle"></i> Allergies:</strong>
+                    {{ loan application.member.allergies }}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Processing Session (singular) -->
+        {% if treatment_session %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Processing Session</h6>
+            </div>
+            <div class="card-body">
+                <div class="border-bottom pb-3 mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6>{% if treatment_session.completed_at %}{{ treatment_session.completed_at|date:"M d, Y H:i" }}{% else %}{{ loan application.loan application_date|date:"M d, Y" }}{% endif %}</h6>
+                            <p class="mb-1"><strong>Processing:</strong> {{ treatment_session.treatment_provided }}</p>
+                            {% if treatment_session.assessment_findings %}
+                                <p class="mb-1"><strong>Assessment:</strong> {{ treatment_session.assessment_findings|truncatechars:100 }}</p>
+                            {% endif %}
+                        </div>
+                        <span class="badge bg-success">{{ loan application.duration_minutes }} min</span>
+                    </div>
+                    <small class="text-muted">By {{ loan application.provider.get_full_name }}</small>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if user.is_staff and loan application.status in 'scheduled,confirmed' %}
+                    <form method="post" action="{% url 'loans:send_reminder' loan application.id %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-warning w-100">
+                            <i class="bi bi-bell"></i> Send Reminder Now
+                        </button>
+                    </form>
+                    {% endif %}
+                    <button class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#vitalSignsModal" onclick="setVitalSignsMember('{{ loan application.member.member_id }}')">
+                        <i class="bi bi-heart-pulse"></i> Record Vitals
+                    </button>
+                    <button class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#medicalRecordModal" onclick="setMedicalRecordMember('{{ loan application.member.member_id }}')">
+                        <i class="bi bi-file-medical"></i> Add Member Record
+                    </button>
+                    <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#paymentModal" onclick="setPaymentLoan Application('{{ loan application.member.id }}', '{{ loan application.id }}')">
+                        <i class="bi bi-credit-card"></i> Record Payment
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loan Product Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Loan Product Details</h6>
+            </div>
+            <div class="card-body">
+                <h6>{{ loan application.loan product.name }}</h6>
+                <p class="text-muted">{{ loan application.loan product.description }}</p>
+                <div class="row">
+                    <div class="col-6">
+                        <small><strong>Duration:</strong><br>{{ loan application.loan product.duration }} minutes</small>
+                    </div>
+                    <div class="col-6">
+                        <small><strong>Price:</strong><br>${{ loan application.loan product.price }}</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Provider Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Provider Details</h6>
+            </div>
+            <div class="card-body">
+                <h6>{{ loan application.provider.get_full_name }}</h6>
+                <p class="text-muted">{{ loan application.provider.get_role_display }}</p>
+                {% if loan application.provider.email %}
+                    <small><strong>Email:</strong> {{ loan application.provider.email }}</small>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Reminder History -->
+        {% if reminders %}
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Reminder History</h6>
+            </div>
+            <div class="card-body">
+                {% for reminder in reminders %}
+                <div class="border-bottom pb-2 mb-2">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <small class="text-muted">{{ reminder.sent_at|date:"M d, Y H:i" }}</small>
+                            <div>
+                                <strong>{{ reminder.get_method_display }} to {{ reminder.recipient_name }}</strong>
+                                <span class="badge bg-{% if reminder.status == 'sent' %}success{% elif reminder.status == 'failed' %}danger{% else %}secondary{% endif %} ms-2">
+                                    {{ reminder.get_status_display }}
+                                </span>
+                            </div>
+                            <small class="text-muted">{{ reminder.get_reminder_type_display }} - {{ reminder.get_recipient_type_display }}</small>
+                            {% if reminder.error_message %}
+                            <div class="text-danger small">{{ reminder.error_message|truncatechars:50 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Loan Application History -->
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Member's Recent Loan Applications</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_loan applications %}
+                    {% for recent in recent_loan applications %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <small class="text-muted">{{ recent.loan application_date|date:"M d, Y" }}</small>
+                        <div>
+                            <strong>{{ recent.loan product.name }}</strong>
+                            <span class="badge bg-{% if recent.status == 'completed' %}success{% elif recent.status == 'cancelled' %}danger{% else %}secondary{% endif %} ms-2">
+                                {{ recent.get_status_display }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No previous loan applications.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load loan application data for edit modal
+function loadLoan ApplicationData(loan applicationId) {
+    // Set the form action
+    const form = document.getElementById('loan applicationUpdateForm');
+    if (form) {
+        form.action = `/loan applications/ajax/${loan applicationId}/update/`;
+        
+        // Populate form fields with current loan application data
+        // Member
+        const memberSelect = document.getElementById('loan application_update_member_select');
+        if (memberSelect) {
+            memberSelect.value = '{{ loan application.member.id }}';
+        }
+        
+        // Loan Product
+        const loan productSelect = document.getElementById('loan application_update_loan product_select');
+        if (loan productSelect) {
+            loan productSelect.value = '{{ loan application.loan product.id }}';
+        }
+        
+        // Provider
+        const providerSelect = document.getElementById('loan application_update_provider_select');
+        if (providerSelect) {
+            providerSelect.value = '{{ loan application.provider.id }}';
+        }
+        
+        // Status
+        const statusSelect = document.getElementById('loan application_update_status');
+        if (statusSelect) {
+            statusSelect.value = '{{ loan application.status }}';
+        }
+        
+        // Date
+        const dateInput = document.getElementById('loan application_update_date');
+        if (dateInput) {
+            dateInput.value = '{{ loan application.loan application_date|date:"Y-m-d" }}';
+        }
+        
+        // Time
+        const timeInput = document.getElementById('loan application_update_time');
+        if (timeInput) {
+            timeInput.value = '{{ loan application.loan application_time|time:"H:i" }}';
+        }
+        
+        // Notes
+        const notesTextarea = document.getElementById('loan application_update_notes');
+        if (notesTextarea) {
+            notesTextarea.value = '{{ loan application.notes|escapejs }}';
+        }
+    }
+}
+
+// Load reschedule modal data
+function loadRescheduleData(loan applicationId) {
+    const form = document.getElementById('loan applicationRescheduleForm');
+    if (form) {
+        form.action = `/loan applications/ajax/${loan applicationId}/reschedule/`;
+    }
+}
+
+// Confirm and cancel loan application
+function confirmCancelLoan Application(loan applicationId) {
+    showConfirmModal(
+        'Cancel Loan Application',
+        'Are you sure you want to cancel this loan application? This action cannot be undone.',
+        function() {
+            // Make AJAX call to cancel
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            fetch(`/loan applications/ajax/${loan applicationId}/cancel/`, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(data.message, 'success');
+                    setTimeout(() => window.location.reload(), 1000);
+                } else {
+                    showToast(data.message || 'Error canceling loan application', 'error');
+                }
+            })
+            .catch(error => {
+                showToast('An error occurred', 'error');
+            });
+        },
+        { confirmText: 'Cancel Loan Application', confirmClass: 'btn-danger' }
+    );
+}
+
+// Set vital signs member
+function setVitalSignsMember(memberId) {
+    const form = document.getElementById('vitalSignsForm');
+    if (form) {
+        form.action = `/members/ajax/${memberId}/vitals/`;
+    }
+}
+
+// Set medical record member
+function setMedicalRecordMember(memberId) {
+    const form = document.getElementById('medicalRecordForm');
+    if (form) {
+        form.action = `/medical_records/ajax/${memberId}/create/`;
+    }
+}
+
+// Set payment loan application
+function setPaymentLoan Application(memberId, loan applicationId) {
+    const form = document.getElementById('paymentForm');
+    if (form) {
+        form.action = '/billing/ajax/payment/record/';
+        // Set hidden fields
+        const memberInput = form.querySelector('[name="member"]');
+        if (memberInput) memberInput.value = memberId;
+    }
+}
+
+// Setup form submissions for modals
+document.addEventListener('DOMContentLoaded', function() {
+    // Setup loan application update form
+    const updateForm = document.getElementById('loan applicationUpdateForm');
+    if (updateForm) {
+        updateForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('loan applicationUpdateForm', 'loan applicationUpdateModal', function() {
+                window.location.reload();
+            });
+        });
+    }
+    
+    // Setup reschedule form
+    const rescheduleForm = document.getElementById('loan applicationRescheduleForm');
+    if (rescheduleForm) {
+        rescheduleForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('loan applicationRescheduleForm', 'loan applicationRescheduleModal', function() {
+                window.location.reload();
+            });
+        });
+    }
+    
+    // Setup vital signs form
+    const vitalForm = document.getElementById('vitalSignsForm');
+    if (vitalForm) {
+        vitalForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('vitalSignsForm', 'vitalSignsModal', function() {
+                showToast('Vital signs recorded successfully', 'success');
+            });
+        });
+    }
+    
+    // Setup payment form
+    const paymentForm = document.getElementById('paymentForm');
+    if (paymentForm) {
+        paymentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            submitModalForm('paymentForm', 'paymentModal', function() {
+                window.location.reload();
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

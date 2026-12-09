@@ -1,0 +1,560 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Transaction {{ transaction.transaction_number }} - {{ transaction.member.get_full_name }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-receipt me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Transaction Details - {{ transaction.transaction_number }}</span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'transactions:transaction_pdf' transaction.pk %}" class="btn btn-sm btn-info" target="_blank">
+        <i class="bi bi-file-pdf"></i> Download PDF
+    </a>
+    {% if transaction.status != 'paid' and transaction.status != 'cancelled' %}
+    <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#quickPaymentModal">
+        <i class="bi bi-credit-card"></i> Quick Payment
+    </button>
+    {% else %}
+        {% if transaction.status == 'paid' %}
+        <span class="btn btn-sm btn-success disabled">
+            <i class="bi bi-check-circle"></i> Fully Paid
+        </span>
+        {% endif %}
+    {% endif %}
+    <!-- <button type="button" class="btn btn-sm btn-outline-success"
+            onclick="openPaymentModal({{ transaction.pk }}, '{{ transaction.transaction_number }}', {{ transaction.get_balance_due|floatformat:2|intcomma }}, {{ transaction.member.pk }})">
+        <i class="bi bi-credit-card-2-front"></i> Record Payment
+    </button> -->
+    {% if transaction.status == 'draft' %}
+    <form method="post" action="{% url 'transactions:transaction_status_update' transaction.pk %}" style="display: inline;">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="sent">
+        <button type="submit" class="btn btn-sm btn-primary">
+            <i class="bi bi-send"></i> Send Transaction
+        </button>
+    </form>
+    {% endif %}
+    <div class="dropdown">
+        <!-- <button class="btn btn-sm btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="bi bi-three-dots"></i> More Actions
+        </button> -->
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'transactions:transaction_list' %}">
+                <i class="bi bi-list"></i> Back to Transactions
+            </a></li>
+            {% if transaction.status == 'draft' %}
+            <li><a class="dropdown-item" href="{% url 'transactions:transaction_edit' transaction.pk %}">
+                <i class="bi bi-pencil"></i> Edit Transaction
+            </a></li>
+            {% endif %}
+            {% if transaction.status != 'cancelled' %}
+            <li><hr class="dropdown-divider"></li>
+            <li>
+                <form method="post" action="{% url 'transactions:transaction_status_update' transaction.pk %}" style="margin: 0;">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="cancelled">
+                    <button type="submit" class="dropdown-item text-danger" onclick="return confirm('Are you sure you want to cancel this transaction?')">
+                        <i class="bi bi-x-circle"></i> Cancel Transaction
+                    </button>
+                </form>
+            </li>
+            {% endif %}
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Transaction Information -->
+    <div class="col-lg-8">
+        <!-- Transaction Header -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Transaction Information</h6>
+                <span class="badge bg-{% if transaction.status == 'paid' %}success{% elif transaction.status == 'sent' %}primary{% elif transaction.status == 'overdue' %}danger{% elif transaction.status == 'cancelled' %}secondary{% else %}warning{% endif %} fs-6">
+                    {{ transaction.get_status_display }}
+                </span>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Transaction Number:</strong></td>
+                                <td><span class="badge bg-primary">{{ transaction.transaction_number }}</span></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Member:</strong></td>
+                                <td>
+                                    <a href="{% url 'members:member_detail' transaction.member.member_id %}" class="text-decoration-none">
+                                        {{ transaction.member.get_full_name }}
+                                    </a>
+                                    <br><small class="text-muted">{{ transaction.member.member_id }}</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Issue Date:</strong></td>
+                                <td>{{ transaction.issue_date|date:"F d, Y" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Due Date:</strong></td>
+                                <td>
+                                    {{ transaction.due_date|date:"F d, Y" }}
+                                    {% if transaction.status != 'paid' and transaction.due_date < today %}
+                                        <span class="badge bg-danger ms-2">Overdue</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td><strong>Created By:</strong></td>
+                                <td>{{ transaction.created_by.get_full_name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Created Date:</strong></td>
+                                <td>{{ transaction.created_at|date:"F d, Y H:i" }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Last Updated:</strong></td>
+                                <td>{{ transaction.updated_at|date:"F d, Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                {% if transaction.notes %}
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <strong>Notes:</strong>
+                        <p class="mt-1">{{ transaction.notes|linebreaks }}</p>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Line Items -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Transaction Items</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-center">Quantity</th>
+                                <th class="text-end">Unit Price</th>
+                                <th class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in line_items %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.description }}</strong>
+                                    {% if item.loan product %}
+                                        <br><small class="text-muted">Loan Product: {{ item.loan product.name }}</small>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">{{ item.quantity }}</td>
+                                <td class="text-end">UGX {{ item.unit_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end"><strong>UGX {{ item.total_amount|floatformat:2|intcomma }}</strong></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">No items found</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-light">
+                            <tr>
+                                <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                                <td class="text-end"><strong>UGX {{ transaction.subtotal|floatformat:2|intcomma }}</strong></td>
+                            </tr>
+                            {% if transaction.discount_amount > 0 %}
+                            <tr>
+                                <td colspan="3" class="text-end"><strong>Discount:</strong></td>
+                                <td class="text-end text-success"><strong>-UGX {{ transaction.discount_amount|floatformat:2|intcomma }}</strong></td>
+                            </tr>
+                            {% endif %}
+                            {% if transaction.tax_rate > 0 %}
+                            <tr>
+                                <td colspan="3" class="text-end"><strong>Tax ({{ transaction.tax_rate }}%):</strong></td>
+                                <td class="text-end"><strong>UGX {{ transaction.tax_amount|floatformat:2|intcomma }}</strong></td>
+                            </tr>
+                            {% endif %}
+                            <tr class="table-primary">
+                                <td colspan="3" class="text-end"><strong>Total Amount:</strong></td>
+                                <td class="text-end"><strong>UGX {{ transaction.total_amount|floatformat:2|intcomma }}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment History -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">Payment History</h6>
+                <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#quickPaymentModal">
+                    <i class="bi bi-plus"></i> Record Payment
+                </button>
+            </div>
+            <div class="card-body">
+                {% if payments %}
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Payment ID</th>
+                                    <th>Date</th>
+                                    <th>Method</th>
+                                    <th class="text-end">Amount</th>
+                                    <th>Status</th>
+                                    <th>Processed By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in payments %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'transactions:payment_detail' payment.pk %}" class="text-decoration-none">
+                                            {{ payment.payment_id }}
+                                        </a>
+                                    </td>
+                                    <td>{{ payment.payment_date|date:"M d, Y" }}</td>
+                                    <td>{{ payment.get_payment_method_display }}</td>
+                                    <td class="text-end">UGX {{ payment.amount|floatformat:2|intcomma }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if payment.status == 'completed' %}success{% elif payment.status == 'pending' %}warning{% else %}danger{% endif %}">
+                                            {{ payment.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>{{ payment.processed_by.get_full_name }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    {% if payments %}
+                    <div class="mt-3 p-3 bg-light rounded">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Total Paid:</strong> 
+                                <span class="text-success">UGX {{ transaction.get_total_paid|floatformat:2|intcomma }}</span>
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Balance Due:</strong> 
+                                <span class="{% if transaction.status == 'paid' %}text-success{% else %}text-danger{% endif %}">
+                                    UGX {{ transaction.get_balance_due|floatformat:2|intcomma }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                {% else %}
+                    <p class="text-muted">No payments recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% if transaction.status != 'paid' and transaction.status != 'cancelled' %}
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#quickPaymentModal">
+                        <i class="bi bi-credit-card"></i> Quick Payment
+                    </button>
+                    {% endif %}
+                    <a href="{% url 'transactions:transaction_pdf' transaction.pk %}" class="btn btn-outline-info" target="_blank">
+                        <i class="bi bi-file-pdf"></i> View PDF
+                    </a>
+                    <!-- <button type="button" class="btn btn-outline-success"
+                        onclick="openPaymentModal({{ transaction.pk }}, '{{ transaction.transaction_number }}', {{ transaction.get_balance_due|floatformat:2|intcomma }}, {{ transaction.member.pk }})">
+                    <i class="bi bi-credit-card-2-front"></i> Full Payment Form
+                </button> -->
+                    {% if transaction.status == 'draft' %}
+                    <a href="{% url 'transactions:transaction_edit' transaction.pk %}" class="btn btn-outline-warning">
+                        <i class="bi bi-pencil"></i> Edit Transaction
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'members:member_detail' transaction.member.member_id %}" class="btn btn-outline-primary">
+                        <i class="bi bi-person"></i> View Member
+                    </a>
+                    <a href="{% url 'transactions:transaction_list' %}" class="btn btn-outline-secondary">
+                        <i class="bi bi-list"></i> All Transactions
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Member Summary -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Member Information</h6>
+            </div>
+            <div class="card-body">
+                <h6>{{ transaction.member.get_full_name }}</h6>
+                <p class="text-muted mb-2">{{ transaction.member.member_id }}</p>
+                
+                <div class="mb-2">
+                    <small><strong>Phone:</strong> {{ transaction.member.phone }}</small>
+                </div>
+                {% if transaction.member.email %}
+                <div class="mb-2">
+                    <small><strong>Email:</strong> {{ transaction.member.email }}</small>
+                </div>
+                {% endif %}
+                
+                <div class="mt-3">
+                    <small><strong>Address:</strong></small><br>
+                    <small class="text-muted">
+                        {{ transaction.member.address_line1 }}<br>
+                        {% if transaction.member.address_line2 %}{{ transaction.member.address_line2 }}<br>{% endif %}
+                        {{ transaction.member.city }}, {{ transaction.member.state }} {{ transaction.member.postal_code }}
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transaction Statistics -->
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Transaction Summary</h6>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h4 class="text-primary">UGX {{ transaction.total_amount|floatformat:2|intcomma }}</h4>
+                            <small class="text-muted">Total Amount</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-{% if transaction.status == 'paid' %}success{% else %}warning{% endif %}">
+                            {{ line_items.count }}
+                        </h4>
+                        <small class="text-muted">Line Items</small>
+                    </div>
+                </div>
+                
+                <hr>
+                
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <h5 class="text-success">{{ payments.count }}</h5>
+                            <small class="text-muted">Payments</small>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <h5 class="text-info">
+                            {{ transaction.issue_date|timesince }}
+                        </h5>
+                        <small class="text-muted">Age</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Payment Modal -->
+{% if transaction.status != 'paid' and transaction.status != 'cancelled' %}
+<div class="modal fade" id="quickPaymentModal" tabindex="-1" aria-labelledby="quickPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="quickPaymentModalLabel">
+                    <i class="bi bi-credit-card me-2"></i>Quick Payment - {{ transaction.transaction_number }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="quickPaymentForm">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="alert alert-info">
+                        <strong>Transaction Total:</strong> UGX {{ transaction.total_amount|floatformat:2|intcomma }}<br>
+                        <strong>Balance Due:</strong> UGX {{ transaction.get_balance_due|floatformat:2|intcomma }}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="paymentAmount" class="form-label">Payment Amount</label>
+                        <div class="input-group">
+                            <span class="input-group-text">UGX</span>
+                            <input type="number" class="form-control" id="paymentAmount" name="amount" 
+                                   value="{{ transaction.get_balance_due|floatformat:2|intcomma }}" step="1" min="1" required>
+                        </div>
+                        <div class="form-text">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="setFullAmount()">Full Amount</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="setPartialAmount()">Partial Payment</button>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="paymentMethod" class="form-label">Payment Method</label>
+                        <select class="form-select" id="paymentMethod" name="payment_method" required>
+                            <option value="">Select payment method</option>
+                            <option value="cash">Cash</option>
+                            <option value="cash">Momo</option>
+                            <option value="cash">Airtel Marchant</option>
+                            <option value="credit_card">Credit Card</option>
+                            <option value="debit_card">Debit Card</option>
+                            <option value="check">Check</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="insurance">Insurance</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="referenceNumber" class="form-label">Transaction Number (Optional)</label>
+                        <input type="text" class="form-control" id="referenceNumber" name="reference_number" 
+                               placeholder="Check number, transaction ID, etc.">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="paymentNotes" class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control" id="paymentNotes" name="notes" rows="2" 
+                                  placeholder="Additional payment notes"></textarea>
+                    </div>
+                    
+                    <input type="hidden" name="member" value="{{ transaction.member.pk }}">
+                    <input type="hidden" name="transaction" value="{{ transaction.pk }}">
+                    <input type="hidden" name="status" value="completed">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-credit-card me-1"></i>Record Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quickPaymentForm = document.getElementById('quickPaymentForm');
+    const paymentAmountInput = document.getElementById('paymentAmount');
+    const balanceDue = parseFloat('{{ transaction.get_balance_due|floatformat:2|intcomma }}');
+    const totalAmount = parseFloat('{{ transaction.total_amount|floatformat:2|intcomma }}');
+    
+    // Set full amount function
+    window.setFullAmount = function() {
+        paymentAmountInput.value = balanceDue.toFixed(2);
+    };
+    
+    // Set partial amount function (half of balance due)
+    window.setPartialAmount = function() {
+        paymentAmountInput.value = (balanceDue / 2).toFixed(2);
+    };
+    
+    // Handle quick payment form submission
+    if (quickPaymentForm) {
+        quickPaymentForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitButton = this.querySelector('button[type="submit"]');
+            const originalText = submitButton.innerHTML;
+            
+            // Show loading state
+            submitButton.disabled = true;
+            submitButton.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Processing...';
+            
+            // Submit payment via AJAX
+            fetch('{% url "transactions:payment_create" %}?transaction={{ transaction.pk }}', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    const alertDiv = document.createElement('div');
+                    alertDiv.className = 'alert alert-success alert-dismissible fade show';
+                    alertDiv.innerHTML = `
+                        <i class="bi bi-check-circle me-2"></i>${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    document.querySelector('.container-fluid').insertBefore(alertDiv, document.querySelector('.row'));
+                    
+                    // Close modal and reload page to show updated payment info
+                    const modal = bootstrap.Modal.getInstance(document.getElementById('quickPaymentModal'));
+                    modal.hide();
+                    
+                    // Reload page after a short delay to show the new payment
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                } else {
+                    // Check if transaction is already fully paid
+                    if (data.already_paid) {
+                        // Show already paid popup
+                        const alertDiv = document.createElement('div');
+                        alertDiv.className = 'alert alert-warning alert-dismissible fade show';
+                        alertDiv.innerHTML = `
+                            <i class="bi bi-exclamation-triangle me-2"></i>
+                            <strong>Transaction Already Paid!</strong><br>
+                            ${data.message}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        `;
+                        document.querySelector('.container-fluid').insertBefore(alertDiv, document.querySelector('.row'));
+                        
+                        // Close modal
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('quickPaymentModal'));
+                        modal.hide();
+                        
+                        // Optionally reload page to show current status
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 2000);
+                    } else {
+                        // Show error messages
+                        let errorMessage = 'Please correct the following errors:\n';
+                        for (const field in data.errors) {
+                            errorMessage += `${field}: ${data.errors[field].join(', ')}\n`;
+                        }
+                        alert(errorMessage);
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while processing the payment. Please try again.');
+            })
+            .finally(() => {
+                // Reset button state
+                submitButton.disabled = false;
+                submitButton.innerHTML = originalText;
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

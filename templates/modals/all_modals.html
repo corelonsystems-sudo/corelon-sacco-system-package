@@ -1,0 +1,1355 @@
+{% load static %}
+{% load humanize %}
+<!-- 
+    ALL MODALS TEMPLATE
+    PhysioNutrition SACCO Management System
+    
+    This file contains all modal forms used throughout the system.
+    Include this file in base.html or individual templates as needed.
+-->
+
+<!-- ========== APPOINTMENTS MODALS ========== -->
+
+<!-- Appointment Create Modal -->
+<div class="modal fade" id="appointmentCreateModal" tabindex="-1">
+    <div class="modal-dialog modal-80w">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-calendar-plus"></i> Schedule Appointment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+
+ 
+            <form id="appointmentCreateForm" action="{% url 'loans:appointment_create_ajax' %}" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Member <span class="text-danger">*</span></label>
+                            <select name="member" id="appointment_member_select" class="form-control" required>
+                                <option value="">Select Member</option>
+                                {% for member in all_members %}
+                                <option value="{{ member.id }}">{{ member.get_full_name }} ({{ member.member_id }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Loan Product <span class="text-danger">*</span></label>
+                            <select name="loan_product" id="appointment_loan_product_select" class="form-control" required>
+                                <option value="">Select Loan Product</option>
+                                {% for loan_product in all_loan_products %}
+                                <option value="{{ loan_product.id }}">{{ loan_product.name }} - UGX {{ loan_product.price|floatformat:2|intcomma }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Provider <span class="text-danger">*</span></label>
+                            <select name="provider" id="appointment_provider_select" class="form-control" required>
+                                <option value="">Select Provider</option>
+                                {% for provider in all_providers %}
+                                <option value="{{ provider.id }}">{{ provider.get_full_name }} - {{ provider.get_role_display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" name="appointment_date" id="appointment_date" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Time <span class="text-danger">*</span></label>
+                            <input type="time" name="appointment_time" id="appointment_time" class="form-control" required>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea name="notes" id="appointment_notes" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Schedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!-- Static Add Guarantor Modal (reusable) -->
+<div class="modal fade" id="addGuarantorModalStatic" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Add Guarantor</h5>
+                <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="addGuarantorModalBodyStatic">
+                <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><div class="mt-2 text-muted">Loading...</div></div>
+            </div>
+            <div class="modal-footer" id="addGuarantorModalFooterStatic" style="display:none;">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" id="addGuarantorSubmitBtnStatic">Add Guarantor</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    var staticModalEl = document.getElementById('addGuarantorModalStatic');
+    if(!staticModalEl) return;
+    var staticModal = new bootstrap.Modal(staticModalEl);
+
+    function openAddGuarantor(loanPk){
+        document.getElementById('addGuarantorModalBodyStatic').innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><div class="mt-2 text-muted">Loading...</div></div>';
+        document.getElementById('addGuarantorModalFooterStatic').style.display = 'none';
+        staticModal.show();
+        fetch("{% url 'loans:add_guarantor_ajax' 0 %}".replace('/0/','/' + loanPk + '/'), {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+            .then(r => r.text())
+            .then(html => {
+                document.getElementById('addGuarantorModalBodyStatic').innerHTML = html;
+                document.getElementById('addGuarantorModalFooterStatic').style.display = '';
+                document.getElementById('addGuarantorSubmitBtnStatic').onclick = function(){
+                    var form = document.getElementById('addGuarantorForm');
+                    if(!form) return;
+                    var fd = new FormData(form);
+                    fetch("{% url 'loans:add_guarantor_ajax' 0 %}".replace('/0/','/' + loanPk + '/'), {
+                        method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: fd
+                    }).then(r => r.json()).then(data => {
+                        if(data.success){
+                            // update any guarantor list container
+                            var containers = document.querySelectorAll('#guarantorListContainer');
+                            containers.forEach(function(c){ c.innerHTML = data.html; });
+                            staticModal.hide();
+                        } else {
+                            var err = data.message || 'Failed to add guarantor';
+                            alert(err);
+                        }
+                    }).catch(()=>{ alert('Network error'); });
+                };
+            }).catch(()=>{ document.getElementById('addGuarantorModalBodyStatic').innerHTML = '<div class="alert alert-danger">Failed to load form.</div>'; });
+    }
+
+    // Delegate clicks from elements with class open-add-guarantor
+    document.body.addEventListener('click', function(e){
+        var el = e.target.closest('.open-add-guarantor');
+        if(!el) return;
+        e.preventDefault();
+        var loanPk = el.getAttribute('data-loan-pk');
+        if(!loanPk){
+            // try data-loan attribute
+            loanPk = el.dataset.loan || el.datasetLoan;
+        }
+        if(loanPk) openAddGuarantor(loanPk);
+    });
+});
+</script>
+
+<!-- Template for transaction item row -->
+<template id="transactionItemRowTemplate">
+    <tr>
+        <td>
+            <select class="form-select form-select-sm transaction-item-loan-product" name="items-__index__-loan_product">
+                <option value="">Select loan product...</option>
+                {% for s in loan_products %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </td>
+        <td>
+            <input type="text" class="form-control form-control-sm transaction-item-desc" name="items-__index__-description" placeholder="Description">
+        </td>
+        <td>
+            <input type="number" min="1" step="1" value="1" class="form-control form-control-sm transaction-item-qty" name="items-__index__-quantity">
+        </td>
+        <td>
+            <input type="number" min="0" step="0.01" class="form-control form-control-sm transaction-item-price" name="items-__index__-unit_price" placeholder="0.00">
+        </td>
+        <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger transaction-item-remove"><i class="bi bi-trash"></i></button>
+        </td>
+    </tr>
+    </template>
+
+<script>
+// ==================== INVOICE CREATE: Dynamic Line Items ====================
+document.addEventListener('DOMContentLoaded', function() {
+    const modalEl = document.getElementById('transactionCreateModal');
+    if (!modalEl) return;
+
+    const itemsBody = modalEl.querySelector('#transactionItemsBody');
+    const addBtn = modalEl.querySelector('#addTransactionItemBtn');
+    const rowTpl = document.getElementById('transactionItemRowTemplate');
+
+    function addTransactionItemRow() {
+        if (!rowTpl || !itemsBody) return;
+        const index = itemsBody.children.length;
+        const fragment = rowTpl.content.cloneNode(true);
+        // Replace __index__ placeholders
+        fragment.querySelectorAll('[name]').forEach(el => {
+            el.name = el.name.replace('__index__', index);
+        });
+
+        const row = fragment.querySelector('tr');
+        // Wire remove
+        row.querySelector('.transaction-item-remove').addEventListener('click', function() {
+            row.remove();
+        });
+        // Wire loan product price autofill
+        const loanProductSelect = row.querySelector('.transaction-item-loan-product');
+        const priceInput = row.querySelector('.transaction-item-price');
+        const descInput = row.querySelector('.transaction-item-desc');
+        loanProductSelect.addEventListener('change', function() {
+            const sid = this.value;
+            if (!sid) return;
+            fetch('{% url "transactions:get_service_price" %}?service_id=' + encodeURIComponent(sid))
+                .then(r => r.json())
+                .then(data => {
+                    if (typeof data.price !== 'undefined') {
+                        priceInput.value = data.price;
+                    }
+                    if (data.description && !descInput.value) {
+                        descInput.value = data.description;
+                    }
+                })
+                .catch(() => {});
+        });
+
+        itemsBody.appendChild(fragment);
+    }
+
+    // Initialize on show: clear and add one row
+    modalEl.addEventListener('show.bs.modal', function() {
+        if (itemsBody) {
+            itemsBody.innerHTML = '';
+            addTransactionItemRow();
+        }
+    });
+
+    if (addBtn) {
+        addBtn.addEventListener('click', function() {
+            addTransactionItemRow();
+        });
+    }
+});
+</script>
+
+<!-- ========== VITAL SIGNS MODAL ========== -->
+
+<div class="modal fade" id="vitalSignsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-heart-pulse-fill"></i> Record Account Status</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="vitalSignsForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Height (cm)</label>
+                            <input type="number" name="height" class="form-control" step="0.1" placeholder="cm">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Weight (kg)</label>
+                            <input type="number" name="weight" class="form-control" step="0.1" placeholder="kg">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Systolic BP (mmHg)</label>
+                            <input type="number" name="blood_pressure_systolic" class="form-control" placeholder="mmHg">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Diastolic BP (mmHg)</label>
+                            <input type="number" name="blood_pressure_diastolic" class="form-control" placeholder="mmHg">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Heart Rate (BPM)</label>
+                            <input type="number" name="heart_rate" class="form-control" placeholder="BPM">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Temperature (°C)</label>
+                            <input type="number" name="temperature" class="form-control" step="0.1" placeholder="°C">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Respiratory Rate (breaths/min)</label>
+                            <input type="number" name="respiratory_rate" class="form-control" placeholder="breaths/min">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Oxygen Saturation (%)</label>
+                            <input type="number" name="oxygen_saturation" class="form-control" placeholder="%">
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">SACCOal Notes</label>
+                            <textarea name="notes" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Save Account Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Application Update Modal -->
+<div class="modal fade" id="appointmentUpdateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg" style="max-width: 60%;">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-calendar-check"></i> Update Loan Application</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="appointmentUpdateForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Member <span class="text-danger">*</span></label>
+                            <select name="member" id="appointment_update_member_select" class="form-control" required>
+                                <option value="">Select Member</option>
+                                {% for member in all_members %}
+                                <option value="{{ member.id }}">{{ member.get_full_name }} ({{ member.member_id }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Loan Product <span class="text-danger">*</span></label>
+                            <select name="loan_product" id="appointment_update_loan_product_select" class="form-control" required>
+                                <option value="">Select Loan Product</option>
+                                {% for loan_product in all_loan_products %}
+                                <option value="{{ loan_product.id }}">{{ loan_product.name }} - UGX {{ loan_product.price|floatformat:2|intcomma }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Provider <span class="text-danger">*</span></label>
+                            <select name="provider" id="appointment_update_provider_select" class="form-control" required>
+                                <option value="">Select Provider</option>
+                                {% for provider in all_providers %}
+                                <option value="{{ provider.id }}">{{ provider.get_full_name }} - {{ provider.get_role_display }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Status</label>
+                            <select name="status" id="appointment_update_status" class="form-control">
+                                <option value="scheduled">Scheduled</option>
+                                <option value="confirmed">Confirmed</option>
+                                <option value="in_progress">In Progress</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Date <span class="text-danger">*</span></label>
+                            <input type="date" name="appointment_date" id="appointment_update_date" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Time <span class="text-danger">*</span></label>
+                            <input type="time" name="appointment_time" id="appointment_update_time" class="form-control" required>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Notes</label>
+                            <textarea name="notes" id="appointment_update_notes" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Loan Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Application Reschedule Modal -->
+<div class="modal fade" id="appointmentRescheduleModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-calendar-event"></i> Reschedule Loan Application</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="appointmentRescheduleForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">New Date <span class="text-danger">*</span></label>
+                        <input type="date" name="appointment_date" id="reschedule_date" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">New Time <span class="text-danger">*</span></label>
+                        <input type="time" name="appointment_time" id="reschedule_time" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason for Rescheduling</label>
+                        <textarea name="reschedule_reason" class="form-control" rows="3" placeholder="Optional"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Reschedule</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========== BILLING MODALS ========== -->
+
+<!-- Payment Modal (General Use) -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Record Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="paymentForm" action="{% url 'transactions:payment_record_ajax' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="completed">
+                <div class="modal-body">
+                    <!-- Member Selection -->
+                    <div class="mb-3">
+                        <label class="form-label">Member <span class="text-danger">*</span></label>
+                        <select name="member" id="payment_member_general" class="form-control" required>
+                            <option value="">Select Member</option>
+                            {% for member in all_members %}
+                            <option value="{{ member.id }}">{{ member.get_full_name }} ({{ member.member_id }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Transaction Selection (loads dynamically) -->
+                    <div class="mb-3">
+                        <label class="form-label">Transaction <small class="text-muted">(Optional - leave blank for general payment)</small></label>
+                        <select name="transaction" id="payment_transaction_general" class="form-control">
+                            <option value="">-- Select Member First --</option>
+                        </select>
+                        <div class="form-text">Select an transaction to apply payment to a specific transaction, or leave blank for general payment.</div>
+                    </div>
+                    
+                    <div id="transaction-info-section-general" class="alert alert-info mb-3" style="display: none;">
+                        <strong>Transaction:</strong> <span id="transaction-display-number-general"></span><br>
+                        <strong>Total Amount:</strong> UGX <span id="transaction-display-total-general"></span><br>
+                        <strong>Balance Due:</strong> UGX <span id="transaction-display-balance-general"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount (UGX) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" id="payment_amount_general" class="form-control" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-control" required>
+                            <option value="">Select Method</option>
+                            <option value="cash">Cash</option>
+                            <option value="card">Card</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="insurance">Insurance</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" name="reference_number" class="form-control" placeholder="Transaction ID, Check #, etc.">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Record Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Record Modal (for transactions list) -->
+<div class="modal fade" id="paymentRecordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Record Payment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="paymentRecordForm" action="{% url 'transactions:payment_record_ajax' %}" method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="status" value="completed">
+                <div class="modal-body">
+                    <!-- Member Selection (Always Visible) -->
+                    <div class="mb-3">
+                        <label class="form-label">Member <span class="text-danger">*</span></label>
+                        <select name="member" id="payment_member_record" class="form-control" required>
+                            <option value="">Search member...</option>
+                            {% for member in all_members %}
+                            <option value="{{ member.id }}">{{ member.get_full_name }} ({{ member.member_id }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Transaction Selection (Loads Dynamically) -->
+                    <div class="mb-3">
+                        <label class="form-label">Transaction <small class="text-muted">(Optional - leave blank for general payment)</small></label>
+                        <select name="transaction" id="payment_transaction_record" class="form-control">
+                            <option value="">-- Select Member First --</option>
+                        </select>
+                        <div class="form-text">Select an transaction to apply payment to a specific transaction, or leave blank for general payment.</div>
+                    </div>
+                    
+                    <!-- Transaction Info Display -->
+                    <div id="transaction-info-section-record" class="alert alert-info mb-3" style="display: none;">
+                        <strong>Transaction:</strong> <span id="transaction-display-number-record"></span><br>
+                        <strong>Total Amount:</strong> UGX <span id="transaction-display-total-record"></span><br>
+                        <strong>Balance Due:</strong> UGX <span id="transaction-display-balance-record"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount (UGX) <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" id="payment_amount" class="form-control" step="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-control" required>
+                            <option value="">Select Method</option>
+                            <option value="cash">Cash</option>
+                            <option value="card">Card</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="insurance">Insurance</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" name="reference_number" class="form-control" placeholder="Transaction ID, Check #, etc.">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Record Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========== LABORATORY MODALS ========== -->
+
+<!-- Lab Request Modal -->
+<div class="modal fade" id="labRequestModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-prescription2"></i> Lab Test Request</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="labRequestForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Test <span class="text-danger">*</span></label>
+                        <select name="test" class="form-control" required>
+                            <option value="">Select Test</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Priority</label>
+                        <select name="priority" class="form-control">
+                            <option value="routine">Routine</option>
+                            <option value="urgent">Urgent</option>
+                            <option value="stat">STAT</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">SACCOal Notes</label>
+                        <textarea name="SACCOal_notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info">Request Test</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Lab Result Modal -->
+<div class="modal fade" id="labResultModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-medical"></i> Record Lab Result</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="labResultForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Result <span class="text-danger">*</span></label>
+                        <textarea name="result" class="form-control" rows="4" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Result Status</label>
+                        <select name="status" class="form-control">
+                            <option value="normal">Normal</option>
+                            <option value="abnormal">Abnormal</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Result</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========== MEDICAL RECORDS MODAL ========== -->
+
+<div class="modal fade" id="medicalRecordModal" tabindex="-1">
+    <div class="modal-dialog modal-lg" style="width:60%;">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title"><i class="bi bi-file-medical-fill"></i> Member Record</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="medicalRecordForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Record Type <span class="text-danger">*</span></label>
+                        <select name="record_type" class="form-control" required>
+                            <option value="">Select Type</option>
+                            <option value="consultation">Consultation</option>
+                            <option value="diagnosis">Assessment</option>
+                            <option value="treatment">Processing</option>
+                            <option value="progress_note">Progress Note</option>
+                            <option value="discharge">Discharge Summary</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Content <span class="text-danger">*</span></label>
+                        <textarea name="content" class="form-control" rows="10" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Save Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ========== INVENTORY MODALS ========== -->
+
+<!-- Drug Entry Modal -->
+<div class="modal fade" id="drugEntryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-capsule"></i> Add Drug to Inventory</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="drugEntryForm" method="POST">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Drug Name <span class="text-danger">*</span></label>
+                            <input type="text" name="name" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Manufacturer</label>
+                            <input type="text" name="manufacturer" class="form-control">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Batch Number</label>
+                            <input type="text" name="batch_number" class="form-control">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Expiry Date</label>
+                            <input type="date" name="expiry_date" class="form-control">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Quantity <span class="text-danger">*</span></label>
+                            <input type="number" name="quantity" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Unit Price (UGX)</label>
+                            <input type="number" name="unit_price" class="form-control" step="0.01">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Currency</label>
+                            <input type="text" name="currency" class="form-control" value="UGX" readonly>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-control" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info">Add Drug</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Removed duplicate older Transaction Create Modal to avoid conflicts -->
+
+<script>
+// Initialize all modal form handlers
+document.addEventListener('DOMContentLoaded', function() {
+    // Loan Application Create
+    if (document.getElementById('appointmentCreateForm')) {
+        document.getElementById('appointmentCreateForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('appointmentCreateForm', 'appointmentCreateModal');
+        });
+    }
+    
+    // Account Status
+    if (document.getElementById('vitalSignsForm')) {
+        document.getElementById('vitalSignsForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('vitalSignsForm', 'vitalSignsModal');
+        });
+    }
+    
+    // Transaction Create (Full) - prevent default and submit via AJAX
+    if (document.getElementById('transactionCreateForm')) {
+        document.getElementById('transactionCreateForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('transactionCreateForm', 'transactionCreateModal');
+        });
+    }
+    
+    // Payment Modal (General)
+    if (document.getElementById('paymentForm')) {
+        document.getElementById('paymentForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('paymentForm', 'paymentModal');
+        });
+    }
+    
+    // Payment Record
+    if (document.getElementById('paymentRecordForm')) {
+        document.getElementById('paymentRecordForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('paymentRecordForm', 'paymentRecordModal');
+        });
+    }
+    
+    // Lab Request
+    if (document.getElementById('labRequestForm')) {
+        document.getElementById('labRequestForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('labRequestForm', 'labRequestModal');
+        });
+    }
+    
+    // Lab Result
+    if (document.getElementById('labResultForm')) {
+        document.getElementById('labResultForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('labResultForm', 'labResultModal');
+        });
+    }
+    
+    // Member Record
+    if (document.getElementById('medicalRecordForm')) {
+        document.getElementById('medicalRecordForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('medicalRecordForm', 'medicalRecordModal');
+        });
+    }
+    
+    // Drug Entry
+    if (document.getElementById('drugEntryForm')) {
+        document.getElementById('drugEntryForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            window.modalForms.submitModalForm('drugEntryForm', 'drugEntryModal');
+        });
+    }
+    
+    // Transaction Create handler is registered above in the main initializer
+    
+    // Payment Modal (General) - Handle dynamic transaction loading
+    console.log('🔥 MODAL JAVASCRIPT LOADED!');
+    
+    const paymentMemberGeneral = document.getElementById('payment_member_general');
+    const paymentTransactionGeneral = document.getElementById('payment_transaction_general');
+    const transactionInfoGeneral = document.getElementById('transaction-info-section-general');
+    
+    console.log('🔍 Payment Member General element:', paymentMemberGeneral);
+    
+    // Payment Record Modal - Handle dynamic transaction loading
+    const paymentMemberRecord = document.getElementById('payment_member_record');
+    const paymentTransactionRecord = document.getElementById('payment_transaction_record');
+    const transactionInfoRecord = document.getElementById('transaction-info-section-record');
+    
+    console.log('🔍 Payment Member Record element:', paymentMemberRecord);
+    console.log('🔍 Payment Transaction Record element:', paymentTransactionRecord);
+    
+    if (paymentMemberGeneral) {
+        console.log('✅ Adding event listener to Payment Member General');
+        paymentMemberGeneral.addEventListener('change', function() {
+            const memberId = this.value;
+            console.log('🔍 Member selected (General):', memberId);
+            
+            if (memberId) {
+                const url = `/billing/ajax/transactions/for-member/?member=${memberId}`;
+                console.log('🔍 Fetching transactions from:', url);
+                
+                // Load transactions for selected member
+                fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(resp => {
+                    console.log('🔍 Response status:', resp.status);
+                    return resp.json();
+                })
+                .then(data => {
+                    console.log('🔍 Transaction data received:', data);
+                    if (paymentTransactionGeneral) {
+                        paymentTransactionGeneral.innerHTML = '<option value="">-- No Transaction (General Payment) --</option>';
+                        
+                        if (data && data.success && data.transactions && data.transactions.length) {
+                            console.log('🔍 Adding', data.transactions.length, 'transactions to dropdown');
+                            data.transactions.forEach(inv => {
+                                const opt = document.createElement('option');
+                                opt.value = inv.id;
+                                opt.dataset.total = inv.total_amount;
+                                opt.dataset.balance = inv.balance_due;
+                                opt.dataset.number = inv.transaction_number;
+                                const bal = Number(inv.balance_due || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                                opt.textContent = `${inv.transaction_number} — Balance: UGX ${bal}`;
+                                paymentTransactionGeneral.appendChild(opt);
+                            });
+                        } else {
+                            console.log('🔍 No transactions in response');
+                        }
+                    }
+                })
+                .catch((error) => {
+                    console.error('🔍 Error fetching transactions:', error);
+                    if (paymentTransactionGeneral) {
+                        paymentTransactionGeneral.innerHTML = '<option value="">-- No transactions available --</option>';
+                    }
+                });
+            } else {
+                if (paymentTransactionGeneral) {
+                    paymentTransactionGeneral.innerHTML = '<option value="">-- Select Member First --</option>';
+                }
+                if (transactionInfoGeneral) {
+                    transactionInfoGeneral.style.display = 'none';
+                }
+            }
+        });
+    }
+    
+    if (paymentTransactionGeneral) {
+        paymentTransactionGeneral.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            
+            if (this.value && selectedOption.dataset.number) {
+                // Show transaction info
+                document.getElementById('transaction-display-number-general').textContent = selectedOption.dataset.number;
+                document.getElementById('transaction-display-total-general').textContent = Number(selectedOption.dataset.total || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                document.getElementById('transaction-display-balance-general').textContent = Number(selectedOption.dataset.balance || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                document.getElementById('payment_amount_general').value = selectedOption.dataset.balance || '';
+                transactionInfoGeneral.style.display = 'block';
+            } else {
+                // Hide transaction info for general payment
+                transactionInfoGeneral.style.display = 'none';
+                document.getElementById('payment_amount_general').value = '';
+            }
+        });
+    }
+    
+    // Payment Record Modal - Same logic as general payment modal
+    if (paymentMemberRecord) {
+        console.log('✅ Adding event listener to Payment Member Record');
+        paymentMemberRecord.addEventListener('change', function() {
+            const memberId = this.value;
+            console.log('🔍 Member selected (Record):', memberId);
+            
+            if (memberId) {
+                const url = `/billing/ajax/transactions/for-member/?member=${memberId}`;
+                console.log('🔍 Fetching transactions from:', url);
+                
+                // Load transactions for selected member
+                fetch(url, {
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(resp => {
+                    console.log('🔍 Response status:', resp.status);
+                    return resp.json();
+                })
+                .then(data => {
+                    console.log('🔍 Transaction data received:', data);
+                    if (paymentTransactionRecord) {
+                        paymentTransactionRecord.innerHTML = '<option value="">-- No Transaction (General Payment) --</option>';
+                        
+                        if (data && data.success && data.transactions && data.transactions.length) {
+                            console.log('🔍 Adding', data.transactions.length, 'transactions to dropdown');
+                            data.transactions.forEach(inv => {
+                                const opt = document.createElement('option');
+                                opt.value = inv.id;
+                                opt.dataset.total = inv.total_amount;
+                                opt.dataset.balance = inv.balance_due;
+                                opt.dataset.number = inv.transaction_number;
+                                const bal = Number(inv.balance_due || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                                opt.textContent = `${inv.transaction_number} — Balance: UGX ${bal}`;
+                                paymentTransactionRecord.appendChild(opt);
+                            });
+                        } else {
+                            console.log('🔍 No transactions in response');
+                        }
+                    }
+                })
+                .catch((error) => {
+                    console.error('🔍 Error fetching transactions:', error);
+                    if (paymentTransactionRecord) {
+                        paymentTransactionRecord.innerHTML = '<option value="">-- No transactions available --</option>';
+                    }
+                });
+            } else {
+                if (paymentTransactionRecord) {
+                    paymentTransactionRecord.innerHTML = '<option value="">-- Select Member First --</option>';
+                }
+                if (transactionInfoRecord) {
+                    transactionInfoRecord.style.display = 'none';
+                }
+            }
+        });
+    }
+    
+    if (paymentTransactionRecord) {
+        paymentTransactionRecord.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            
+            if (this.value && selectedOption.dataset.number) {
+                // Show transaction info
+                document.getElementById('transaction-display-number-record').textContent = selectedOption.dataset.number;
+                document.getElementById('transaction-display-total-record').textContent = Number(selectedOption.dataset.total || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                document.getElementById('transaction-display-balance-record').textContent = Number(selectedOption.dataset.balance || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                document.getElementById('payment_amount').value = selectedOption.dataset.balance || '';
+                transactionInfoRecord.style.display = 'block';
+            } else {
+                // Hide transaction info for general payment
+                transactionInfoRecord.style.display = 'none';
+                document.getElementById('payment_amount').value = '';
+            }
+        });
+    }
+    
+    // Setup modal resets for all forms
+    const modals = [
+        {modalId: 'appointmentCreateModal', formId: 'appointmentCreateForm'},
+        {modalId: 'vitalSignsModal', formId: 'vitalSignsForm'},
+        {modalId: 'paymentModal', formId: 'paymentForm'},
+        {modalId: 'paymentRecordModal', formId: 'paymentRecordForm'},
+        {modalId: 'labRequestModal', formId: 'labRequestForm'},
+        {modalId: 'labResultModal', formId: 'labResultForm'},
+        {modalId: 'medicalRecordModal', formId: 'medicalRecordForm'},
+        {modalId: 'drugEntryModal', formId: 'drugEntryForm'},
+        {modalId: 'newTransactionModal', formId: 'newTransactionForm'},
+        {modalId: 'transactionCreateModal', formId: 'transactionCreateForm'}
+    ];
+    
+    modals.forEach(function(modal) {
+        if (document.getElementById(modal.modalId) && document.getElementById(modal.formId)) {
+            window.modalForms.setupModalReset(modal.modalId, modal.formId);
+        }
+    });
+});
+
+// Helper functions for opening modals with dynamic data
+function openLoan ApplicationModal(memberId) {
+    // Pre-select member if provided
+    if (memberId) {
+        const memberSelect = document.getElementById('appointment_member_select');
+        if (memberSelect) {
+            memberSelect.value = memberId;
+        }
+    }
+    
+    // Set default date to today
+    const dateInput = document.getElementById('appointment_date');
+    if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    }
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('appointmentCreateModal'));
+    modal.show();
+}
+
+function openVitalSignsModal(memberId) {
+    const form = document.getElementById('vitalSignsForm');
+    form.action = `/members/ajax/${memberId}/vitals/`;
+    const modal = new bootstrap.Modal(document.getElementById('vitalSignsModal'));
+    modal.show();
+}
+
+// Simple function to open general payment modal
+function openGeneralPaymentModal() {
+    const modal = new bootstrap.Modal(document.getElementById('paymentModal'));
+    modal.show();
+}
+
+// Simple function to open payment record modal  
+function openPaymentRecordModal() {
+    const modal = new bootstrap.Modal(document.getElementById('paymentRecordModal'));
+    modal.show();
+}
+
+function openPaymentModal(transactionId, transactionNumber, balanceDue, memberId) {
+    // This function is for the old paymentRecordModal structure
+    // Set hidden fields if they exist
+    const transactionIdField = document.getElementById('payment_transaction_id');
+    const memberIdField = document.getElementById('payment_member_id');
+    if (transactionIdField) transactionIdField.value = transactionId || '';
+    if (memberIdField) memberIdField.value = memberId || '';
+    
+    // Set amount to balance due
+    if (balanceDue) {
+        document.getElementById('payment_amount').value = balanceDue;
+    }
+    
+    // Show transaction info if provided
+    if (transactionNumber && balanceDue) {
+        document.getElementById('transaction-display-number').textContent = transactionNumber;
+        document.getElementById('transaction-display-balance').textContent = parseFloat(balanceDue).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        document.getElementById('transaction-info-section').style.display = 'block';
+    } else {
+        document.getElementById('transaction-info-section').style.display = 'none';
+    }
+    
+    // Toggle member selector when no context is provided
+    const memberSelectWrapper = document.getElementById('payment_member_select_wrapper');
+    const memberSelect = document.getElementById('payment_member_select');
+    const transactionSelectWrapper = document.getElementById('payment_transaction_select_wrapper');
+    const transactionSelect = document.getElementById('payment_transaction_select');
+    // Reset transaction selector
+    if (transactionSelect) {
+        transactionSelect.innerHTML = '<option value="">Select transaction...</option>';
+    }
+    if (memberSelectWrapper) {
+        if ((!transactionId || transactionId === '') && (!memberId || memberId === '')) {
+            // No transaction/member: show selector and clear hidden input
+            memberSelectWrapper.style.display = 'block';
+            document.getElementById('payment_member_id').value = '';
+            if (memberSelect) { memberSelect.value = ''; }
+            if (transactionSelectWrapper) { transactionSelectWrapper.style.display = 'none'; }
+        } else {
+            // Have context: hide selector
+            memberSelectWrapper.style.display = 'none';
+            // If memberId provided, ensure hidden field is set
+            if (memberId) {
+                document.getElementById('payment_member_id').value = memberId;
+            }
+            // If transaction is already provided, keep transactionSelect hidden
+            if (transactionSelectWrapper) { transactionSelectWrapper.style.display = 'none'; }
+        }
+    }
+    // Sync select to hidden on change/submit to avoid duplicate name issues
+    if (memberSelect) {
+        memberSelect.addEventListener('change', function() {
+            document.getElementById('payment_member_id').value = this.value || '';
+            // When member changes, load transactions for that member
+            if (this.value) {
+                fetch(`/billing/ajax/transactions/for-member/?member=${this.value}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' }})
+                    .then(resp => resp.json())
+                    .then(data => {
+                        if (transactionSelect) {
+                            transactionSelect.innerHTML = '<option value="">Select transaction...</option>';
+                        }
+                        if (data && data.success && data.transactions && data.transactions.length) {
+                            if (transactionSelect) {
+                                data.transactions.forEach(inv => {
+                                    const opt = document.createElement('option');
+                                    opt.value = inv.id;
+                                    const bal = Number(inv.balance_due || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                                    opt.textContent = `${inv.transaction_number} — Balance UGX ${bal}`;
+                                    transactionSelect.appendChild(opt);
+                                });
+                            }
+                            if (transactionSelectWrapper) { transactionSelectWrapper.style.display = 'block'; }
+                        } else {
+                            if (transactionSelectWrapper) { transactionSelectWrapper.style.display = 'none'; }
+                        }
+                        // Clear hidden transaction if user re-picks member
+                        document.getElementById('payment_transaction_id').value = '';
+                    })
+                    .catch(() => {
+                        if (transactionSelectWrapper) { transactionSelectWrapper.style.display = 'none'; }
+                    });
+            } else {
+                if (transactionSelectWrapper) { transactionSelectWrapper.style.display = 'none'; }
+                document.getElementById('payment_transaction_id').value = '';
+            }
+        }, { once: false });
+        const form = document.getElementById('paymentRecordForm');
+        if (form) {
+            form.addEventListener('submit', function() {
+                if (memberSelectWrapper && memberSelectWrapper.style.display === 'block') {
+                    document.getElementById('payment_member_id').value = memberSelect.value || '';
+                }
+            }, { once: false });
+        }
+    }
+
+    // Map transaction selector to hidden transaction field
+    if (transactionSelect) {
+        transactionSelect.addEventListener('change', function() {
+            document.getElementById('payment_transaction_id').value = this.value || '';
+        }, { once: false });
+    }
+    
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('paymentRecordModal'));
+    modal.show();
+}
+
+function openLabRequestModal(memberId) {
+    const form = document.getElementById('labRequestForm');
+    form.action = `/laboratory/ajax/request/create/?member=${memberId}`;
+    const modal = new bootstrap.Modal(document.getElementById('labRequestModal'));
+    modal.show();
+}
+
+function openLabResultModal(requestId) {
+    const form = document.getElementById('labResultForm');
+    form.action = `/laboratory/ajax/result/record/?request=${requestId}`;
+    const modal = new bootstrap.Modal(document.getElementById('labResultModal'));
+    modal.show();
+}
+
+function openMedicalRecordModal(memberId) {
+    const form = document.getElementById('medicalRecordForm');
+    form.action = `/medical_records/ajax/record/create/?member=${memberId}`;
+    const modal = new bootstrap.Modal(document.getElementById('medicalRecordModal'));
+    modal.show();
+}
+
+// ==================== BILLING: NEW INVOICE FOR PATIENT ====================
+// Dual-mode modal opener: if member info provided, prefill and hide selector; otherwise show selector/input.
+function openTransactionForMemberModal(memberPk = null, memberName = '', memberCode = '') {
+    const modalEl = document.getElementById('newTransactionModal');
+    if (!modalEl) return;
+    const form = modalEl.querySelector('form');
+    const hiddenInput = modalEl.querySelector('#transaction_member_id_hidden');
+    const selectWrapper = modalEl.querySelector('#transaction_member_select_wrapper');
+    const inputWrapper = modalEl.querySelector('#transaction_member_input_wrapper');
+    const displaySpan = modalEl.querySelector('#newTransactionMemberDisplay');
+
+    // Reset state
+    if (hiddenInput) hiddenInput.value = '';
+    if (displaySpan) displaySpan.textContent = '';
+    if (form) form.reset();
+
+    if (memberPk) {
+        // Prefill with provided member
+        if (hiddenInput) hiddenInput.value = memberPk;
+        if (displaySpan) displaySpan.textContent = `${memberName || ''} ${memberCode ? '(' + memberCode + ')' : ''}`.trim();
+        if (selectWrapper) selectWrapper.style.display = 'none';
+        if (inputWrapper) inputWrapper.style.display = 'none';
+    } else {
+        // No member context: show selector if available, else show text input
+        if (selectWrapper) selectWrapper.style.display = (selectWrapper.dataset.available === '1') ? 'block' : 'none';
+        if (inputWrapper) inputWrapper.style.display = (selectWrapper && selectWrapper.dataset.available === '1') ? 'none' : 'block';
+    }
+
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+}
+
+// ==================== BILLING: FULL INVOICE CREATE ====================
+function openFullTransactionCreateModal(memberPk = null, defaultDueDays = 30) {
+    const modalEl = document.getElementById('transactionCreateModal');
+    if (!modalEl) return;
+    const form = modalEl.querySelector('#transactionCreateForm');
+    if (form) form.reset();
+
+    const memberSelect = modalEl.querySelector('#transaction_create_member');
+    const dueDateInput = modalEl.querySelector('#transaction_create_due_date');
+
+    if (memberPk && memberSelect) {
+        memberSelect.value = String(memberPk);
+    }
+
+    if (dueDateInput) {
+        const d = new Date();
+        d.setDate(d.getDate() + (defaultDueDays || 30));
+        dueDateInput.value = d.toISOString().split('T')[0];
+    }
+
+    const modal = new bootstrap.Modal(modalEl);
+    modal.show();
+}
+</script>
+
+<!-- Transaction Create Modal (Global) -->
+<style>
+ /* Make the transaction create modal about 70% of the page width */
+ #transactionCreateModal .modal-dialog { max-width: 70vw; width: 70vw; }
+ @media (max-width: 992px) {
+   #transactionCreateModal .modal-dialog { max-width: 95vw; width: 95vw; }
+ }
+ </style>
+<div class="modal fade" id="transactionCreateModal" tabindex="-1" aria-labelledby="transactionCreateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="transactionCreateModalLabel">
+                    <i class="bi bi-receipt me-2"></i>Create Transaction
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="transactionCreateForm" method="post" action="{% url 'transactions:invoice_create_full_ajax' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="transaction_create_member">Member</label>
+                            <select class="form-select" id="transaction_create_member" name="member" required>
+                                <option value="">Select member...</option>
+                                {% if modal_active_members %}
+                                {% for p in modal_active_members %}
+                                <option value="{{ p.pk }}">{{ p.get_full_name }} - {{ p.member_id }}</option>
+                                {% endfor %}
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="transaction_create_due_date">Due date</label>
+                            <input type="date" class="form-control" id="transaction_create_due_date" name="due_date" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="transaction_create_tax_rate">Tax rate (%)</label>
+                            <input type="number" step="0.01" class="form-control" id="transaction_create_tax_rate" name="tax_rate" placeholder="%">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="transaction_create_discount">Discount (UGX)</label>
+                            <input type="number" step="0.01" class="form-control" id="transaction_create_discount" name="discount_amount" placeholder="UGX 0">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="transaction_create_notes">Notes</label>
+                            <textarea class="form-control" rows="3" id="transaction_create_notes" name="notes" placeholder="Internal notes..."></textarea>
+                        </div>
+                    </div>
+                    <hr class="my-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="bi bi-list-ul me-1"></i>Line Items</h6>
+                        <button type="button" class="btn btn-sm btn-outline-primary" id="addTransactionItemBtn">
+                            <i class="bi bi-plus-circle"></i> Add Item
+                        </button>
+                    </div>
+                    <div id="transactionItemsContainer" class="table-responsive">
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th style="width: 28%">Loan Product</th>
+                                    <th style="width: 30%">Description</th>
+                                    <th style="width: 12%">Qty</th>
+                                    <th style="width: 18%">Unit Price (UGX)</th>
+                                    <th style="width: 12%"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactionItemsBody">
+                                <!-- Rows inserted dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check2-circle me-1"></i>Create Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- New Transaction for Member Modal (Global) -->
+<div class="modal fade" id="newTransactionModal" tabindex="-1" aria-labelledby="newTransactionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="newTransactionModalLabel">
+                    <i class="bi bi-person-plus me-2"></i>Create Transaction for Member
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="newTransactionForm" method="post" action="{% url 'transactions:invoice_create_for_patient' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <!-- Hidden field used when opened with a specific member -->
+                    <input type="hidden" name="member_id" id="transaction_member_id_hidden">
+
+                    <!-- Context display when member is preselected -->
+                    <div id="transaction_member_prefilled" class="alert alert-info mb-3" style="display: none;">
+                        <strong>Member:</strong> <span id="newTransactionMemberDisplay"></span>
+                    </div>
+
+                    <!-- Member selector (render only if modal_active_members exists in context) -->
+                    <div id="transaction_member_select_wrapper" data-available="{% if modal_active_members %}1{% else %}0{% endif %}" style="display: {% if modal_active_members %}block{% else %}none{% endif %};">
+                        {% if modal_active_members %}
+                        <div class="mb-3">
+                            <label for="transaction_member_select" class="form-label">Select Member</label>
+                            <select class="form-select" id="transaction_member_select" name="member_id">
+                                <option value="">Choose a member...</option>
+                                {% for member in modal_active_members %}
+                                <option value="{{ member.pk }}">{{ member.get_full_name }} - {{ member.member_id }}{% if member.phone %} ({{ member.phone }}){% endif %}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">A draft transaction will be created; you can add loan products later.</div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Fallback: manual member ID entry if no list is available -->
+                    <div id="transaction_member_input_wrapper" style="display: {% if modal_active_members %}none{% else %}block{% endif %};">
+                        <div class="mb-3">
+                            <label for="transaction_member_id_input" class="form-label">Member ID (internal numeric)</label>
+                            <input type="number" class="form-control" id="transaction_member_id_input" name="member_id" placeholder="Enter member internal ID" {% if modal_active_members %}disabled{% endif %}>
+                            <div class="form-text">Tip: open from a member page to auto-fill.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-receipt me-1"></i>Create Draft Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

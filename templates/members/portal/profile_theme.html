@@ -1,0 +1,48 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}My Profile{% endblock %}
+{% block content %}
+<div class="card" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <span class="avatar" style="width:68px;height:68px;font-size:24px;background:var(--primary);color:#fff">{% if member.passport_photo %}<img src="{{ member.passport_photo.url }}" alt="">{% else %}{{ member.first_name|first|upper }}{{ member.last_name|first|upper }}{% endif %}</span>
+    <div style="flex:1;min-width:180px">
+        <div style="font-size:20px;font-weight:800">{{ member.get_full_name }}</div>
+        <div class="muted" style="font-size:14px">{{ member.email }}</div>
+        <div style="margin-top:6px"><span class="badge {% if member.membership_status == 'active' %}badge-success{% else %}badge-warning{% endif %}">{{ member.get_membership_status_display }}</span> <span class="badge badge-info">{{ member.member_number }}</span></div>
+    </div>
+</div>
+<div class="grid-2">
+    <div class="card"><div class="card-header">Personal information</div>
+        <div class="kv"><span>Full name</span><span>{{ member.get_full_name }}</span></div>
+        <div class="kv"><span>Phone</span><span>{{ member.phone|default:"Not provided" }}</span></div>
+        <div class="kv"><span>Email</span><span>{{ member.email|default:"Not provided" }}</span></div>
+        <div class="kv"><span>Date of birth</span><span>{{ member.date_of_birth|date:"d M Y"|default:"Not provided" }}</span></div>
+        <div class="kv"><span>Gender</span><span>{{ member.get_gender_display|default:"Not specified" }}</span></div>
+        <div class="kv"><span>National ID</span><span>{{ member.national_id|default:"Not provided" }}</span></div>
+    </div>
+    <div class="card"><div class="card-header">Address</div>
+        <div class="kv"><span>Address</span><span>{{ member.address_line1|default:"Not provided" }}{% if member.address_line2 %}, {{ member.address_line2 }}{% endif %}</span></div>
+        <div class="kv"><span>City / Town</span><span>{{ member.city|default:"Not provided" }}</span></div>
+        <div class="kv"><span>District</span><span>{{ member.district|default:"Not provided" }}</span></div>
+        <div class="kv"><span>Village</span><span>{{ member.village|default:"Not provided" }}</span></div>
+    </div>
+    <div class="card"><div class="card-header">Membership</div>
+        <div class="kv"><span>Member number</span><span>{{ member.member_number }}</span></div>
+        <div class="kv"><span>Account number</span><span>{{ member.account_number }}</span></div>
+        <div class="kv"><span>Member type</span><span>{{ member.get_member_type_display }}</span></div>
+        <div class="kv"><span>Registered</span><span>{{ member.registration_date|date:"d M Y" }}</span></div>
+        <div class="kv"><span>Savings + shares</span><span>UGX {{ member.total_savings|add:member.share_value|floatformat:0|intcomma }}</span></div>
+    </div>
+    <div class="card"><div class="card-header">Next of kin</div>
+        <div class="kv"><span>Name</span><span>{{ member.next_of_kin_name|default:"Not provided" }}</span></div>
+        <div class="kv"><span>Relationship</span><span>{{ member.next_of_kin_relationship|default:"Not provided" }}</span></div>
+        <div class="kv"><span>Phone</span><span>{{ member.next_of_kin_phone|default:"Not provided" }}</span></div>
+    </div>
+</div>
+<div class="grid-2">
+    <a class="btn btn-primary btn-block" href="{% url 'members:member_profile_edit' %}"><i class="bi bi-pencil"></i> Update my details</a>
+    <a class="btn btn-secondary btn-block" href="{% url 'members:member_change_password' %}"><i class="bi bi-shield-lock"></i> Change password</a>
+    <a class="btn btn-secondary btn-block pwa-install-link" href="#" onclick="return pwaInstall()"><i class="bi bi-phone"></i> Install app on this phone</a>
+    <a class="btn btn-secondary btn-block mobile-only" href="{% url 'members:member_logout' %}" style="color:var(--danger)"><i class="bi bi-box-arrow-right"></i> Sign out</a>
+</div>
+<p class="muted text-center" style="font-size:13px;margin-top:14px">Updates are reviewed by the SACCO office. Track them under <a href="{% url 'members:member_requests' %}">My Requests</a>.</p>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Expense Categories - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-tags me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">
+            Expense Categories
+        </span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'budget:dashboard' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+    <a href="{% url 'budget:category_create' %}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Add Category
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --alafia-primary: #0ea5e9;
+        --alafia-success: #10b981;
+        --alafia-warning: #f59e0b;
+        --alafia-danger: #ef4444;
+    }
+
+    .category-card {
+        border-radius: 8px;
+        padding: 1.25rem;
+        background: white;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+    .category-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    .category-icon-box {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.75rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <div class="row">
+        {% for category in categories %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="category-card">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div class="category-icon-box bg-{{ category.color }} bg-opacity-10">
+                        <i class="bi {{ category.icon }} text-{{ category.color }}"></i>
+                    </div>
+                        {% if category.is_active %}
+                            <span class="badge bg-success">Active</span>
+                        {% else %}
+                            <span class="badge bg-secondary">Inactive</span>
+                        {% endif %}
+                    </div>
+                    <h5 class="mb-2">{{ category.name }}</h5>
+                    <p class="text-muted small mb-3">{{ category.description }}</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <small class="text-muted">
+                            <i class="bi bi-receipt me-1"></i>
+                            {{ category.expenses.count }} expense{{ category.expenses.count|pluralize }}
+                        </small>
+                        <div>
+                            <button class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Edit
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card border-0 shadow-sm">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-tags fs-1 text-muted mb-3"></i>
+                    <h5 class="text-muted mb-3">No categories found</h5>
+                    <a href="{% url 'budget:category_create' %}" class="btn btn-primary">
+                        <i class="bi bi-plus-circle me-1"></i> Create First Category
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

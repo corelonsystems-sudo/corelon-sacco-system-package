@@ -1,0 +1,36 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Loan Schedule {{ loan.loan_number }}{% endblock %}
+{% block doc_title %}Loan Repayment Schedule{% endblock %}
+{% block doc_sub %}Loan No. {{ loan.loan_number }}<br>Date: {% now "d M Y" %}{% endblock %}
+{% block content %}
+<div class="grid2" style="margin-top:14px">
+  <div>
+    <h3 class="sec">Member</h3>
+    <div class="kv"><span>Name</span><span>{{ member.get_full_name }}</span></div>
+    <div class="kv"><span>Member No.</span><span>{{ member.member_number }}</span></div>
+    <div class="kv"><span>Account No.</span><span>{{ member.account_number|default:"—" }}</span></div>
+    <div class="kv"><span>Phone</span><span>{{ member.phone|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Loan</h3>
+    <div class="kv"><span>Product</span><span>{{ loan.loan_product.name }}</span></div>
+    <div class="kv"><span>Amount</span><span>UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Interest / term</span><span>{{ loan.interest_rate|floatformat:2 }}% p.m. &middot; {{ loan.repayment_period_months }} months</span></div>
+    <div class="kv"><span>Disbursed</span><span>{{ loan.disbursement_date|date:"d M Y"|default:"—" }}</span></div>
+    <div class="kv"><span>Paid to date</span><span>UGX {{ loan.total_paid|floatformat:2|intcomma }}</span></div>
+    <div class="kv"><span>Outstanding</span><span>UGX {{ loan.outstanding_balance|floatformat:2|intcomma }}</span></div>
+  </div>
+</div>
+<h3 class="sec">Schedule (UGX)</h3>
+<table class="t">
+  <thead><tr><th>#</th><th>Due date</th><th class="r">Principal</th><th class="r">Interest</th><th class="r">Instalment</th><th class="r">Paid</th><th class="r">Balance</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for r in schedule %}<tr><td>{{ r.period }}</td><td>{{ r.due_date|date:"d M Y" }}</td><td class="r">{{ r.principal|floatformat:2|intcomma }}</td><td class="r">{{ r.interest|floatformat:2|intcomma }}</td><td class="r">{{ r.total|floatformat:2|intcomma }}</td><td class="r">{{ r.paid|floatformat:2|intcomma }}</td><td class="r">{{ r.balance|floatformat:2|intcomma }}</td><td>{% if r.status == 'paid' %}Paid{% elif r.status == 'overdue' %}Overdue{% elif r.status == 'partial' %}Part paid{% else %}Upcoming{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="8" class="muted" style="text-align:center">The schedule is available once the loan is disbursed.</td></tr>{% endfor %}
+  </tbody>
+  {% if schedule %}<tfoot><tr><td colspan="4">Total instalments</td><td class="r">{{ schedule_total|floatformat:2|intcomma }}</td><td class="r">{{ loan.total_paid|floatformat:2|intcomma }}</td><td colspan="2"></td></tr></tfoot>{% endif %}
+</table>
+{% if next_due %}<div class="amount-box avoid"><span class="lbl">Next payment due {{ next_due.due_date|date:"d M Y" }}</span><span class="val">UGX {{ next_due.remaining|floatformat:2|intcomma }}</span></div>{% endif %}
+{% endblock %}
+{% block foot_note %}Fees (processing, insurance) are charged separately and are not part of the instalments above.{% endblock %}

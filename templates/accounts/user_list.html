@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}User Management{% endblock %}
+
+{% block page_title %}
+<div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">User Management</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        :root {
+            --primary-dark: #1B5E96;
+            --primary-light: #2E8B57;
+            --primary-color: var(--primary-dark);
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --info-color: #bfeee8;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --surface: #ffffff;
+            --border-color: #e9ecef;
+            --muted-color: #6c757d;
+            --card-radius: 0.5rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.25rem;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        .dashboard-title { font-size: 1.5rem; font-weight: 700; margin: 0; }
+        .dashboard-subtitle { color: rgba(255,255,255,0.85); }
+
+        .dashboard-grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+            margin-bottom: 1.5rem;
+        }
+
+        .dashboard-card {
+            background: transparent;
+            border-right: 1px solid var(--border-color);
+            padding: 0.8rem;
+        }
+        .dashboard-card h6 {
+            margin-bottom: 0.09rem;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+            color: var(--muted-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dashboard-value { font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
+        .dashboard-card.total .dashboard-value { color: var(--primary-color); }
+        .dashboard-card.staff .dashboard-value { color: var(--primary-light); }
+        .dashboard-card.members .dashboard-value { color: #6f42c1; }
+        .dashboard-card.active .dashboard-value { color: var(--success-color); }
+        .dashboard-card.inactive .dashboard-value { color: var(--danger-color); }
+        .dashboard-card.pending-pw .dashboard-value { color: var(--warning-color); }
+
+        .table-card { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04); overflow: hidden; }
+        .table-card-header { padding: 1.1rem 1.25rem; border-bottom: 1px solid #e9ecef; display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: #f8f9fa; flex-wrap: wrap; }
+
+        .dashboard-table { width:100%; border-collapse: collapse; }
+        .dashboard-table th, .dashboard-table td { padding: 0.4rem 0.75rem; border-bottom: 1px solid #e9ecef; vertical-align: middle; font-size: 0.85rem; }
+        .dashboard-table th { text-align:left; color:#495057; font-weight:700; letter-spacing:0.02em; text-transform:uppercase; font-size:0.72rem; padding-top: 0.55rem; padding-bottom: 0.55rem; }
+        .status-text { font-weight: 600; }
+        .status-text.active { color: var(--success-color); }
+        .status-text.inactive { color: var(--danger-color); }
+        .status-text.pending { color: #b8860b; }
+
+        .role-text { font-weight: 600; color: var(--primary-dark); }
+        .role-text.member { color: #6f42c1; }
+        .user-actions form { display: inline; }
+
+        @media (max-width: 992px) { .dashboard-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } }
+    </style>
+
+    <section class="dashboard-header">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h1 class="dashboard-title" style="color:#fff;">User Management</h1>
+                <p class="dashboard-subtitle" style="margin:0">Create accounts, assign roles, reset passwords and control access.</p>
+            </div>
+            <button type="button" class="btn btn-light btn-sm" data-bs-toggle="modal" data-bs-target="#userFormModal" data-form-url="{% url 'accounts:user_create' %}">
+                <i class="fas fa-user-plus"></i> New User
+            </button>
+        </div>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="dashboard-card total">
+            <h6>Total Users</h6>
+            <div class="dashboard-value">{{ total_users }}</div>
+        </article>
+        <article class="dashboard-card staff">
+            <h6>Staff</h6>
+            <div class="dashboard-value">{{ staff_users }}</div>
+        </article>
+        <article class="dashboard-card members">
+            <h6>Member Accounts</h6>
+            <div class="dashboard-value">{{ member_users }}</div>
+        </article>
+        <article class="dashboard-card active">
+            <h6>Active</h6>
+            <div class="dashboard-value">{{ active_users }}</div>
+        </article>
+        <article class="dashboard-card inactive">
+            <h6>Inactive</h6>
+            <div class="dashboard-value">{{ inactive_users }}</div>
+        </article>
+        <article class="dashboard-card pending-pw">
+            <h6>Password Resets</h6>
+            <div class="dashboard-value">{{ pending_password_change }}</div>
+        </article>
+    </section>
+
+    <section class="table-card">
+        <div class="table-card-header">
+            <strong>All Users</strong>
+            <form method="get" class="d-flex gap-2 flex-nowrap align-items-center" style="margin:0">
+                <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search name, username, email..." style="width:220px; min-width:140px">
+                <select name="role" class="form-select form-select-sm" style="width:auto">
+                    <option value="">All roles</option>
+                    {% for value, label in role_choices %}
+                    <option value="{{ value }}" {% if role == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <select name="status" class="form-select form-select-sm" style="width:auto">
+                    <option value="">All statuses</option>
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-filter"></i> Filter</button>
+                <a href="{% url 'accounts:user_list' %}" class="btn btn-outline-secondary btn-sm">Clear</a>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Phone</th>
+                        <th>Member #</th>
+                        <th>Status</th>
+                        <th>Last Login</th>
+                        <th style="text-align:right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>
+                            <strong>{{ u.get_full_name|default:u.username }}</strong>
+                            <br><small class="text-muted">{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}</small>
+                            {% if u.is_superuser %}<small class="text-muted ms-1">(superuser)</small>{% endif %}
+                        </td>
+                        <td><span class="role-text {% if u.role == 'member' %}member{% endif %}">{{ u.get_role_display }}</span></td>
+                        <td>{{ u.phone|default:"—" }}</td>
+                        <td>{{ u.member_number|default:"—" }}</td>
+                        <td>
+                            {% if u.is_active %}
+                                <span class="status-text active">Active</span>
+                            {% else %}
+                                <span class="status-text inactive">Inactive</span>
+                            {% endif %}
+                            {% if u.must_change_password %}
+                                <span class="status-text pending">· Password reset pending</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ u.last_login|date:"d M Y, H:i"|default:"Never" }}</td>
+                        <td class="user-actions" style="text-align:right; white-space:nowrap">
+                            <button type="button" class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#userFormModal" data-form-url="{% url 'accounts:user_edit' u.pk %}" title="Edit">
+                                <i class="fas fa-pen"></i>
+                            </button>
+                            {% if u != request.user %}
+                            <form method="post" action="{% url 'accounts:user_toggle_active' u.pk %}" onsubmit="return confirm('{% if u.is_active %}Deactivate{% else %}Activate{% endif %} {{ u.username }}?')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-{% if u.is_active %}warning{% else %}success{% endif %} btn-sm" title="{% if u.is_active %}Deactivate{% else %}Activate{% endif %}">
+                                    <i class="fas fa-{% if u.is_active %}ban{% else %}check{% endif %}"></i>
+                                </button>
+                            </form>
+                            <form method="post" action="{% url 'accounts:user_reset_password' u.pk %}" onsubmit="return confirm('Reset password for {{ u.username }}? A temporary password will be generated.')">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Reset password">
+                                    <i class="fas fa-key"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="7" class="text-center py-4 text-muted">No users match your filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Create / Edit user modal -->
+    <div class="modal fade" id="userFormModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">User Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEl = document.getElementById('userFormModal');
+        if (modalEl) {
+            modalEl.addEventListener('show.bs.modal', function(e) {
+                const url = e.relatedTarget && e.relatedTarget.dataset.formUrl;
+                if (!url) return;
+                fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(response => response.text())
+                    .then(html => {
+                        const body = modalEl.querySelector('.modal-body');
+                        body.innerHTML = html;
+                        body.querySelectorAll('script').forEach(s => {
+                            try { eval(s.textContent); } catch (err) { console.error(err); }
+                        });
+                    });
+            });
+        }
+    });
+    </script>
+</div>
+{% endblock %}

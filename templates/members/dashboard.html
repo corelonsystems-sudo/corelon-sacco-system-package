@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}SACCO Dashboard{% endblock %}
+
+{% block page_title %}<div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">SACCO Dashboard</div> <p class="dashboard-subtitle">Overview of members, finances and activity.</p> {% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#memberRegistrationModal">
+        <i class="bi bi-plus-circle"></i> New Member
+    </button>
+    <a href="{% url 'members:member_list' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-list-task"></i> View All Members
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        :root {
+            --primary-dark: #1B5E96;
+            --primary-light: #2E8B57;
+            --primary-color: var(--primary-dark);
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --info-color: #bfeee8;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --surface: #ffffff;
+            --border-color: #e9ecef;
+            --muted-color: #6c757d;
+            --card-radius: 0.5rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.25rem;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .dashboard-title { margin: 0; font-size: 1.75rem; font-weight: 700; color: #212529; }
+        .dashboard-subtitle { margin: 0; color: var(--muted-color); font-size: 0.95rem; }
+
+        .dashboard-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-bottom: 1.5rem; }
+
+        .dashboard-card1 { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); padding: 1rem; box-shadow: 0 12px 30px rgba(33,37,41,0.04); }
+        .dashboard-cardl { padding: 1rem; text-transform: uppercase; }
+        .dashboard-card h6 { margin-bottom: 0.85rem; color: #212529; font-size: 0.95rem; font-weight: 600; }
+        .dashboard-value { font-size: 1rem; font-weight: 700; color: #212529; line-height: 1; }
+        .dashboard-label { color: var(--muted-color); font-size: 0.88rem; margin-top: 0.25rem; }
+
+        .table-card { background: var(--surface); border: 1px solid var(--border-color); border-radius: var(--card-radius); box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04); overflow: hidden; }
+        .table-card-header { padding: 1.1rem 1.25rem; border-bottom: 1px solid #e9ecef; display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: #f8f9fa; }
+
+        .dashboard-table { width:100%; border-collapse: collapse; }
+        .dashboard-table th, .dashboard-table td { padding: 0.85rem 0.95rem; border-bottom: 1px solid #e9ecef; vertical-align: middle; font-size: 0.9rem; }
+        .dashboard-table th { text-align:left; color:#495057; font-weight:700; letter-spacing:0.02em; text-transform:uppercase; font-size:0.78rem; }
+
+        .chart-card-body { padding: 1.1rem 1.25rem; }
+        .chart-wrap { position: relative; height: 240px; }
+
+        @media (max-width: 992px) { .dashboard-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } }
+    </style>
+
+    <section class="dashboard-header">
+        <div style="color: #f8f9fa !important;">
+            <h1 class="dashboard-title" style="color: #f8f9fa !important;">SACCO Dashboard</h1>
+            <p class="dashboard-subtitle" style="color: #f8f9fa !important;">Overview of members, finances and activity.</p>
+        </div>
+    </section>
+
+    <!-- Key metrics -->
+    <section class="dashboard-grid">
+        <article class="dashboard-card1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Total Members</h6>
+                <i class="bi bi-people" style="color: var(--muted-color);"></i>
+            </div>
+            <div class="dashboard-value">{{ total_members|default:0 }}</div>
+            <div class="dashboard-label">{{ total_members_all }} registered</div>
+        </article>
+        <article class="dashboard-card1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Total Shares</h6>
+                <i class="bi bi-pie-chart" style="color: var(--muted-color);"></i>
+            </div>
+            <div class="dashboard-value">UGX {{ total_shares|floatformat:0|intcomma }}</div>
+            <div class="dashboard-label">Share capital</div>
+        </article>
+        <article class="dashboard-card1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Total Savings</h6>
+                <i class="bi bi-piggy-bank" style="color: var(--muted-color);"></i>
+            </div>
+            <div class="dashboard-value">UGX {{ total_savings|floatformat:0|intcomma }}</div>
+            <div class="dashboard-label">Member deposits</div>
+        </article>
+        <article class="dashboard-card1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Active Loans</h6>
+                <i class="bi bi-cash-stack" style="color: var(--muted-color);"></i>
+            </div>
+            <div class="dashboard-value">{{ active_loans|default:0 }}</div>
+            <div class="dashboard-label">{{ pending_loans }} pending</div>
+        </article>
+        <article class="dashboard-card1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Total Disbursed</h6>
+                <i class="bi bi-arrow-up-right-circle" style="color: var(--muted-color);"></i>
+            </div>
+            <div class="dashboard-value">UGX {{ total_disbursed|floatformat:0|intcomma }}</div>
+            <div class="dashboard-label">Loans disbursed</div>
+        </article>
+        <article class="dashboard-card1">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="mb-0">Outstanding Balance</h6>
+                <i class="bi bi-hourglass-split" style="color: var(--muted-color);"></i>
+            </div>
+            <div class="dashboard-value">UGX {{ outstanding_balance|default:0|floatformat:0|intcomma }}</div>
+            <div class="dashboard-label">Yet to be repaid</div>
+        </article>
+    </section>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <div>
+                        <h5 class="mb-0">Member Registrations</h5>
+                        <div class="dashboard-label">New members over the last 6 months.</div>
+                    </div>
+                    <span class="badge bg-warning ms-auto">{{ pending_loans|default:0 }} loans pending</span>
+                </div>
+                <div class="chart-card-body">
+                    <div class="chart-wrap">
+                        <canvas id="disbursementPaymentsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5 class="mb-0">Membership Status</h5>
+                </div>
+                <div class="chart-card-body">
+                    <div class="chart-wrap">
+                        <canvas id="membershipStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Members + member types -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5 class="mb-0">Recent members</h5>
+                    <a href="{% url 'members:member_list' %}" class="ms-auto">View all members</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Member #</th>
+                                <th>Name</th>
+                                <th>Type</th>
+                                <th>Registered</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for member in recent_members %}
+                            <tr>
+                                <td>
+                                    {% if member.member_number %}
+                                    <a href="{% url 'members:member_detail' member.member_number %}" class="text-decoration-none">{{ member.member_number }}</a>
+                                    {% else %}
+                                    <span class="badge bg-warning">No Number</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ member.get_full_name }}</td>
+                                <td><span class="badge bg-info">{{ member.get_member_type_display }}</span></td>
+                                <td>{{ member.registration_date|date:"M d, Y" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center" style="color: var(--muted-color); padding: 2rem 0;">No recent members</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="table-card h-100">
+                <div class="table-card-header">
+                    <h5 class="mb-0">Member Types</h5>
+                    <a href="{% url 'members:member_list' %}" class="ms-auto text-decoration-none">View members</a>
+                </div>
+                <div class="chart-card-body">
+                    <div class="chart-wrap">
+                        <canvas id="memberTypesChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent transactions -->
+    <div class="table-card mb-4">
+        <div class="table-card-header">
+            <h5 class="mb-0">Recent transactions</h5>
+            <a href="{% url 'transactions:all_transactions_list' %}" class="ms-auto">View all transactions</a>
+        </div>
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Transaction #</th>
+                        <th>Member</th>
+                        <th>Type</th>
+                        <th>Method</th>
+                        <th class="text-end">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaction in recent_transactions %}
+                    <tr>
+                        <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                        <td>{{ transaction.transaction_number }}</td>
+                        <td>
+                            {% if transaction.member.member_number %}
+                            <a href="{% url 'members:member_detail' transaction.member.member_number %}" class="text-decoration-none">{{ transaction.member.get_full_name }}</a>
+                            {% else %}
+                            {{ transaction.member.get_full_name }}
+                            {% endif %}
+                        </td>
+                        <td><span class="badge bg-info">{{ transaction.get_transaction_type_display }}</span></td>
+                        <td>{{ transaction.get_payment_method_display }}</td>
+                        <td class="text-end">UGX {{ transaction.amount|floatformat:0|intcomma }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center" style="color: var(--muted-color); padding: 2rem 0;">No recent transactions</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const primaryColor = '#1B5E96';
+    const successColor = '#2E8B57';
+    const warningColor = '#ffc107';
+    const dangerColor = '#dc3545';
+    const infoColor = '#0dcaf0';
+    const secondaryColor = '#6c757d';
+
+    // Member Types chart
+    const mt = document.getElementById('memberTypesChart');
+    if (mt) {
+        new Chart(mt.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: {{ member_types_labels|safe }},
+                datasets: [{ data: {{ member_types_data|safe }}, backgroundColor: [primaryColor, successColor, warningColor], borderColor: '#fff', borderWidth: 2 }]
+            },
+            options: { responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} }
+        });
+    }
+
+    // Membership Status chart
+    const ms = document.getElementById('membershipStatusChart');
+    if (ms) {
+        new Chart(ms.getContext('2d'), {
+            type: 'pie',
+            data: { labels: {{ status_labels|safe }}, datasets:[{ data: {{ status_data|safe }}, backgroundColor:[successColor,dangerColor,warningColor,secondaryColor], borderColor:'#fff', borderWidth:2 }] },
+            options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}} }
+        });
+    }
+
+    // Monthly member registrations chart
+    const dp = document.getElementById('disbursementPaymentsChart');
+    if (dp) {
+        new Chart(dp.getContext('2d'), {
+            type: 'bar',
+            data: { labels: {{ monthly_labels|safe }}, datasets:[{ label:'Members', data: {{ monthly_data|safe }}, backgroundColor: primaryColor }] },
+            options:{ responsive:true, maintainAspectRatio:false }
+        });
+    }
+});
+</script>
+{% endblock %}

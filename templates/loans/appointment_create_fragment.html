@@ -1,0 +1,40 @@
+{% load crispy_forms_tags %}
+<form method="post" id="loan-application-form">
+    {% csrf_token %}
+
+    <!-- Member Selection -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <h6 class="mb-2">Member Information</h6>
+        </div>
+        <div class="col-12">
+            {{ form.member|as_crispy_field }}
+        </div>
+    </div>
+
+    <!-- Loan Product and Terms -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <h6 class="mb-2">Loan Product Details</h6>
+        </div>
+        <div class="col-md-6">{{ form.loan_product|as_crispy_field }}</div>
+        <div class="col-md-6">{{ form.requested_amount|as_crispy_field }}</div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">{{ form.repayment_period_months|as_crispy_field }}</div>
+        <div class="col-md-6">&nbsp;</div>
+    </div>
+
+    <!-- Additional Information -->
+    <div class="row mb-3">
+        <div class="col-12">
+            {{ form.notes|as_crispy_field }}
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Schedule Loan Application</button>
+    </div>
+</form>

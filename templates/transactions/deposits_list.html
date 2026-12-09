@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Deposits List - SACCO{% endblock %}
+
+{% block page_title %}
+<div class="d-flex align-items-center">
+    <i class="bi bi-arrow-down-circle me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+    <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Deposts List</span>
+</div>
+{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#savingsDepositModal">
+    <i class="bi bi-piggy-bank-fill"></i> New Deposit
+</button>
+<button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#sharePurchaseModal">
+    <i class="bi bi-pie-chart-fill"></i> Buy Shares
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        /* Reuse loan dashboard styles for consistent look */
+        :root { --primary-dark: #1B5E96; --primary-light: #2E8B57; --surface: #ffffff; --border-color: #e9ecef; --muted-color: #6c757d; --card-radius: 0.5rem; }
+        .dashboard-header{display:flex;flex-direction:column;gap:0.65rem;margin-bottom:1.75rem;padding:1.25rem;border-top-left-radius:12px;border-top-right-radius:12px;background:linear-gradient(135deg,var(--primary-dark)0%,var(--primary-light)100%);color:white}
+        .dashboard-subtitle{margin:0;color:var(--muted-color);font-size:0.95rem}
+        .dashboard-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-bottom:1.5rem}
+        .dashboard-card1{padding:1rem;border-right:1px solid #aaadae}
+        .dashboard-cardl{padding:1rem;text-transform:uppercase}
+        .dashboard-value{font-size:1rem;font-weight:700;color:#212529}
+        .table-card{background:var(--surface);border:1px solid var(--border-color);border-radius:var(--card-radius);box-shadow:0 12px 30px rgba(33,37,41,0.04);overflow:hidden}
+        .table-card-header{padding:1.1rem 1.25rem;border-bottom:1px solid #e9ecef;display:flex;justify-content:space-between;align-items:center;background:#f8f9fa}
+        .dashboard-table th{font-weight:700;text-transform:uppercase;font-size:0.78rem}
+        .dashboard-table td, .dashboard-table th{padding:0.6rem}
+    </style>
+
+    <section class="dashboard-header">
+        <div style="color:#f8f9fa !important;">
+            <h1 class="dashboard-title" style="color:#f8f9fa !important;">Deposits</h1>
+            <p class="dashboard-subtitle" style="color:#f8f9fa !important;">Overview of savings deposits and share purchases.</p>
+        </div>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="dashboard-card1">
+            <h6>Total Deposits</h6>
+            <div class="dashboard-value">UGX {{ stats.total_amount|floatformat:0|intcomma|default:"0" }}</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Total Transactions</h6>
+            <div class="dashboard-value">{{ stats.total_count|default:"0" }}</div>
+        </article>
+        <article class="dashboard-cardl">
+            <h6>Members With Shares</h6>
+            <div class="dashboard-value">{{ members|length }}</div>
+        </article>
+    </section>
+
+    <div class="table-card mb-4">
+        <div class="table-card-header">
+            <div style="display:flex;gap:1rem;align-items:center;width:100%;">
+                <div>
+                    <h5>Deposit Transactions</h5>
+                </div>
+                <form class="d-flex align-items-center ms-3" method="get" action="{% url 'transactions:deposits_list' %}">
+                    <input id="deposit-filter-q" type="search" name="q" value="{{ request.GET.q|default:'' }}" placeholder="Search member or reference" class="form-control form-control-sm" style="min-width:160px;" autocomplete="off" />
+
+                    <select id="deposit-filter-type" name="type" class="form-select form-select-sm ms-2" style="min-width:140px;">
+                        <option value="">All types</option>
+                        <option value="savings_deposit" {% if request.GET.type == 'savings_deposit' %}selected{% endif %}>Savings Deposit</option>
+                        <option value="share_purchase" {% if request.GET.type == 'share_purchase' %}selected{% endif %}>Share Purchase</option>
+                    </select>
+
+                    <a href="?" class="btn btn-sm btn-outline-secondary ms-2">Clear</a>
+                </form>
+                <div class="ms-auto">
+                    <a href="{% url 'transactions:all_transactions_list' %}">View all transactions</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="dashboard-table" style="width:100%;border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Member</th>
+                        <th>Type</th>
+                        <th style="text-align:right;">Amount</th>
+                        <th>Payment Method</th>
+                        <th>Processed By</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for deposit in deposits %}
+                    <tr>
+                        <td>{{ deposit.transaction_date|date:"d M Y" }}<br><small class="dashboard-label">{{ deposit.created_at|date:"h:i A" }}</small></td>
+                        <td>
+                            <a href="{% url 'members:member_detail' deposit.member.member_number %}" class="text-decoration-none text-primary">{{ deposit.member.get_full_name }}</a>
+                            <div class="dashboard-label">{{ deposit.member.member_number }}</div>
+                        </td>
+                        <td>
+                            {% if deposit.transaction_type == 'savings_deposit' %}
+                            <span class="status-pill pending">Savings Deposit</span>
+                            {% else %}
+                            <span class="status-pill approved">Share Purchase</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align:right;">UGX {{ deposit.amount|floatformat:0|intcomma }}</td>
+                        <td>{{ deposit.get_payment_method_display }}</td>
+                        <td>{{ deposit.processed_by.get_full_name }}</td>
+                        <td>
+                            {% if deposit.status == 'completed' %}
+                                <span class="status-pill approved">Completed</span>
+                            {% elif deposit.status == 'pending' %}
+                                <span class="status-pill pending">Pending</span>
+                            {% else %}
+                                <span class="status-pill rejected">{{ deposit.get_status_display }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align:center;padding:2rem 0;color:var(--muted-color);">
+                            <i class="bi bi-inbox" style="font-size:2rem;opacity:0.35;"></i>
+                            <div>No deposits found.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div style="padding:1rem;">
+            {% if deposits.has_other_pages %}
+            <nav aria-label="Deposits pagination">
+                <ul class="pagination justify-content-center">
+                    {% if deposits.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page={{ deposits.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Previous</a></li>
+                    {% endif %}
+                    {% for num in deposits.paginator.page_range %}
+                        {% if deposits.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > deposits.number|add:'-3' and num < deposits.number|add:'3' %}
+                            <li class="page-item"><a class="page-link" href="?page={{ num }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if deposits.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ deposits.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+
+    {% include 'modals/sacco_modals.html' %}
+
+</div>
+{% endblock %}

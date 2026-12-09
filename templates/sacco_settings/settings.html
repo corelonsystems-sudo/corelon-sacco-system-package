@@ -1,0 +1,462 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Clinic Settings - {{ settings.sacco_name }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-gear-fill me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Clinic Settings</span>
+    </div>
+{% endblock %}
+
+{% block content %}
+<style>
+    .clinic-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        border-radius: 12px;
+        padding: 24px;
+        color: white;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    
+    .clinic-header-content {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    
+    .clinic-logo-container {
+        width: 80px;
+        height: 80px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    
+    .clinic-logo-container img {
+        max-width: 100%;
+        max-height: 100%;
+    }
+    
+    .clinic-info {
+        flex: 1;
+    }
+    
+    .clinic-info h2 {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+    }
+    
+    .clinic-info-subtitle {
+        font-size: 0.95rem;
+        opacity: 0.95;
+        margin-bottom: 12px;
+    }
+    
+    .clinic-details {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+        font-size: 0.9rem;
+    }
+    
+    .clinic-detail-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    
+    .clinic-header-actions {
+        display: flex;
+        gap: 10px;
+        margin-left: auto;
+    }
+    
+    .clinic-header-actions button,
+    .clinic-header-actions a {
+        background: white;
+        color: #1B5E96;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+    }
+    
+    .clinic-header-actions button:hover,
+    .clinic-header-actions a:hover {
+        background: #f0f0f0;
+        transform: translateY(-2px);
+    }
+    
+    .clinic-tabs {
+        display: flex;
+        gap: 0;
+        border-bottom: 2px solid #e0e0e0;
+        margin-bottom: 30px;
+    }
+    
+    .clinic-tab {
+        padding: 12px 20px;
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: #666;
+        border-bottom: 3px solid transparent;
+        margin-bottom: -2px;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+    
+    .clinic-tab:hover {
+        color: #1B5E96;
+    }
+    
+    .clinic-tab.active {
+        color: #1B5E96;
+        border-bottom-color: #1B5E96;
+    }
+    
+    .tab-content {
+        display: none;
+    }
+    
+    .tab-content.active {
+        display: block;
+    }
+    
+    .section-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #1B5E96;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 8px;
+    }
+    
+    .section-subtitle {
+        font-size: 0.9rem;
+        color: #666;
+        margin-bottom: 20px;
+    }
+    
+    .settings-form {
+        background: white;
+        padding: 24px;
+        border-radius: 8px;
+    }
+    
+    .form-group-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+        margin-bottom: 24px;
+    }
+    
+    .form-group-row.full {
+        grid-template-columns: 1fr;
+    }
+    
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+    
+    .form-group label {
+        font-weight: 600;
+        margin-bottom: 8px;
+        color: #333;
+        font-size: 0.95rem;
+    }
+    
+    .form-group input[type="text"],
+    .form-group input[type="email"],
+    .form-group input[type="url"],
+    .form-group textarea {
+        padding: 10px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-size: 0.95rem;
+        font-family: inherit;
+        transition: border-color 0.3s ease;
+    }
+    
+    .form-group input[type="text"]:focus,
+    .form-group input[type="email"]:focus,
+    .form-group input[type="url"]:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: #1B5E96;
+        box-shadow: 0 0 0 3px rgba(27, 94, 150, 0.1);
+    }
+    
+    .form-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        margin-top: 30px;
+        padding-top: 20px;
+        border-top: 1px solid #eee;
+    }
+    
+    .form-actions button,
+    .form-actions a {
+        padding: 10px 24px;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        border: none;
+        transition: all 0.3s ease;
+        font-size: 0.95rem;
+    }
+    
+    .btn-save {
+        background: #1B5E96;
+        color: white;
+    }
+    
+    .btn-save:hover {
+        background: #154a7a;
+    }
+    
+    @media (max-width: 768px) {
+        .clinic-header-content {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .clinic-header-actions {
+            width: 100%;
+            margin-left: 0;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        
+        .form-group-row {
+            grid-template-columns: 1fr;
+        }
+        
+        .clinic-details {
+            flex-direction: column;
+            gap: 12px;
+        }
+    }
+</style>
+
+<!-- Clinic Header -->
+<div class="clinic-header">
+    <div class="clinic-header-content">
+        <div class="clinic-logo-container">
+            {% if settings.logo %}
+                <img src="{{ settings.logo.url }}" alt="{{ settings.sacco_name }}">
+            {% else %}
+                <i class="bi bi-hospital" style="font-size: 2rem; color: rgba(255,255,255,0.8);"></i>
+            {% endif %}
+        </div>
+        
+        <div class="clinic-info">
+            <h2>{{ settings.sacco_name }}</h2>
+            <div class="clinic-info-subtitle">Manage your clinic profile, branding, modules, and access</div>
+            
+            <div class="clinic-details">
+                {% if settings.phone %}
+                <div class="clinic-detail-item">
+                    <i class="bi bi-telephone"></i>
+                    <span>{{ settings.phone }}</span>
+                </div>
+                {% endif %}
+                
+                {% if settings.email %}
+                <div class="clinic-detail-item">
+                    <i class="bi bi-envelope"></i>
+                    <span>{{ settings.email }}</span>
+                </div>
+                {% endif %}
+                
+                {% if settings.website %}
+                <div class="clinic-detail-item">
+                    <i class="bi bi-globe"></i>
+                    <span>{{ settings.website }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="clinic-detail-item">
+                    <i class="bi bi-clock"></i>
+                    <span>Last updated {{ settings.updated_at|date:"M d, Y H:i" }}</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="clinic-header-actions">
+            <a href="{% url 'sacco_settings:theme_customization' %}" class="btn-header-action">
+                <i class="bi bi-palette"></i> Theme
+            </a>
+            <button class="btn-header-action" onclick="alert('Modules management coming soon')">
+                <i class="bi bi-boxes"></i> Modules
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Tabs -->
+<div class="clinic-tabs">
+    <button class="clinic-tab active" data-tab="general">
+        <i class="bi bi-info-circle"></i> General
+    </button>
+    <button class="clinic-tab" data-tab="branding">
+        <i class="bi bi-palette"></i> Branding
+    </button>
+    <button class="clinic-tab" data-tab="customization">
+        <i class="bi bi-sliders"></i> Customization
+    </button>
+    <button class="clinic-tab" data-tab="access">
+        <i class="bi bi-shield-lock"></i> Access & Security
+    </button>
+</div>
+
+<!-- Tab Content -->
+
+<!-- General Tab -->
+<div id="general" class="tab-content active">
+    <div class="settings-form">
+        <div class="section-title">Clinic Profile</div>
+        <div class="section-subtitle">Basic information that appears on reports, invoices and printouts.</div>
+        
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="{{ form.sacco_name.id_for_label }}">Clinic Name <span style="color: #dc2626;">*</span></label>
+                    {{ form.sacco_name }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form.phone.id_for_label }}">Phone Number</label>
+                    {{ form.phone }}
+                </div>
+            </div>
+            
+            <div class="form-group-row">
+                <div class="form-group">
+                    <label for="{{ form.email.id_for_label }}">Email Address</label>
+                    {{ form.email }}
+                </div>
+                <div class="form-group">
+                    <label for="{{ form.website.id_for_label }}">Website</label>
+                    {{ form.website }}
+                </div>
+            </div>
+            
+            <div class="form-group-row full">
+                <div class="form-group">
+                    <label for="{{ form.address.id_for_label }}">Address</label>
+                    {{ form.address }}
+                </div>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn-save">
+                    <i class="bi bi-check-circle"></i> Save Settings
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Branding Tab -->
+<div id="branding" class="tab-content">
+    <div class="settings-form">
+        <div class="section-title">Clinic Branding</div>
+        <div class="section-subtitle">Upload your clinic logo and branding assets.</div>
+        
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="form-group-row full">
+                <div class="form-group">
+                    <label for="{{ form.logo.id_for_label }}">Clinic Logo</label>
+                    {{ form.logo }}
+                    {% if form.logo.help_text %}
+                        <div style="font-size: 0.85rem; color: #666; margin-top: 6px;">{{ form.logo.help_text }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            {% if settings.logo %}
+            <div class="form-group-row full">
+                <div>
+                    <label>Current Logo:</label>
+                    <div style="margin-top: 12px;">
+                        <img src="{{ settings.logo.url }}" alt="Current Logo" style="max-height: 120px; border-radius: 6px; border: 1px solid #ddd;">
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="form-actions">
+                <button type="submit" class="btn-save">
+                    <i class="bi bi-check-circle"></i> Save Branding
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Customization Tab -->
+<div id="customization" class="tab-content">
+    <div class="settings-form">
+        <div class="section-title">Theme Customization</div>
+        <div class="section-subtitle">Customize the colors and appearance of the system.</div>
+        
+        <div style="padding: 20px; background: #f8fafc; border-radius: 6px; text-align: center;">
+            <i class="bi bi-palette" style="font-size: 2rem; color: #1B5E96; margin-bottom: 12px; display: block;"></i>
+            <p style="margin: 0 0 16px 0; color: #666;">Manage your theme colors and appearance settings.</p>
+            <a href="{% url 'sacco_settings:theme_customization' %}" class="btn-save" style="display: inline-block;">
+                <i class="bi bi-palette"></i> Open Theme Customizer
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Access & Security Tab -->
+<div id="access" class="tab-content">
+    <div class="settings-form">
+        <div class="section-title">Access & Security</div>
+        <div class="section-subtitle">Manage access permissions and security settings.</div>
+        
+        <div style="padding: 20px; background: #f8fafc; border-radius: 6px; text-align: center;">
+            <i class="bi bi-shield-lock" style="font-size: 2rem; color: #1B5E96; margin-bottom: 12px; display: block;"></i>
+            <p style="margin: 0; color: #666;">Access & Security settings coming soon.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Tab switching functionality
+    document.querySelectorAll('.clinic-tab').forEach(tab => {
+        tab.addEventListener('click', function() {
+            const tabName = this.getAttribute('data-tab');
+            
+            // Remove active class from all tabs and contents
+            document.querySelectorAll('.clinic-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            // Add active class to clicked tab and corresponding content
+            this.classList.add('active');
+            document.getElementById(tabName).classList.add('active');
+        });
+    });
+</script>
+{% endblock %}

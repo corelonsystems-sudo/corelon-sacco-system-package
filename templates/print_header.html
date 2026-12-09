@@ -1,0 +1,99 @@
+{% load static %}
+<div class="print-header">
+  <div class="print-header-left">
+    {% if sacco_settings.logo %}
+      <img src="{{ sacco_settings.logo.url }}" alt="{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}" class="print-clinic-logo">
+    {% else %}
+      <div class="print-clinic-name">{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</div>
+    {% endif %}
+  </div>
+  <div class="print-header-right">
+    <div class="print-clinic-details">
+      {% if sacco_settings.address %}
+        <div class="print-address">{{ sacco_settings.address|linebreaksbr }}</div>
+      {% endif %}
+      <div class="print-contact">
+        {% if sacco_settings.phone %}<span>Tel: {{ sacco_settings.phone }}</span>{% endif %}
+        {% if sacco_settings.email %}&nbsp;|&nbsp;<span>{{ sacco_settings.email }}</span>{% endif %}
+        {% if sacco_settings.website %}&nbsp;|&nbsp;<span>{{ sacco_settings.website }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .print-header { width: 100%; display:flex; align-items:center; justify-content:space-between; padding: 12px 18px; background: #fff; border-bottom: 1px solid #e6e6e6; }
+  .print-header-left { display:flex; align-items:center; gap:12px }
+  .print-clinic-logo { max-height:72px; max-width:220px; object-fit:contain }
+  .print-clinic-name { font-size:20px; font-weight:700; color:#111 }
+  .print-header-right { text-align:right; font-size:12px; color:#333 }
+  .print-address { font-size:11px; color:#444 }
+  .print-contact { margin-top:6px; font-size:11px; color:#555 }
+
+  {% load static %}
+  <div class="print-header">
+    <div class="print-header-col print-header-left">
+      {% if sacco_settings.logo %}
+        <img src="{{ sacco_settings.logo.url }}" alt="{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}" class="print-clinic-logo">
+      {% else %}
+        <div class="print-clinic-name">{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</div>
+        {% if sacco_settings.tagline %}
+          <div class="print-clinic-tagline">{{ sacco_settings.tagline }}</div>
+        {% endif %}
+      {% endif %}
+    </div>
+
+    <div class="print-header-col print-header-center">
+      {% if document_title %}
+        <div class="print-doc-title">{{ document_title }}</div>
+      {% else %}
+        <div class="print-doc-title">&nbsp;</div>
+      {% endif %}
+      {% if document_subtitle %}
+        <div class="print-doc-sub">{{ document_subtitle }}</div>
+      {% endif %}
+    </div>
+
+    <div class="print-header-col print-header-right">
+      <div class="print-contact">
+        {% if sacco_settings.address %}<div class="print-address">{{ sacco_settings.address|linebreaksbr }}</div>{% endif %}
+        <div class="print-contact-line">
+          {% if sacco_settings.phone %}<span>Tel: {{ sacco_settings.phone }}</span>{% endif %}
+          {% if sacco_settings.email %}&nbsp;|&nbsp;<span>{{ sacco_settings.email }}</span>{% endif %}
+          {% if sacco_settings.website %}&nbsp;|&nbsp;<span>{{ sacco_settings.website }}</span>{% endif %}
+        </div>
+        <div class="print-meta">Printed: {% if today %}{{ today|date:"F d, Y" }}{% else %}{% now "F d, Y" %}{% endif %}</div>
+      </div>
+    </div>
+  </div>
+
+  <style>
+    .print-header { width: 100%; display:flex; align-items:center; justify-content:space-between; padding: 14px 18px; background: #fff; border-bottom: 1px solid #e9eef4; box-sizing:border-box }
+    .print-header-col { flex:1; }
+    .print-header-left { display:flex; align-items:center; gap:12px }
+    .print-header-center { text-align:center; }
+    .print-header-right { text-align:right; }
+
+    .print-clinic-logo { max-height:72px; max-width:220px; object-fit:contain }
+    .print-clinic-name { font-size:20px; font-weight:800; color:#0f172a }
+    .print-clinic-tagline { font-size:12px; color:#475569; margin-top:4px }
+
+    .print-doc-title { font-size:18px; font-weight:700; color:#0b5db8 }
+    .print-doc-sub { font-size:12px; color:#64748b; margin-top:4px }
+
+    .print-address { font-size:11px; color:#374151 }
+    .print-contact-line { margin-top:6px; font-size:11px; color:#374151 }
+    .print-meta { margin-top:8px; font-size:11px; color:#6b7280 }
+
+    @media print {
+      .print-header { position: fixed; top: 0; left: 0; right: 0; z-index: 9999 }
+      .print-container { margin-top: 120px !important }
+      .transaction-container { margin-top: 120px !important }
+    }
+
+    @media screen {
+      .print-container { margin-top: 120px }
+      .transaction-container { margin-top: 120px }
+    }
+
+  </style>

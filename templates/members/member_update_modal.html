@@ -1,0 +1,340 @@
+<!-- Member Update Modal Content -->
+<div class="modal fade" id="memberUpdateModal" tabindex="-1" role="dialog" aria-labelledby="memberUpdateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document" style="max-width: 80%; margin-top: 10%;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="memberUpdateModalLabel">
+                    <i class="bi bi-person-badge"></i> Update Member Information
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <form method="post" id="memberUpdateForm" enctype="multipart/form-data" action="/members/ajax/{{ object.pk }}/update/">
+                    {% csrf_token %}
+                    {# Ensure required membership fields are always submitted (hidden when not editable) #}
+                    <input type="hidden" name="membership_status" value="{{ member.membership_status }}">
+                    <input type="hidden" name="member_type" value="{{ member.member_type }}">
+                    
+                    <!-- Tabbed Update Form -->
+                    <ul class="nav nav-tabs mb-4" id="memberUpdateTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="personal-tab" data-bs-toggle="tab" data-bs-target="#personal" type="button" role="tab">
+                                <i class="bi bi-person-fill"></i> Personal
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="contact-tab" data-bs-toggle="tab" data-bs-target="#contact" type="button" role="tab">
+                                <i class="bi bi-telephone-fill"></i> Contact
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="address-tab" data-bs-toggle="tab" data-bs-target="#address" type="button" role="tab">
+                                <i class="bi bi-geo-alt-fill"></i> Address
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="employment-tab" data-bs-toggle="tab" data-bs-target="#employment" type="button" role="tab">
+                                <i class="bi bi-briefcase-fill"></i> Employment
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="guarantee-tab" data-bs-toggle="tab" data-bs-target="#guarantee" type="button" role="tab">
+                                <i class="bi bi-shield-check"></i> Guarantee
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="kin-tab" data-bs-toggle="tab" data-bs-target="#kin" type="button" role="tab">
+                                <i class="bi bi-people-fill"></i> Next of Kin
+                            </button>
+                        </li>
+                    </ul>
+
+                    <!-- Tab Content -->
+                    <div class="tab-content" id="memberUpdateTabsContent">
+                        <!-- Personal Information Tab -->
+                        <div class="tab-pane fade show active" id="personal" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.first_name.id_for_label }}" class="form-label">First Name <span class="text-danger">*</span></label>
+                                        {{ form.first_name }}
+                                        {% if form.first_name.errors %}<div class="invalid-feedback d-block">{{ form.first_name.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.middle_name.id_for_label }}" class="form-label">Middle Name</label>
+                                        {{ form.middle_name }}
+                                        {% if form.middle_name.errors %}<div class="invalid-feedback d-block">{{ form.middle_name.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.last_name.id_for_label }}" class="form-label">Last Name <span class="text-danger">*</span></label>
+                                        {{ form.last_name }}
+                                        {% if form.last_name.errors %}<div class="invalid-feedback d-block">{{ form.last_name.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.date_of_birth.id_for_label }}" class="form-label">Date of Birth</label>
+                                        {{ form.date_of_birth }}
+                                        {% if form.date_of_birth.errors %}<div class="invalid-feedback d-block">{{ form.date_of_birth.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.gender.id_for_label }}" class="form-label">Gender <span class="text-danger">*</span></label>
+                                        {{ form.gender }}
+                                        {% if form.gender.errors %}<div class="invalid-feedback d-block">{{ form.gender.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.marital_status.id_for_label }}" class="form-label">Marital Status</label>
+                                        {{ form.marital_status }}
+                                        {% if form.marital_status.errors %}<div class="invalid-feedback d-block">{{ form.marital_status.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.national_id.id_for_label }}" class="form-label">National ID <span class="text-danger">*</span></label>
+                                        {{ form.national_id }}
+                                        {% if form.national_id.errors %}<div class="invalid-feedback d-block">{{ form.national_id.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact Details Tab -->
+                        <div class="tab-pane fade" id="contact" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.phone.id_for_label }}" class="form-label">Phone Number <span class="text-danger">*</span></label>
+                                        {{ form.phone }}
+                                        {% if form.phone.errors %}<div class="invalid-feedback d-block">{{ form.phone.errors }}</div>{% endif %}
+                                        <small class="text-muted">Format: +256XXXXXXXXX</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.alternate_phone.id_for_label }}" class="form-label">Alternate Phone</label>
+                                        {{ form.alternate_phone }}
+                                        {% if form.alternate_phone.errors %}<div class="invalid-feedback d-block">{{ form.alternate_phone.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-12">
+                                    <div class="mb-3">
+                                        <label for="{{ form.email.id_for_label }}" class="form-label">Email Address</label>
+                                        {{ form.email }}
+                                        {% if form.email.errors %}<div class="invalid-feedback d-block">{{ form.email.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Address Tab -->
+                        <div class="tab-pane fade" id="address" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.address_line1.id_for_label }}" class="form-label">Address Line 1 <span class="text-danger">*</span></label>
+                                        {{ form.address_line1 }}
+                                        {% if form.address_line1.errors %}<div class="invalid-feedback d-block">{{ form.address_line1.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.address_line2.id_for_label }}" class="form-label">Address Line 2</label>
+                                        {{ form.address_line2 }}
+                                        {% if form.address_line2.errors %}<div class="invalid-feedback d-block">{{ form.address_line2.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.city.id_for_label }}" class="form-label">City/Town <span class="text-danger">*</span></label>
+                                        {{ form.city }}
+                                        {% if form.city.errors %}<div class="invalid-feedback d-block">{{ form.city.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.district.id_for_label }}" class="form-label">District <span class="text-danger">*</span></label>
+                                        {{ form.district }}
+                                        {% if form.district.errors %}<div class="invalid-feedback d-block">{{ form.district.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="{{ form.village.id_for_label }}" class="form-label">Village/Zone</label>
+                                        {{ form.village }}
+                                        {% if form.village.errors %}<div class="invalid-feedback d-block">{{ form.village.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.postal_code.id_for_label }}" class="form-label">Postal Code</label>
+                                        {{ form.postal_code }}
+                                        {% if form.postal_code.errors %}<div class="invalid-feedback d-block">{{ form.postal_code.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.country.id_for_label }}" class="form-label">Country</label>
+                                        {{ form.country }}
+                                        {% if form.country.errors %}<div class="invalid-feedback d-block">{{ form.country.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Employment Tab -->
+                        <div class="tab-pane fade" id="employment" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.occupation.id_for_label }}" class="form-label">Occupation</label>
+                                        {{ form.occupation }}
+                                        {% if form.occupation.errors %}<div class="invalid-feedback d-block">{{ form.occupation.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.employer.id_for_label }}" class="form-label">Employer</label>
+                                        {{ form.employer }}
+                                        {% if form.employer.errors %}<div class="invalid-feedback d-block">{{ form.employer.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.monthly_income.id_for_label }}" class="form-label">Monthly Income (UGX)</label>
+                                        {{ form.monthly_income }}
+                                        {% if form.monthly_income.errors %}<div class="invalid-feedback d-block">{{ form.monthly_income.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Guarantee Tab -->
+                        <div class="tab-pane fade" id="guarantee" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="form-check mb-3">
+                                        {{ form.can_guarantee_loans }}
+                                        <label class="form-check-label ms-2" for="{{ form.can_guarantee_loans.id_for_label }}">Can guarantee loans</label>
+                                        {% if form.can_guarantee_loans.errors %}<div class="invalid-feedback d-block">{{ form.can_guarantee_loans.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.maximum_guarantee_amount.id_for_label }}" class="form-label">Maximum Guarantee Amount (UGX)</label>
+                                        {{ form.maximum_guarantee_amount }}
+                                        {% if form.maximum_guarantee_amount.errors %}<div class="invalid-feedback d-block">{{ form.maximum_guarantee_amount.errors }}</div>{% endif %}
+                                        <div class="form-text">Set the maximum amount this member is willing to guarantee. Leave 0 if not applicable.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Next of Kin Tab -->
+                        <div class="tab-pane fade" id="kin" role="tabpanel">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.next_of_kin_name.id_for_label }}" class="form-label">Next of Kin Name <span class="text-danger">*</span></label>
+                                        {{ form.next_of_kin_name }}
+                                        {% if form.next_of_kin_name.errors %}<div class="invalid-feedback d-block">{{ form.next_of_kin_name.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.next_of_kin_phone.id_for_label }}" class="form-label">Next of Kin Phone <span class="text-danger">*</span></label>
+                                        {{ form.next_of_kin_phone }}
+                                        {% if form.next_of_kin_phone.errors %}<div class="invalid-feedback d-block">{{ form.next_of_kin_phone.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="{{ form.next_of_kin_relationship.id_for_label }}" class="form-label">Relationship <span class="text-danger">*</span></label>
+                                        {{ form.next_of_kin_relationship }}
+                                        {% if form.next_of_kin_relationship.errors %}<div class="invalid-feedback d-block">{{ form.next_of_kin_relationship.errors }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Cancel
+                </button>
+                <button type="button" class="btn btn-primary" id="memberUpdateSubmitBtn">
+                    <i class="bi bi-check-circle"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const submitBtn = document.getElementById('memberUpdateSubmitBtn');
+    const form = document.getElementById('memberUpdateForm');
+    
+    if (submitBtn && form) {
+        submitBtn.addEventListener('click', function() {
+            const formData = new FormData(form);
+            const memberUpdateModal = document.getElementById('memberUpdateModal');
+            const csrfToken = form.querySelector('[name="csrfmiddlewaretoken"]').value;
+            
+            // Submit the form via AJAX
+            fetch(form.action || window.location.href, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.innerHTML = `
+                        <i class="bi bi-check-circle"></i> ${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    document.body.insertBefore(alert, document.body.firstChild);
+                    
+                    // Close modal
+                    const modal = new bootstrap.Modal(memberUpdateModal);
+                    modal.hide();
+                    
+                    // Reload the page after 1 second
+                    setTimeout(() => {
+                        location.reload();
+                    }, 1000);
+                } else {
+                    // Show error message with form errors
+                    let errorMessage = 'Error updating member:';
+                    if (data.errors) {
+                        for (let field in data.errors) {
+                            errorMessage += `\n- ${field}: ${data.errors[field].join(', ')}`;
+                        }
+                    }
+                    alert(errorMessage);
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while updating the member.');
+            });
+        });
+    }
+});
+</script>

@@ -1,0 +1,60 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Loans{% endblock %}
+{% block content %}
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="stat-card"><div class="stat-icon tone-blue"><i class="bi bi-cash-stack"></i></div><div class="stat-value">{{ total_borrowed|floatformat:0|intcomma }}</div><div class="stat-label">Total borrowed (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-green"><i class="bi bi-check2-circle"></i></div><div class="stat-value">{{ total_repaid|floatformat:0|intcomma }}</div><div class="stat-label">Total repaid (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-red"><i class="bi bi-hourglass-split"></i></div><div class="stat-value">{{ outstanding_balance|floatformat:0|intcomma }}</div><div class="stat-label">Outstanding incl. interest (UGX)</div></div>
+</div>
+
+{% for loan in active_loans %}
+<div class="card">
+    {% if loan.next_payment %}<div class="alert {% if loan.next_payment.row.status == 'overdue' %}alert-danger{% else %}alert-info{% endif %}" style="margin-bottom:12px"><i class="bi bi-calendar-event"></i><span>{% if loan.next_payment.overdue_count %}Overdue: UGX {{ loan.next_payment.overdue_amount|floatformat:0|intcomma }}. {% endif %}Next payment UGX {{ loan.next_payment.row.remaining|floatformat:0|intcomma }} due {{ loan.next_payment.row.due_date|date:"d M Y" }}</span></div>{% endif %}
+    <div class="card-header"><span>{{ loan.loan_product.name }}<div class="muted" style="font-size:12px;font-weight:500">{{ loan.loan_number }} &middot; Applied {{ loan.application_date|date:"d M Y" }}</div></span><span class="badge {% if loan.is_overdue %}badge-danger{% else %}badge-info{% endif %}">{% if loan.is_overdue %}Overdue{% else %}{{ loan.get_status_display }}{% endif %}</span></div>
+    <div class="muted" style="font-size:13px">Outstanding balance</div>
+    <div style="font-size:26px;font-weight:800;color:var(--danger);margin-bottom:10px">UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px"><span>Repayment progress</span><span>{{ loan.get_payment_progress_percentage|floatformat:0 }}%</span></div>
+    <div class="progress" style="margin-bottom:12px"><div style="width:{{ loan.get_payment_progress_percentage|floatformat:0 }}%"></div></div>
+    <div class="kv"><span>Loan amount</span><span>UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</span></div>
+    <div class="kv"><span>Interest rate</span><span>{{ loan.interest_rate|floatformat:2 }}% per month</span></div>
+    <div class="kv"><span>Monthly instalment</span><span>UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</span></div>
+    <div class="kv"><span>Term</span><span>{{ loan.loan_term }} months</span></div>
+    <div class="kv"><span>Disbursed</span><span>{{ loan.disbursement_date|date:"d M Y"|default:"Pending" }}</span></div>
+    <div class="kv"><span>Repaid</span><span class="text-success">UGX {{ loan.total_repaid|default:0|floatformat:0|intcomma }}</span></div>
+    <a class="btn btn-secondary btn-block" style="margin-top:12px" href="{% url 'members:member_loan_detail' loan.pk %}"><i class="bi bi-calendar3"></i> Repayment schedule &amp; payments</a>
+</div>
+{% endfor %}
+
+{% if pending_loans %}
+<div class="card card-flush">
+    <div class="card-header">Applications in progress <span class="badge badge-warning">{{ pending_loans.count }}</span></div>
+    <div class="table-wrap"><table class="compact-table"><thead><tr><th>Product</th><th class="text-right">Amount (UGX)</th><th>Date</th><th>Status</th></tr></thead><tbody>
+    {% for loan in pending_loans %}<tr><td><a href="{% url 'members:member_loan_detail' loan.pk %}">{{ loan.loan_product.name }}</a></td><td class="text-right fw-bold">{{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</td><td>{{ loan.application_date|date:"d M Y" }}</td><td><span class="badge {% if loan.status == 'approved' %}badge-info{% else %}badge-warning{% endif %}">{% if loan.status == 'approved' %}Approved – awaiting disbursement{% else %}{{ loan.get_status_display }}{% endif %}</span></td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+
+{% if loan_repayments %}
+<div class="card">
+    <div class="card-header">Recent repayments</div>
+    {% for repayment in loan_repayments %}
+    <div class="transaction-item">
+        <span class="transaction-icon deposit"><i class="bi bi-check2"></i></span>
+        <div class="transaction-details"><div class="transaction-title">{{ repayment.loan.loan_product.name }} &middot; {{ repayment.loan.loan_number }}</div><div class="transaction-date">{{ repayment.payment_date|date:"d M Y" }} &middot; {{ repayment.get_payment_method_display }}{% if repayment.reference_number %} &middot; {{ repayment.reference_number }}{% endif %}</div></div>
+        <div class="transaction-amount positive">{{ repayment.amount|floatformat:0|intcomma }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if completed_loans %}
+<div class="card"><div class="card-header"><span><i class="bi bi-patch-check-fill text-success"></i> Fully repaid loans</span><span>{{ completed_loans.count }}</span></div>
+{% for loan in completed_loans %}<div class="kv"><span><a href="{% url 'members:member_loan_detail' loan.pk %}">{{ loan.loan_product.name }} &middot; {{ loan.loan_number }}</a></span><span>UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</span></div>{% endfor %}
+</div>
+{% endif %}
+
+{% if not active_loans and not pending_loans %}
+<div class="card"><div class="empty"><i class="bi bi-cash-coin"></i><strong>No active loans</strong><p>Contact the SACCO office to find out which loans you qualify for.</p></div></div>
+{% endif %}
+{% endblock %}

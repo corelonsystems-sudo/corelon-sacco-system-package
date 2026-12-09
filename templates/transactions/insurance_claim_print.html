@@ -1,0 +1,495 @@
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insurance Claim {{ claim.claim_number }} - Physio & Nutrition SACCO</title>
+    <style>
+        @media print {
+            body { margin: 0; }
+            .no-print { display: none !important; }
+            .page-break { page-break-before: always; }
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.4;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .medical-document-header {
+            background: linear-gradient(135deg, #1B5E96 0%, #2563eb 100%);
+            color: white;
+            padding: 30px 30px 0 30px;
+            margin-bottom: 30px;
+            border-radius: 8px;
+        }
+        
+        .SACCO-header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        
+        .SACCO-info-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .SACCO-logo {
+            width: 80px !important;
+            height: 100px !important;
+            object-fit: contain !important;
+            border-radius: 5px !important;
+            -webkit-border-radius: 5px !important;
+            -moz-border-radius: 5px !important;
+        }
+        
+        .SACCO-name-print {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        
+        .SACCO-address-print {
+            font-size: 12px;
+            opacity: 0.9;
+            line-height: 1.4;
+        }
+        
+        .document-info-right {
+            text-align: right;
+        }
+        
+        .document-title {
+            font-size: 14px;
+            font-weight: 700;
+            margin: 0 0 8px 0;
+            letter-spacing: 1px;
+        }
+        
+        .document-id, .document-date {
+            font-size: 11px;
+            opacity: 0.8;
+            margin-bottom: 3px;
+        }
+        
+        .claim-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .info-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #2c5aa0;
+        }
+        
+        .info-section h3 {
+            margin: 0 0 15px 0;
+            color: #2c5aa0;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding: 5px 0;
+            border-bottom: 1px dotted #ddd;
+        }
+        
+        .info-row:last-child {
+            border-bottom: none;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .info-value {
+            color: #333;
+            text-align: right;
+        }
+        
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-approved { background-color: #28a745; }
+        .status-denied { background-color: #dc3545; }
+        .status-pending { background-color: #ffc107; color: #000; }
+        .status-submitted { background-color: #17a2b8; }
+
+        /* Member & Claim Details Header Styles */
+        .member-claim-details-header {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            margin: 30px -30px 0 -30px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .member-info-header, .claim-info-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .header-section {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .header-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            opacity: 0.8;
+            font-weight: 500;
+        }
+
+        .header-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+        }
+
+        @media print {
+            .member-claim-details-header {
+                background: rgba(27, 94, 150, 0.1) !important;
+                color: #1B5E96 !important;
+            }
+            
+            .header-value {
+                color: #1B5E96 !important;
+            }
+        }
+
+        .loan products-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .loan products-table th,
+        .loan products-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .loan products-table th {
+            background: #2c5aa0;
+            color: white;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+        
+        .loan products-table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .amount {
+            font-weight: bold;
+            color: #2c5aa0;
+        }
+        
+        .total-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 2px solid #2c5aa0;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .total-row.final {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2c5aa0;
+            border-top: 2px solid #2c5aa0;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+        
+        .notes-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #2c5aa0;
+        }
+        
+        .notes-section h3 {
+            margin: 0 0 15px 0;
+            color: #2c5aa0;
+            font-size: 16px;
+        }
+        
+        .footer {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 2px solid #2c5aa0;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .print-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #2c5aa0;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            z-index: 1000;
+        }
+        
+        .print-button:hover {
+            background: #1e3d6f;
+        }
+        
+        @media (max-width: 768px) {
+            .claim-info {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <button class="print-button no-print" onclick="window.print()">
+        <i class="bi bi-printer"></i> Print Claim
+    </button>
+
+    {% include 'print_header.html' %}
+    <div style="margin-top: 6px; padding: 0 20px;">
+        <div class="document-info-right" style="text-align:right;">
+            <div class="document-title">INSURANCE CLAIM FORM</div>
+            <div class="document-id">Claim #: {{ claim.claim_number }}</div>
+            <div class="document-date">Generated: {{ "now"|date:"M d, Y \\a\\t g:i A" }}</div>
+            <div class="document-date">Status: 
+                <span class="status-badge status-{{ claim.status }}">{{ claim.get_status_display }}</span>
+            </div>
+        </div>
+        
+        <!-- Member & Claim Details Header -->
+        <div class="member-claim-details-header">
+            <div class="member-info-header">
+                <div class="header-section">
+                    <div class="header-label">Member</div>
+                    <div class="header-value">{{ member.get_full_name }}</div>
+                </div>
+                <div class="header-section">
+                    <div class="header-label">Member ID</div>
+                    <div class="header-value">{{ member.member_id }}</div>
+                </div>
+                <div class="header-section">
+                    <div class="header-label">DOB</div>
+                    <div class="header-value">{{ member.date_of_birth|date:"M d, Y" }}</div>
+                </div>
+                <div class="header-section">
+                    <div class="header-label">Insurance</div>
+                    <div class="header-value">{{ claim.insurance_provider }}</div>
+                </div>
+            </div>
+            <div class="claim-info-header">
+                <div class="header-section">
+                    <div class="header-label">Submission Date</div>
+                    <div class="header-value">{{ claim.submission_date|date:"M d, Y" }}</div>
+                </div>
+                <div class="header-section">
+                    <div class="header-label">Response Date</div>
+                    <div class="header-value">{{ claim.response_date|date:"M d, Y"|default:"Pending" }}</div>
+                </div>
+                <div class="header-section">
+                    <div class="header-label">Policy Number</div>
+                    <div class="header-value">{{ claim.policy_number|default:"Not specified" }}</div>
+                </div>
+                <div class="header-section">
+                    <div class="header-label">Group Number</div>
+                    <div class="header-value">{{ claim.group_number|default:"Not specified" }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="claim-info">
+        <div class="info-section">
+            <h3>Claim Information</h3>
+            <div class="info-row">
+                <span class="info-label">Claim Number:</span>
+                <span class="info-value">{{ claim.claim_number }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Submission Date:</span>
+                <span class="info-value">{{ claim.submission_date|date:"F d, Y" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Status:</span>
+                <span class="info-value">
+                    <span class="status-badge status-{{ claim.status }}">{{ claim.get_status_display }}</span>
+                </span>
+            </div>
+            {% if claim.response_date %}
+            <div class="info-row">
+                <span class="info-label">Response Date:</span>
+                <span class="info-value">{{ claim.response_date|date:"F d, Y" }}</span>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="info-section">
+            <h3>Member Information</h3>
+            <div class="info-row">
+                <span class="info-label">Member Name:</span>
+                <span class="info-value">{{ member.get_full_name }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Member ID:</span>
+                <span class="info-value">{{ member.member_id }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Date of Birth:</span>
+                <span class="info-value">{{ member.date_of_birth|date:"F d, Y" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Phone:</span>
+                <span class="info-value">{{ member.phone }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="claim-info">
+        <div class="info-section">
+            <h3>Insurance Information</h3>
+            <div class="info-row">
+                <span class="info-label">Insurance Provider:</span>
+                <span class="info-value">{{ claim.insurance_provider }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Policy Number:</span>
+                <span class="info-value">{{ claim.policy_number }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Group Number:</span>
+                <span class="info-value">{{ claim.group_number }}</span>
+            </div>
+        </div>
+
+        <div class="info-section">
+            <h3>Transaction Information</h3>
+            {% if transaction %}
+            <div class="info-row">
+                <span class="info-label">Transaction Number:</span>
+                <span class="info-value">{{ transaction.transaction_number }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Transaction Date:</span>
+                <span class="info-value">{{ transaction.issue_date|date:"F d, Y" }}</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Loan Product Date:</span>
+                <span class="info-value">{{ transaction.loan product_date|date:"F d, Y" }}</span>
+            </div>
+            {% else %}
+            <div class="info-row">
+                <span class="info-label">Transaction:</span>
+                <span class="info-value">No associated transaction</span>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if transaction and transaction.line_items.all %}
+    <h3 style="color: #2c5aa0; margin-top: 30px;">Loan Products Provided</h3>
+    <table class="loan products-table">
+        <thead>
+            <tr>
+                <th>Loan Product Description</th>
+                <th>Date</th>
+                <th>Quantity</th>
+                <th>Unit Price</th>
+                <th>Total Amount</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in transaction.line_items.all %}
+            <tr>
+                <td>{{ item.loan product.name }}</td>
+                <td>{{ transaction.loan product_date|date:"M d, Y" }}</td>
+                <td>{{ item.quantity }}</td>
+                <td class="amount">UGX {{ item.unit_price|floatformat:2|intcomma }}</td>
+                <td class="amount">UGX {{ item.total_amount|floatformat:2|intcomma }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <div class="total-section">
+        <div class="total-row">
+            <span>Claim Amount:</span>
+            <span class="amount">UGX {{ claim.claim_amount|floatformat:2|intcomma }}</span>
+        </div>
+        {% if claim.approved_amount %}
+        <div class="total-row">
+            <span>Approved Amount:</span>
+            <span class="amount">UGX {{ claim.approved_amount|floatformat:2|intcomma }}</span>
+        </div>
+        {% endif %}
+        <div class="total-row final">
+            <span>Total Claim:</span>
+            <span>UGX {{ claim.claim_amount|floatformat:2|intcomma }}</span>
+        </div>
+    </div>
+
+    {% if claim.notes %}
+    <div class="notes-section">
+        <h3>Additional Notes</h3>
+        <p>{{ claim.notes }}</p>
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        <p><strong>Physio & Nutrition SACCO</strong></p>
+        <p>This claim form was generated on {{ "now"|date:"F d, Y \a\\t g:i A" }}</p>
+        <p>For questions regarding this claim, please contact our billing department at (555) 123-4567</p>
+        <p style="margin-top: 20px; font-size: 10px; color: #999;">
+            This document contains confidential member information protected by HIPAA regulations.
+        </p>
+    </div>
+</body>
+</html>

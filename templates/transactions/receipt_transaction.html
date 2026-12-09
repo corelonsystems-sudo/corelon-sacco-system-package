@@ -1,0 +1,13 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Receipt {{ transaction.transaction_number }}{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block doc_title %}Receipt{% endblock %}
+{% block doc_sub %}{{ transaction.get_transaction_type_display }}<br>No. {{ transaction.transaction_number }}{% endblock %}
+{% block content %}
+{% include "print/_receipt_top.html" %}
+<div class="amount-box avoid"><span class="lbl">Amount ({{ transaction.get_transaction_type_display }})</span><span class="val">UGX {{ transaction.amount|floatformat:2|intcomma }}</span></div>
+{% if transaction.balance_after is not None %}<div class="grid2"><div class="kv"><span>Balance before</span><span>UGX {{ transaction.balance_before|floatformat:2|intcomma }}</span></div><div class="kv"><span>Balance after</span><span>UGX {{ transaction.balance_after|floatformat:2|intcomma }}</span></div></div>{% endif %}
+{% include "print/_receipt_bottom.html" %}
+{% endblock %}
+{% block foot_note %}Official receipt. Please keep it for your records.{% endblock %}

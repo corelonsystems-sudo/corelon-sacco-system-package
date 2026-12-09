@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>💰 Dividends</h2>
+    <a class="btn btn-primary" href="{% url 'transactions:dividend_create' %}">Declare New Dividend</a>
+  </div>
+
+  {% if dividends %}
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead style="background-color: #f8f9fa;">
+        <tr>
+          <th>#</th>
+          <th>Profit Period</th>
+          <th>Pool Amount</th>
+          <th>Profit Source</th>
+          <th>Distribution</th>
+          <th>Payment Date</th>
+          <th>Status</th>
+          <th>Members</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in dividends %}
+        <tr>
+          <td><strong>{{ forloop.counter }}</strong></td>
+          <td>
+            <small>{{ d.period_start|date:"M d" }} → {{ d.period_end|date:"M d, Y" }}</small>
+          </td>
+          <td>
+            <strong>UGX {{ d.calculate_available_profit }}</strong>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark" title="{{ d.get_profit_source_display }}">
+              {% if d.profit_source == 'loan_interest' %}Loan Interest{% elif d.profit_source == 'all_income' %}All Income{% else %}Custom{% endif %}
+            </span>
+          </td>
+          <td>
+            <span class="badge bg-light text-dark">{{ d.get_calculation_method_display }}</span>
+          </td>
+          <td>
+            {% if d.payment_date %}
+            {{ d.payment_date|date:"M d, Y" }}
+            {% else %}
+            <small class="text-muted">—</small>
+            {% endif %}
+          </td>
+          <td>
+            {% if d.status == 'draft' %}
+            <span class="badge bg-warning">Draft</span>
+            {% elif d.status == 'approved' %}
+            <span class="badge bg-info">Approved</span>
+            {% elif d.status == 'paid' %}
+            <span class="badge bg-success">Paid</span>
+            {% else %}
+            <span class="badge bg-danger">{{ d.get_status_display }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge bg-secondary">{{ d.payouts.count }}</span>
+          </td>
+          <td>
+            <a href="{% url 'transactions:dividend_detail' d.pk %}" class="btn btn-sm btn-outline-primary">View Details</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="alert alert-info">
+    <p>No dividends have been declared yet.</p>
+    <a href="{% url 'transactions:dividend_create' %}" class="btn btn-primary">Declare Your First Dividend</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

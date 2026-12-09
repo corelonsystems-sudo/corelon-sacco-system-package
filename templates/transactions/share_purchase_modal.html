@@ -1,0 +1,268 @@
+{% load humanize %}
+<!-- Share Purchase Modal -->
+<div class="modal fade" id="sharePurchaseModal" tabindex="-1" role="dialog" aria-labelledby="sharePurchaseModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="sharePurchaseModalLabel">
+                    <i class="fas fa-certificate text-primary"></i> Buy Shares
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="sharePurchaseForm" method="POST" action="{% url 'transactions:share_purchase_ajax' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="member" value="{{ member.pk }}">
+                    
+                    <!-- Section 1: Current Share Info -->
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-info-circle"></i> Current Shares: <strong>{{ member.total_shares }}</strong> @ UGX {{ member.share_value|floatformat:0|intcomma }}
+                    </div>
+
+                    <!-- Section 2: Share Details -->
+                    <h6 class="text-muted mb-3"><i class="fas fa-list-ol"></i> Step 1: Enter Share Details</h6>
+
+                    <div class="mb-3">
+                        <label for="numberOfShares" class="form-label">Number of Shares <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="numberOfShares" name="number_of_shares" placeholder="0" min="1" step="1" required>
+                        <small class="text-muted">Enter the number of shares to purchase</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="pricePerShare" class="form-label">Price Per Share (UGX) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="pricePerShare" name="price_per_share" placeholder="10000" min="0" step="0.01" value="10000" required>
+                        <small class="text-muted">Standard price is 10,000 UGX per share</small>
+                    </div>
+
+                    <!-- Total Amount Display -->
+                    <div class="mb-4 p-3 bg-light rounded border-start border-primary border-4">
+                        <label class="form-label fw-bold mb-2">Total Amount to Pay</label>
+                        <div class="input-group">
+                            <span class="input-group-text fw-bold">UGX</span>
+                            <input type="text" class="form-control fw-bold" id="totalAmount" readonly style="font-size: 1.1em;">
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Section 3: Payment Method Selection (Last Section) -->
+                    <h6 class="text-muted mb-3"><i class="fas fa-money-bill"></i> Step 2: Choose Payment Method</h6>
+
+                    <div class="mb-3">
+                        <label for="paymentMethod" class="form-label fw-bold">Payment Method <span class="text-danger">*</span></label>
+                        <select class="form-select" id="paymentMethod" name="payment_method" required>
+                            <option value="">-- Select Payment Method --</option>
+                            <option value="cash">💵 Cash</option>
+                            <option value="bank_transfer">🏦 Bank Transfer</option>
+                            <option value="mobile_money">📱 Mobile Money</option>
+                            <option value="check">📄 Check</option>
+                            <option value="savings">💰 Deduct from Savings Account</option>
+                        </select>
+                    </div>
+
+                    <!-- Account Selection (shown only when savings selected) -->
+                    <div class="mb-3" id="deductFromSavingsGroup" style="display:none;">
+                        <div class="alert alert-info mb-3">
+                            <i class="fas fa-info-circle"></i> Select which savings account to deduct from:
+                        </div>
+                        <label for="fromSavingsAccount" class="form-label fw-bold">Savings Account <span class="text-danger">*</span></label>
+                        <select class="form-select" id="fromSavingsAccount" name="from_savings_account">
+                            <option value="">-- Select savings account --</option>
+                            {% for acc in member.savings_accounts.all %}
+                                {% if acc.status == 'active' %}
+                                    <option value="{{ acc.pk }}" data-available="{{ acc.available_balance }}" data-current="{{ acc.current_balance }}">
+                                        {{ acc.account_number }} - UGX {{ acc.current_balance|floatformat:0|intcomma }}
+                                    </option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <div class="form-text text-muted mt-2" id="insufficientBalanceMsg" style="display: none;">
+                            <i class="fas fa-exclamation-triangle text-warning"></i> 
+                            <strong>Insufficient Balance:</strong> No savings account has enough available balance for this purchase.
+                        </div>
+                        <div class="form-text text-success mt-2" id="savingsHelpText" style="display: none;">
+                            <i class="fas fa-check-circle"></i> The selected amount will be withdrawn from this account.
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Optional: Reference & Notes -->
+                    <h6 class="text-muted mb-3"><i class="fas fa-sticky-note"></i> Optional Details</h6>
+
+                    <div class="mb-3">
+                        <label for="referenceNumber" class="form-label">Reference Number</label>
+                        <input type="text" class="form-control" id="referenceNumber" name="reference_number" placeholder="e.g., Receipt #, Check #, Transfer ID">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="shareNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="shareNotes" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-check-circle"></i> Buy Shares
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const numberOfShares = document.getElementById('numberOfShares');
+    const pricePerShare = document.getElementById('pricePerShare');
+    const totalAmount = document.getElementById('totalAmount');
+    const paymentMethodEl = document.getElementById('paymentMethod');
+    const fromSavingsSel = document.getElementById('fromSavingsAccount');
+    const deductGroup = document.getElementById('deductFromSavingsGroup');
+    const insufficientMsg = document.getElementById('insufficientBalanceMsg');
+    const savingsHelpText = document.getElementById('savingsHelpText');
+    
+    // Calculate total on input change
+    function calculateTotal() {
+        const shares = parseFloat(numberOfShares.value) || 0;
+        const price = parseFloat(pricePerShare.value) || 0;
+        const total = shares * price;
+        totalAmount.value = total.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+        // After recalculating total, update savings account options availability
+        updateSavingsOptions(total);
+    }
+    
+    if (numberOfShares) numberOfShares.addEventListener('input', calculateTotal);
+    if (pricePerShare) pricePerShare.addEventListener('input', calculateTotal);
+    
+    // Initial calculation
+    calculateTotal();
+    
+    // Update savings account options based on required total and enable/disable accordingly
+    function updateSavingsOptions(total) {
+        if (!fromSavingsSel) return;
+        
+        const totalAmount = parseFloat(total) || 0;
+        let anyAccountAvailable = false;
+        
+        // Check each savings account option
+        Array.from(fromSavingsSel.options).forEach(opt => {
+            if (!opt.value) return; // skip placeholder
+            const available = parseFloat(opt.dataset.available) || 0;
+            const canCover = available >= totalAmount;
+            opt.disabled = !canCover;
+            if (canCover) anyAccountAvailable = true;
+        });
+        
+        // Enable/disable the savings payment method based on availability
+        const savingsOption = Array.from(paymentMethodEl.options).find(o => o.value === 'savings');
+        if (savingsOption) {
+            savingsOption.disabled = !anyAccountAvailable;
+        }
+        
+        // Show/hide insufficient balance message
+        if (!anyAccountAvailable && totalAmount > 0) {
+            insufficientMsg.style.display = '';
+            savingsHelpText.style.display = 'none';
+        } else if (anyAccountAvailable && paymentMethodEl.value === 'savings') {
+            insufficientMsg.style.display = 'none';
+            savingsHelpText.style.display = '';
+        }
+        
+        // Reset selection if currently selected option is disabled
+        if (fromSavingsSel.value) {
+            const selectedOpt = fromSavingsSel.selectedOptions[0];
+            if (selectedOpt && selectedOpt.disabled) {
+                fromSavingsSel.selectedIndex = 0;
+            }
+        }
+    }
+    
+    // Toggle visibility of savings account selector
+    function toggleDeductGroup() {
+        if (paymentMethodEl.value === 'savings') {
+            deductGroup.style.display = '';
+            savingsHelpText.style.display = 'block';
+            // If only one account available, auto-select it
+            if (fromSavingsSel && fromSavingsSel.options.length === 2) { // 1 placeholder + 1 account
+                fromSavingsSel.selectedIndex = 1;
+            }
+        } else {
+            deductGroup.style.display = 'none';
+            insufficientMsg.style.display = 'none';
+            savingsHelpText.style.display = 'none';
+            if (fromSavingsSel) fromSavingsSel.selectedIndex = 0;
+        }
+    }
+    
+    // Handle payment method change
+    if (paymentMethodEl) {
+        paymentMethodEl.addEventListener('change', toggleDeductGroup);
+    }
+    
+    // Form submission handler
+    const sharePurchaseForm = document.getElementById('sharePurchaseForm');
+    if (sharePurchaseForm) {
+        sharePurchaseForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Validate payment method is selected
+            if (!paymentMethodEl.value) {
+                alert('Please select a payment method.');
+                return;
+            }
+            
+            // If savings is selected, require account selection
+            if (paymentMethodEl.value === 'savings') {
+                if (!fromSavingsSel || !fromSavingsSel.value) {
+                    alert('Please select a savings account to deduct from.');
+                    return;
+                }
+            }
+
+            const formData = new FormData(this);
+            const submitBtn = sharePurchaseForm.querySelector('button[type="submit"]');
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    const successAlert = document.createElement('div');
+                    successAlert.className = 'alert alert-success alert-dismissible fade show';
+                    successAlert.innerHTML = `
+                        <i class="fas fa-check-circle"></i> ${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    document.body.insertBefore(successAlert, document.body.firstChild);
+                    
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('sharePurchaseModal')).hide();
+                    
+                    // Reload page after 1 second
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert(data.message || 'Error recording share purchase');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Buy Shares';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while recording the share purchase');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Buy Shares';
+            });
+        });
+    }
+});
+</script>

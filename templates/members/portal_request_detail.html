@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% block title %}Portal Request{% endblock %}
+{% block page_title %}{{ req.get_request_type_display }} request{% endblock %}
+{% block page_actions %}<a href="{% url 'members:staff_portal_requests' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> All requests</a>{% endblock %}
+{% block content %}
+<div class="container-fluid"><div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card"><div class="card-body">
+            <h5 class="mb-3">{{ req.member.get_full_name }} <small class="text-muted">{{ req.member.member_number }}</small>
+                <span class="badge bg-{% if req.status == 'pending' %}warning text-dark{% elif req.status == 'approved' %}success{% elif req.status == 'rejected' %}danger{% else %}secondary{% endif %}">{{ req.get_status_display }}</span></h5>
+            <p class="text-muted mb-3">Submitted {{ req.created_at|date:"d M Y, H:i" }}{% if req.reviewed_by %} &middot; reviewed by {{ req.reviewed_by.get_full_name|default:req.reviewed_by.username }} on {{ req.reviewed_at|date:"d M Y, H:i" }}{% endif %}</p>
+            {% if req.request_type == 'profile_update' %}
+            <table class="table table-sm"><thead><tr><th>Field</th><th>Current</th><th>Requested</th></tr></thead><tbody>
+                {% for name, c in req.data.items %}<tr><td>{{ c.label }}</td><td class="text-muted">{{ c.old|default:"—" }}</td><td class="fw-bold">{{ c.new|default:"(blank)" }}</td></tr>{% endfor %}
+            </tbody></table>
+            {% if req.photo %}<p class="mb-1">New passport photo:</p><img src="{{ req.photo.url }}" alt="" style="max-width:160px;border-radius:8px">{% endif %}
+            {% elif req.request_type == 'withdrawal' %}
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Amount</dt><dd class="col-sm-8 fw-bold">UGX {{ req.amount|floatformat:0|intcomma }}</dd>
+                <dt class="col-sm-4">From account</dt><dd class="col-sm-8">{% if req.savings_account %}{{ req.savings_account.get_account_type_display }} &middot; {{ req.savings_account.account_number }}{% else %}—{% endif %}</dd>
+                {% if account_available is not None %}<dt class="col-sm-4">Available now</dt><dd class="col-sm-8 {% if account_available < req.amount %}text-danger{% endif %}">UGX {{ account_available|floatformat:0|intcomma }}</dd>{% endif %}
+                <dt class="col-sm-4">Pay by</dt><dd class="col-sm-8">{{ req.payment_method|default:"—" }}</dd>
+                <dt class="col-sm-4">Pay to</dt><dd class="col-sm-8">{{ req.reference|default:"—" }}</dd>
+            </dl>
+            {% endif %}
+            {% if req.member_note %}<div class="alert alert-light border mt-3 mb-0"><strong>Member's note:</strong> {{ req.member_note }}</div>{% endif %}
+            {% if req.transaction %}<p class="mt-3 mb-0">Transaction: <a href="{% url 'transactions:transaction_receipt' req.transaction.pk %}" target="_blank">{{ req.transaction.transaction_number }}</a></p>{% endif %}
+        </div></div>
+    </div>
+    <div class="col-lg-5">
+        {% if req.status == 'pending' %}
+        <div class="card"><div class="card-body">
+            <form method="post">{% csrf_token %}
+                <label class="form-label">Note to member (optional)</label>
+                <textarea name="staff_note" class="form-control mb-3" rows="3"></textarea>
+                {% if req.request_type == 'withdrawal' %}<p class="small text-muted">Approving records the withdrawal and deducts it from the account now. Pay the member before or right after approving.</p>{% else %}<p class="small text-muted">Approving updates the member's record with the requested values.</p>{% endif %}
+                <div class="d-flex gap-2">
+                    <button name="action" value="approve" class="btn btn-success flex-fill" onclick="return confirm('Approve this request?')"><i class="bi bi-check-lg"></i> Approve</button>
+                    <button name="action" value="reject" class="btn btn-outline-danger flex-fill" onclick="return confirm('Reject this request?')"><i class="bi bi-x-lg"></i> Reject</button>
+                </div>
+            </form>
+        </div></div>
+        {% elif req.staff_note %}
+        <div class="card"><div class="card-body"><strong>Staff note:</strong> {{ req.staff_note }}</div></div>
+        {% endif %}
+    </div>
+</div></div>
+{% endblock %}

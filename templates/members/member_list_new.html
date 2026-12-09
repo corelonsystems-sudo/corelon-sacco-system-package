@@ -1,0 +1,345 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Members Directory - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+    }
+    
+    .stats-row {
+        margin-bottom: 2rem;
+    }
+    
+    .stat-box {
+        background: white;
+        border-radius: 8px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        text-align: center;
+    }
+    
+    .stat-box .number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #1B5E96;
+    }
+    
+    .stat-box .label {
+        color: #666;
+        font-size: 0.9rem;
+    }
+    
+    .search-filters {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        margin-bottom: 2rem;
+    }
+    
+    .members-table-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .member-photo {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        object-fit: cover;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        font-weight: 600;
+    }
+    
+    .status-active { background: #d4edda; color: #155724; }
+    .status-suspended { background: #fff3cd; color: #856404; }
+    .status-dormant { background: #d1ecf1; color: #0c5460; }
+    .status-terminated { background: #f8d7da; color: #721c24; }
+    
+    .action-buttons .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="h3 mb-2">
+                    <i class="fas fa-users"></i> Members Directory
+                </h1>
+                <p class="mb-0 opacity-75">Manage and view all SACCO members</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'members:patient_register' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-user-plus"></i> Register New Member
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Row -->
+    <div class="row stats-row g-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-box">
+                <div class="number">{{ total_members }}</div>
+                <div class="label">Total Members</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-box">
+                <div class="number text-success">{{ active_members }}</div>
+                <div class="label">Active Members</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-box">
+                <div class="number text-primary">{{ new_this_month }}</div>
+                <div class="label">New This Month</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="stat-box">
+                <div class="number text-warning">{{ pending_approval }}</div>
+                <div class="label">Pending Approval</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Filters -->
+    <div class="search-filters">
+        <form method="get" action="{% url 'members:member_list' %}" class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label">Search Members</label>
+                <div class="input-group">
+                    <span class="input-group-text">
+                        <i class="fas fa-search"></i>
+                    </span>
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Name, Member#, Phone, Email..." 
+                           value="{{ request.GET.search }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Member Type</label>
+                <select name="member_type" class="form-select">
+                    <option value="">All Types</option>
+                    <option value="regular" {% if request.GET.member_type == 'regular' %}selected{% endif %}>Regular</option>
+                    <option value="associate" {% if request.GET.member_type == 'associate' %}selected{% endif %}>Associate</option>
+                    <option value="junior" {% if request.GET.member_type == 'junior' %}selected{% endif %}>Junior</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Status</option>
+                    <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Active</option>
+                    <option value="suspended" {% if request.GET.status == 'suspended' %}selected{% endif %}>Suspended</option>
+                    <option value="dormant" {% if request.GET.status == 'dormant' %}selected{% endif %}>Dormant</option>
+                    <option value="terminated" {% if request.GET.status == 'terminated' %}selected{% endif %}>Terminated</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">District</label>
+                <select name="district" class="form-select">
+                    <option value="">All Districts</option>
+                    {% for district in districts %}
+                    <option value="{{ district }}" {% if request.GET.district == district %}selected{% endif %}>
+                        {{ district }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">&nbsp;</label>
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Filter
+                    </button>
+                </div>
+            </div>
+        </form>
+        <div class="mt-3">
+            <a href="{% url 'members:member_list' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="fas fa-times"></i> Clear Filters
+            </a>
+            <a href="{% url 'members:export_members' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-success">
+                <i class="fas fa-file-excel"></i> Export to Excel
+            </a>
+            <a href="{% url 'members:print_members' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-primary" target="_blank">
+                <i class="fas fa-print"></i> Print List
+            </a>
+        </div>
+    </div>
+
+    <!-- Members Table -->
+    <div class="members-table-card">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="mb-0">
+                <i class="fas fa-list"></i> Members List 
+                <span class="badge bg-primary">{{ members.paginator.count }} total</span>
+            </h5>
+            <div>
+                <label class="me-2">Show:</label>
+                <select class="form-select form-select-sm d-inline-block w-auto" onchange="window.location.href='?page_size='+this.value">
+                    <option value="20" {% if page_size == 20 %}selected{% endif %}>20</option>
+                    <option value="50" {% if page_size == 50 %}selected{% endif %}>50</option>
+                    <option value="100" {% if page_size == 100 %}selected{% endif %}>100</option>
+                </select>
+            </div>
+        </div>
+        
+        {% if members %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>Member</th>
+                        <th>Contact</th>
+                        <th>Type</th>
+                        <th>Location</th>
+                        <th>Shares</th>
+                        <th>Savings</th>
+                        <th>Status</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for member in members %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                {% if member.photo %}
+                                <img src="{{ member.photo.url }}" class="member-photo me-2" alt="{{ member.get_full_name }}">
+                                {% else %}
+                                <div class="member-photo me-2 bg-secondary d-flex align-items-center justify-content-center text-white">
+                                    {{ member.first_name.0 }}{{ member.last_name.0 }}
+                                </div>
+                                {% endif %}
+                                <div>
+                                    <div class="fw-bold">{{ member.get_full_name }}</div>
+                                    <small class="text-muted">#{{ member.member_number }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div><i class="fas fa-phone text-muted"></i> {{ member.phone }}</div>
+                            {% if member.email %}
+                            <small class="text-muted">
+                                <i class="fas fa-envelope"></i> {{ member.email }}
+                            </small>
+                            {% endif %}
+                        </td>
+                        <td>{{ member.get_member_type_display }}</td>
+                        <td>
+                            <div>{{ member.city }}</div>
+                            <small class="text-muted">{{ member.district }}</small>
+                        </td>
+                        <td class="fw-bold">{{ member.total_shares }}</td>
+                        <td class="text-success fw-bold">
+                            UGX {{ member.total_savings|floatformat:0 }}
+                        </td>
+                        <td>
+                            <span class="status-badge status-{{ member.membership_status }}">
+                                {{ member.get_membership_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-buttons text-center">
+                                <a href="{% url 'members:member_detail' member.member_number %}" 
+                                   class="btn btn-sm btn-outline-primary" title="View Details">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                                <a href="{% url 'members:member_update' member.member_number %}" 
+                                   class="btn btn-sm btn-outline-warning" title="Edit">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <a href="{% url 'members:member_statement' member.member_number %}" 
+                                   class="btn btn-sm btn-outline-success" title="Statement">
+                                    <i class="fas fa-file-alt"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Pagination -->
+        {% if members.has_other_pages %}
+        <nav class="mt-4">
+            <ul class="pagination justify-content-center">
+                {% if members.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{{ request.GET.urlencode|slice:'1:' }}">First</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ members.previous_page_number }}{{ request.GET.urlencode|slice:'1:' }}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        Page {{ members.number }} of {{ members.paginator.num_pages }}
+                    </span>
+                </li>
+                
+                {% if members.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ members.next_page_number }}{{ request.GET.urlencode|slice:'1:' }}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ members.paginator.num_pages }}{{ request.GET.urlencode|slice:'1:' }}">Last</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-users-slash fa-3x mb-3"></i>
+            <h5>No members found</h5>
+            <p>Try adjusting your search filters or register a new member.</p>
+            <a href="{% url 'members:patient_register' %}" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i> Register First Member
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-submit form on filter change
+    document.querySelectorAll('.search-filters select').forEach(select => {
+        select.addEventListener('change', function() {
+            this.closest('form').submit();
+        });
+    });
+</script>
+{% endblock %}

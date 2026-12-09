@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Account {{ account.account_number }}{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-primary btn-sm" id="openDepositBtn">
+        <i class="fas fa-plus-circle"></i> Deposit
+    </button>
+    <button type="button" class="btn btn-outline-secondary btn-sm" id="openWithdrawalBtn">
+        <i class="fas fa-minus-circle"></i> Withdraw
+    </button>
+    <a href="{% url 'transactions:savings' %}" class="btn btn-outline-secondary btn-sm">Back to Savings</a>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .account-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 1.25rem;
+        border-top-left-radius: 7px;
+        border-top-right-radius: 7px;
+        margin-bottom: 1.5rem;
+    }
+    .account-icon { width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:3px solid white }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="account-header">
+        <div class="row align-items-center">
+            <div class="col-auto">
+                <div class="account-icon"><i class="fas fa-wallet"></i></div>
+            </div>
+            <div class="col">
+                <h1 class="h2 mb-2 font-monospace">{{ account.account_number }}</h1>
+                <p class="mb-0 opacity-85">
+                    <i class="fas fa-user"></i> Member: <a href="{% url 'members:member_detail' account.member.member_number %}" style="color: white; text-decoration: underline;">{{ account.member.get_full_name }}</a>
+                    &nbsp; | &nbsp;
+                    <i class="fas fa-tag"></i> {{ account.get_account_type_display }}
+                    &nbsp; | &nbsp;
+                    <i class="fas fa-calendar"></i> Opened {{ account.opening_date|date:"M d, Y" }}
+                </p>
+            </div>
+            <div class="col-auto text-end">
+                <div class="h4">UGX {{ account.current_balance|floatformat:2|intcomma }}</div>
+                <div class="text-muted">Available: UGX {{ account.available_balance|floatformat:2|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <div class="metric-label">Current Balance</div>
+                <div class="metric-value text-primary">UGX {{ account.current_balance|floatformat:0|intcomma }}</div>
+                <small class="text-muted">As of now</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <div class="metric-label">Available Balance</div>
+                <div class="metric-value text-success">UGX {{ account.available_balance|floatformat:0|intcomma }}</div>
+                <small class="text-muted">Available for withdrawal</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <div class="metric-label">Transactions</div>
+                <div class="metric-value">{{ account_count }}</div>
+                <small class="text-muted">Total transactions</small>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="metric-card">
+                <div class="metric-label">Status</div>
+                <div class="metric-value">{{ account.get_status_display }}</div>
+                <small class="text-muted">Account state</small>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-3">
+        <h6>Transactions</h6>
+        <div class="small text-muted mb-2">
+            {% if member_totals %}
+                {% for t in member_totals %}
+                    {{ t.label }}: UGX {{ t.total|floatformat:0|intcomma }}{% if not forloop.last %} · {% endif %}
+                {% endfor %}
+            {% else %}
+                No transactions
+            {% endif %}
+        </div>
+        <div class="table-responsive mt-2">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th class="text-end">Amount</th>
+                        <th>Description</th>
+                        <th>Account</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for txn in member_transactions %}
+                    <tr>
+                        <td>{{ txn.transaction_date|date:'M d, Y' }}</td>
+                        <td>{{ txn.get_transaction_type_display }}</td>
+                        <td class="text-end">UGX {{ txn.amount|floatformat:2|intcomma }}</td>
+                        <td>{{ txn.description }}</td>
+                        <td>{% if txn.savings_account %}<a href="{% url 'transactions:savings_account_detail' txn.savings_account.pk %}">{{ txn.savings_account.account_number }}</a>{% else %}-{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center text-muted">No transactions found</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

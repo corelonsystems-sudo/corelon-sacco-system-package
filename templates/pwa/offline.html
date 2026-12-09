@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline | {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</title>
+    <meta name="theme-color" content="{{ sacco_settings.primary_color|default:'#1B5E96' }}">
+    <style>
+        body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f6f8fb; color: #0f1f2e; text-align: center; padding: 24px; box-sizing: border-box; }
+        .card { background: #fff; border-radius: 18px; padding: 36px 28px; max-width: 380px; box-shadow: 0 18px 40px -18px rgba(15,31,46,.25); }
+        img { width: 72px; height: 72px; border-radius: 16px; }
+        h1 { font-size: 1.4rem; margin: 18px 0 8px; }
+        p { color: #5b6b7b; margin: 0 0 22px; line-height: 1.5; }
+        button { background: {{ sacco_settings.primary_color|default:'#1B5E96' }}; color: #fff; border: 0; border-radius: 10px; padding: 12px 22px; font-weight: 600; font-size: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <img src="/static/pwa/icon-any-192.png" alt="">
+        <h1>You're offline</h1>
+        <p>Check your internet connection to access your {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }} account.</p>
+        <button onclick="location.reload()">Try again</button>
+    </div>
+</body>
+</html>

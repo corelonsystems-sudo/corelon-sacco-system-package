@@ -1,0 +1,260 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</title>
+
+    <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+
+    <style>
+        :root {
+            --brand-dark: #1B5E96;
+            --brand-light: #2E8B57;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: stretch;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: #f0f4f8;
+        }
+
+        .login-split {
+            display: flex;
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* ---------- Brand panel ---------- */
+        .brand-panel {
+            flex: 1.1;
+            background: linear-gradient(160deg, var(--brand-dark) 0%, var(--brand-light) 100%);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 3rem 3.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .brand-panel::before,
+        .brand-panel::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.07);
+        }
+        .brand-panel::before { width: 340px; height: 340px; top: -110px; right: -110px; }
+        .brand-panel::after  { width: 240px; height: 240px; bottom: -80px; left: -80px; }
+
+        .brand-inner { position: relative; z-index: 1; max-width: 460px; }
+        .brand-logo {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1.5rem;
+            overflow: hidden;
+        }
+        .brand-logo img { max-width: 100%; max-height: 100%; }
+        .brand-logo i { font-size: 2rem; }
+        .brand-inner h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .brand-inner .tagline { color: rgba(255,255,255,0.85); font-size: 1rem; margin-bottom: 2.5rem; }
+
+        .feature { display: flex; align-items: flex-start; gap: 0.9rem; margin-bottom: 1.4rem; }
+        .feature .icon {
+            width: 40px; height: 40px; flex-shrink: 0;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.15);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.05rem;
+        }
+        .feature strong { display: block; font-size: 0.95rem; }
+        .feature small { color: rgba(255,255,255,0.75); }
+
+        /* ---------- Form panel ---------- */
+        .form-panel {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        .login-box { width: 100%; max-width: 420px; }
+
+        .login-box h2 { font-weight: 700; color: #212529; margin-bottom: 0.25rem; }
+        .login-box .subtitle { color: #6c757d; margin-bottom: 1.75rem; }
+
+        .form-label { font-weight: 600; font-size: 0.85rem; color: #495057; }
+
+        .input-group-text {
+            background: #fff;
+            border-right: none;
+            color: #6c757d;
+        }
+        .input-group .form-control { border-left: none; }
+        .input-group .form-control:focus { box-shadow: none; border-color: #ced4da; }
+        .input-group:focus-within .input-group-text,
+        .input-group:focus-within .form-control {
+            border-color: var(--brand-dark);
+        }
+        .pw-toggle {
+            background: #fff;
+            border: 1px solid #ced4da;
+            border-left: none;
+            color: #6c757d;
+        }
+        .pw-toggle:hover { color: var(--brand-dark); }
+
+        .btn-login {
+            background: linear-gradient(135deg, var(--brand-dark) 0%, var(--brand-light) 100%);
+            border: none;
+            padding: 0.75rem;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            color: #fff;
+            width: 100%;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .btn-login:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(27, 94, 150, 0.35);
+            color: #fff;
+        }
+
+        .portal-link {
+            display: block;
+            text-align: center;
+            margin-top: 1.5rem;
+            padding: 0.75rem;
+            border: 1px dashed #ced4da;
+            border-radius: 0.5rem;
+            color: var(--brand-dark);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: background 0.15s ease;
+        }
+        .portal-link:hover { background: #e9f2fa; color: var(--brand-dark); }
+
+        .login-footer {
+            margin-top: 2rem;
+            text-align: center;
+            color: #adb5bd;
+            font-size: 0.8rem;
+        }
+
+        @media (max-width: 991px) {
+            .brand-panel { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-split">
+
+        <!-- Branding panel -->
+        <div class="brand-panel">
+            <div class="brand-inner">
+                <div class="brand-logo">
+                    {% if sacco_settings.logo %}
+                        <img src="{{ sacco_settings.logo.url }}" alt="{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}">
+                    {% else %}
+                        <i class="bi bi-bank"></i>
+                    {% endif %}
+                </div>
+                <h1>{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</h1>
+                <p class="tagline">Savings, credit and member services — all in one place.</p>
+
+                <div class="feature">
+                    <div class="icon"><i class="bi bi-piggy-bank"></i></div>
+                    <div><strong>Savings &amp; Shares</strong><small>Track deposits, shares and dividends.</small></div>
+                </div>
+                <div class="feature">
+                    <div class="icon"><i class="bi bi-cash-coin"></i></div>
+                    <div><strong>Loan Management</strong><small>Applications, approvals and repayments.</small></div>
+                </div>
+                <div class="feature">
+                    <div class="icon"><i class="bi bi-people"></i></div>
+                    <div><strong>Member Portal</strong><small>Members check balances and statements online.</small></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Login form panel -->
+        <div class="form-panel">
+            <div class="login-box">
+                <h2>Welcome back</h2>
+                <p class="subtitle">Sign in to your staff account to continue.</p>
+
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger" role="alert">
+                        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control" id="username" name="username" required autofocus autocomplete="username">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                            <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password">
+                            <button type="button" class="btn pw-toggle" id="pwToggle" tabindex="-1" aria-label="Show password">
+                                <i class="bi bi-eye" id="pwToggleIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-login">
+                        <i class="bi bi-box-arrow-in-right"></i> Sign In
+                    </button>
+                </form>
+
+                <a href="{% url 'members:member_login' %}" class="portal-link">
+                    <i class="bi bi-person-badge"></i> SACCO member? Sign in to the member portal
+                </a>
+
+                <div class="login-footer">
+                    &copy; {% now "Y" %} {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}. All rights reserved.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script>
+        document.getElementById('pwToggle').addEventListener('click', function () {
+            const input = document.getElementById('password');
+            const icon = document.getElementById('pwToggleIcon');
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+        });
+    </script>
+</body>
+</html>

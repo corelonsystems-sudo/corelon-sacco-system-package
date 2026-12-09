@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block page_title %}
+                <div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Withdrawals Management</div> 
+                 {% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+    <style>
+        :root{--primary-color:#10b8a8;--primary-dark:#1B5E96}
+        .withdrawals-hero{
+            background: linear-gradient(90deg,var(--primary-dark) 0%, var(--primary-color) 100%);
+            color: #fff; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem;
+        }
+        .card1{
+        background: none !important;
+           padding: 0.04rem !important;
+            min-height: auto !important;
+            border-right: 1px solid rgba(13,110,253,0.12) !important;
+        }
+        .withdrawals-hero .hero-left{display:flex;gap:1rem;align-items:center}
+        .withdrawals-hero .avatar{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:4px solid rgba(255,255,255,0.08)}
+        .withdrawals-stats .card{border-radius:12px}
+        .metric-value {font-weight:700}
+        .product-badge{background:rgba(255,255,255,0.12);padding:.25rem .6rem;border-radius:999px;color:#fff;font-size:.85rem}
+    </style>
+
+    <!-- Hero header -->
+    <div class="withdrawals-hero">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="hero-left">
+                    <div class="avatar"><i class="fas fa-cash-stack"></i></div>
+                    <div>
+                        <h3 class="mb-1">Withdrawals Management</h3>
+                        <div class="small">Manage savings withdrawals and member cash-outs</div>
+                        <div class="mt-2">
+                            <span class="product-badge">Dashboard</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <button type="button" class="btn btn-light btn-sm me-2" data-bs-toggle="modal" data-bs-target="#savingsWithdrawalModal">
+                    <i class="fas fa-minus-circle"></i> Withdrawal
+                </button>
+                <a href="{% url 'transactions:savings' %}" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-wallet"></i> Deposits
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Large stat cards -->
+    <div class="row g-3 mb-3 withdrawals-stats">
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Total Withdrawn</div>
+                <div class="h4 metric-value mb-0">UGX {{ total_withdrawals|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Today's Withdrawals</div>
+                <div class="h4 metric-value mb-0">{{ stats.today_count|default:0 }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">This Week</div>
+                <div class="h4 metric-value mb-0">{{ stats.week_count|default:0 }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">This Month</div>
+                <div class="h4 metric-value mb-0">{{ stats.month_count|default:0 }}</div>
+            </div>
+        </div>
+    </div><hr>
+
+<div class="bg-white">
+        <!-- Filter bar -->
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">From</label>
+            <input type="date" name="date_from" value="{{ request.GET.date_from }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">To</label>
+            <input type="date" name="date_to" value="{{ request.GET.date_to }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All</option>
+                <option value="completed" {% if request.GET.status == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4">
+            <label class="form-label small text-muted">Search</label>
+            <input type="text" name="search" value="{{ request.GET.search }}" placeholder="Member name or number" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+        </div>
+    </form>
+
+    <!-- Withdrawals table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 pt-2">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Date</th>
+                            <th>Transaction #</th>
+                            <th>Member</th>
+                            <th style="text-align:right;">Amount</th>
+                            <th>Payment Method</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in page_obj %}
+                        <tr>
+                            <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                            <td class="font-monospace"><a href="javascript:void(0)" class="text-decoration-none" style="cursor: pointer;" onclick="openTransactionModal({{ transaction.pk }})">{{ transaction.transaction_number }}</a></td>
+                            <td>
+                                <a href="{% url 'members:member_detail' transaction.member.member_number %}" class="text-decoration-none">
+                                    {{ transaction.member.get_full_name }}
+                                </a>
+                            </td>
+                            <td style="text-align:right;">UGX {{ transaction.amount|floatformat:0|intcomma }}</td>
+                            <td><span class="badge bg-secondary small">{{ transaction.get_payment_method_display }}</span></td>
+                            <td>
+                                {% if transaction.status == 'completed' %}
+                                <span class="badge bg-success small">Completed</span>
+                                {% elif transaction.status == 'pending' %}
+                                <span class="badge bg-warning text-dark small">Pending</span>
+                                {% else %}
+                                <span class="badge bg-secondary small">{{ transaction.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No withdrawals found. Try adjusting filters.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if page_obj.has_other_pages %}
+        <div class="card-footer bg-white border-0">
+            <nav>
+                <ul class="pagination mb-0 justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">First</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Previous</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Next</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Last</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Small footer notes -->
+    <div class="text-muted small mt-2">Showing withdrawal transactions. Use filters to narrow results.</div>
+
+</div>
+
+</div>
+
+<!-- Include SACCO modals -->
+{% include 'modals/sacco_modals.html' %}
+{% endblock %}

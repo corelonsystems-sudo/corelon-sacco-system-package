@@ -1,0 +1,40 @@
+{% extends 'members/portal/base_theme.html' %}
+{% block page_title %}Update My Details{% endblock %}
+{% block content %}
+<div class="alert alert-info"><i class="bi bi-info-circle-fill"></i><span>Changes are sent to the SACCO office and applied once approved. To change your name, email, date of birth or ID number, please visit the office.</span></div>
+<form method="post" enctype="multipart/form-data" class="form-stack">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid-2">
+        <div class="card"><div class="card-header">Contact</div>
+            {% include 'members/portal/_field.html' with field=form.phone %}
+            {% include 'members/portal/_field.html' with field=form.alternate_phone %}
+            {% include 'members/portal/_field.html' with field=form.marital_status %}
+            {% include 'members/portal/_field.html' with field=form.occupation %}
+            {% include 'members/portal/_field.html' with field=form.employer %}
+        </div>
+        <div class="card"><div class="card-header">Address</div>
+            {% include 'members/portal/_field.html' with field=form.address_line1 %}
+            {% include 'members/portal/_field.html' with field=form.address_line2 %}
+            {% include 'members/portal/_field.html' with field=form.city %}
+            {% include 'members/portal/_field.html' with field=form.district %}
+            {% include 'members/portal/_field.html' with field=form.village %}
+            {% include 'members/portal/_field.html' with field=form.postal_code %}
+        </div>
+        <div class="card"><div class="card-header">Next of kin</div>
+            {% include 'members/portal/_field.html' with field=form.next_of_kin_name %}
+            {% include 'members/portal/_field.html' with field=form.next_of_kin_relationship %}
+            {% include 'members/portal/_field.html' with field=form.next_of_kin_phone %}
+            {% include 'members/portal/_field.html' with field=form.next_of_kin_address %}
+        </div>
+        <div class="card"><div class="card-header">Photo and note</div>
+            {% include 'members/portal/_field.html' with field=form.photo %}
+            <div class="field"><label>Note to the office (optional)</label><textarea name="member_note" class="form-control" rows="2">{{ request.POST.member_note }}</textarea></div>
+        </div>
+    </div>
+    <div class="grid-2">
+        <button type="submit" class="btn btn-primary btn-block"><i class="bi bi-send"></i> Send for approval</button>
+        <a href="{% url 'members:member_profile' %}" class="btn btn-secondary btn-block">Cancel</a>
+    </div>
+</form>
+{% endblock %}

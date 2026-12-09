@@ -1,0 +1,124 @@
+{% load humanize %}
+<!-- Deposit Modal -->
+<div class="modal fade" id="depositModal" tabindex="-1" role="dialog" aria-labelledby="depositModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="depositModalLabel">
+                    <i class="fas fa-plus-circle text-success"></i> Record Savings Deposit
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="depositForm" method="POST" action="{% url 'transactions:savings_deposit_ajax' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <input type="hidden" name="member" value="{{ member.pk }}">
+                    
+                    <div class="mb-3">
+                        <label for="depositAmount" class="form-label">Deposit Amount (UGX) <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" id="depositAmount" name="amount" placeholder="0" min="0" step="1" required>
+                        <small class="text-muted">Current Balance: UGX {{ member.total_savings|floatformat:0|intcomma }}</small>
+                    </div>
+
+                    {% if savings_accounts and savings_accounts|length > 0 %}
+                    <div class="mb-3">
+                        <label for="depositAccountId" class="form-label">Deposit To Existing Account</label>
+                        <select class="form-select" id="depositAccountId" name="account_id">
+                            <option value="">Create new account</option>
+                            {% for account in savings_accounts %}
+                            <option value="{{ account.pk }}">
+                                {{ account.account_type|title }} - {{ account.account_number }} (UGX {{ account.current_balance|floatformat:0|intcomma }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <small class="text-muted">Select an existing account or leave blank to open a new one.</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="depositAccountType" class="form-label">Account Type</label>
+                        <select class="form-select" id="depositAccountType" name="account_type">
+                            <option value="regular">Regular Savings</option>
+                            <option value="fixed_deposit">Fixed Deposit</option>
+                            <option value="target">Target Savings</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="depositMethod" class="form-label">Payment Method</label>
+                        <select class="form-select" id="depositMethod" name="payment_method">
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="check">Check</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="depositNotes" class="form-label">Notes</label>
+                        <textarea class="form-control" id="depositNotes" name="notes" rows="2" placeholder="Additional notes..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-check-circle"></i> Record Deposit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const depositForm = document.getElementById('depositForm');
+    if (depositForm) {
+        depositForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const submitBtn = depositForm.querySelector('button[type="submit"]');
+            
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            
+            fetch(this.action, {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show success message
+                    const alert = document.createElement('div');
+                    alert.className = 'alert alert-success alert-dismissible fade show';
+                    alert.innerHTML = `
+                        <i class="fas fa-check-circle"></i> ${data.message}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    `;
+                    document.body.insertBefore(alert, document.body.firstChild);
+                    
+                    // Close modal
+                    bootstrap.Modal.getInstance(document.getElementById('depositModal')).hide();
+                    
+                    // Reload page after 1 second
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    alert(data.message || 'Error recording deposit');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Deposit';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('An error occurred while recording the deposit');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Deposit';
+            });
+        });
+    }
+});
+</script>

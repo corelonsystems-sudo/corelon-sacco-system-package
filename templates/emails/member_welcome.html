@@ -1,0 +1,32 @@
+{% extends 'emails/base_notification.html' %}
+{% block email_title %}Welcome to {{ sacco_name }}{% endblock %}
+{% block preheader %}Your {{ sacco_name }} member portal account is ready{% endblock %}
+{% block headline %}Your member portal account is ready{% endblock %}
+{% block intro %}
+<p>Dear {{ member.get_full_name }},</p>
+<p>Welcome to {{ sacco_name }}. Your member account has been created successfully.</p>
+{% endblock %}
+{% block details_title %}Account Details{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Member number</td><td class="detail-value">{{ member.member_number }}</td></tr>
+<tr><td class="detail-label">Account number</td><td class="detail-value">{{ member.account_number }}</td></tr>
+<tr><td class="detail-label">Email/Username</td><td class="detail-value">{{ member.email }}</td></tr>
+<tr><td class="detail-label">Temporary password</td><td class="detail-value"><span style="font-family:monospace;">{{ temporary_password }}</span></td></tr>
+{% endblock %}
+{% block action_content %}
+<div class="action-wrap"><a class="action-button" href="{{ portal_url }}/members/portal/login/">Sign in to the Member Portal</a></div>
+{% endblock %}
+{% block extra_content %}
+<div class="sub-section-title">Important security notice</div>
+<div class="text-block">
+    <ul>
+        <li>This is a temporary password.</li>
+        <li>You will be asked to choose a new password when you first sign in.</li>
+        <li>Keep your login credentials private and never share your password.</li>
+    </ul>
+    <p>In the portal you can view balances, loans, shares, transactions and statements.</p>
+</div>
+{% endblock %}
+{% block note_content %}
+<div class="note-box">If you did not expect this account or need help signing in, contact the SACCO office.</div>
+{% endblock %}

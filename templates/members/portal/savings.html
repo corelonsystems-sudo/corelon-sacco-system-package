@@ -1,0 +1,132 @@
+{% extends 'members/portal/base.html' %}
+{% load humanize %}
+
+{% block title %}My Savings{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-1"><i class="bi bi-piggy-bank"></i> My Savings</h2>
+            <p class="text-muted">View your savings accounts and transactions</p>
+        </div>
+    </div>
+    
+    <!-- Summary Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <i class="bi bi-arrow-down-circle fs-1 text-success mb-2"></i>
+                <h4 class="text-success">UGX {{ total_deposits|floatformat:0|intcomma }}</h4>
+                <small class="text-muted">Total Deposits</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <i class="bi bi-arrow-up-circle fs-1 text-danger mb-2"></i>
+                <h4 class="text-danger">UGX {{ total_withdrawals|floatformat:0|intcomma }}</h4>
+                <small class="text-muted">Total Withdrawals</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center p-4">
+                <i class="bi bi-wallet2 fs-1 text-primary mb-2"></i>
+                <h4 class="text-primary">{{ savings_accounts.count }}</h4>
+                <small class="text-muted">Active Accounts</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Savings Accounts -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-bank"></i> Savings Accounts
+        </div>
+        <div class="card-body">
+            {% if savings_accounts %}
+                <div class="row g-3">
+                    {% for account in savings_accounts %}
+                    <div class="col-md-6">
+                        <div class="card border-primary">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="badge bg-primary">{{ account.get_account_type_display }}</span>
+                                    <span class="badge {% if account.status == 'active' %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {{ account.get_status_display }}
+                                    </span>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">Account Number</small>
+                                    <div class="fw-bold"><code>{{ account.account_number }}</code></div>
+                                </div>
+                                <div class="mb-2">
+                                    <small class="text-muted">Current Balance</small>
+                                    <div class="h4 text-primary mb-0">UGX {{ account.current_balance|floatformat:0|intcomma }}</div>
+                                </div>
+                                <div>
+                                    <small class="text-muted">Opened: {{ account.created_at|date:"M d, Y" }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                    <p class="text-muted">No savings accounts yet</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Recent Transactions -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-clock-history"></i> Recent Savings Transactions
+        </div>
+        <div class="card-body">
+            {% if savings_transactions %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Transaction</th>
+                                <th>Type</th>
+                                <th>Amount</th>
+                                <th>Balance After</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for transaction in savings_transactions %}
+                            <tr>
+                                <td>{{ transaction.transaction_date|date:"M d, Y" }}</td>
+                                <td><code>{{ transaction.transaction_number }}</code></td>
+                                <td>
+                                    {% if transaction.transaction_type == 'savings_deposit' %}
+                                        <span class="badge bg-success">Deposit</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Withdrawal</span>
+                                    {% endif %}
+                                </td>
+                                <td class="fw-bold {% if transaction.transaction_type == 'savings_withdrawal' %}text-danger{% else %}text-success{% endif %}">
+                                    {% if transaction.transaction_type == 'savings_withdrawal' %}-{% else %}+{% endif %}
+                                    UGX {{ transaction.amount|floatformat:0|intcomma }}
+                                </td>
+                                <td>UGX {{ transaction.balance_after|floatformat:0|intcomma }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                    <p class="text-muted">No transactions yet</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

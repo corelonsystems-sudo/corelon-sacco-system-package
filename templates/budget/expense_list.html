@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% load budget_tags %}
+
+{% block title %}All Expenses - {{ SACCO_settings.SACCO_name }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-receipt me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">
+            All Expenses
+        </span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'budget:dashboard' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+        <i class="bi bi-plus-circle"></i> Add Expense
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --alafia-primary: #0ea5e9;
+        --alafia-success: #10b981;
+        --alafia-warning: #f59e0b;
+        --alafia-danger: #ef4444;
+        --alafia-info: #6366f1;
+    }
+
+    .stats-card {
+        border-radius: 8px;
+        padding: 1rem;
+        background: white;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        border-left: 3px solid;
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .stats-card.primary { border-left-color: var(--alafia-primary); }
+    .stats-card.success { border-left-color: var(--alafia-success); }
+    .stats-card.warning { border-left-color: var(--alafia-warning); }
+    .stats-card.danger { border-left-color: var(--alafia-danger); }
+
+    .stats-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .stats-icon.primary { background: rgba(14, 165, 233, 0.1); color: var(--alafia-primary); }
+    .stats-icon.success { background: rgba(16, 185, 129, 0.1); color: var(--alafia-success); }
+    .stats-icon.warning { background: rgba(245, 158, 11, 0.1); color: var(--alafia-warning); }
+    .stats-icon.danger { background: rgba(239, 68, 68, 0.1); color: var(--alafia-danger); }
+
+    .stats-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0.25rem 0;
+        color: #1e293b;
+    }
+
+    .stats-label {
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.25rem;
+    }
+
+    .table-wrapper {
+        background: white;
+        border-radius: 8px;
+        padding: 0;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+    }
+
+    .modern-table thead th {
+        background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+        color: white;
+        font-weight: 600;
+        padding: 1rem;
+        text-align: left;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+    }
+
+    .modern-table tbody tr {
+        border-bottom: 1px solid #e2e8f0;
+        transition: background-color 0.2s;
+    }
+
+    .modern-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .modern-table tbody td {
+        padding: 1rem;
+        color: #475569;
+        font-size: 0.875rem;
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card danger">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Total Expenses</div>
+                        <div class="stats-value">{{ expenses.count }}</div>
+                        <small class="text-muted">All expenses</small>
+                    </div>
+                    <div class="stats-icon danger">
+                        <i class="bi bi-receipt"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card warning">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Pending</div>
+                        <div class="stats-value">{{ expenses|filter_status:'pending'|length }}</div>
+                        <small class="text-muted">Awaiting approval</small>
+                    </div>
+                    <div class="stats-icon warning">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card success">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Approved</div>
+                        <div class="stats-value">{{ expenses|filter_status:'approved'|length }}</div>
+                        <small class="text-muted">Approved expenses</small>
+                    </div>
+                    <div class="stats-icon success">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card primary">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Paid</div>
+                        <div class="stats-value">{{ expenses|filter_status:'paid'|length }}</div>
+                        <small class="text-muted">Completed payments</small>
+                    </div>
+                    <div class="stats-icon primary">
+                        <i class="bi bi-cash-coin"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <div class="table-responsive">
+            <table class="modern-table table mb-0">
+                <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Submitted By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td>{{ expense.expense_date|date:"M d, Y" }}</td>
+                            <td>
+                                <strong>{{ expense.description }}</strong>
+                                {% if expense.vendor_name %}
+                                    <br><small class="text-muted">{{ expense.vendor_name }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-{{ expense.category.color }} bg-opacity-10 text-{{ expense.category.color }}">
+                                    <i class="bi {{ expense.category.icon }}"></i> {{ expense.category.name }}
+                                </span>
+                            </td>
+                            <td class="fw-bold text-danger">{{ expense.currency }} {{ expense.amount|floatformat:0|intcomma }}</td>
+                            <td>
+                                {% if expense.status == 'pending' %}
+                                    <span class="badge bg-warning">Pending</span>
+                                {% elif expense.status == 'approved' %}
+                                    <span class="badge bg-success">Approved</span>
+                                {% elif expense.status == 'rejected' %}
+                                    <span class="badge bg-danger">Rejected</span>
+                                {% elif expense.status == 'paid' %}
+                                    <span class="badge bg-primary">Paid</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ expense.submitted_by.get_full_name }}</td>
+                            <td>
+                                <a href="{% url 'budget:expense_detail' expense.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="bi bi-inbox fs-1 text-muted mb-3"></i>
+                                <p class="text-muted mb-3">No expenses recorded yet</p>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExpenseModal">
+                                    <i class="bi bi-plus-circle me-1"></i> Add First Expense
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% include 'budget/modals.html' %}
+{% endblock %}

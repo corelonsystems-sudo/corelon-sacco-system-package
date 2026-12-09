@@ -1,0 +1,33 @@
+{% extends 'emails/base_notification.html' %}
+{% load humanize %}
+{% block email_title %}Loan disbursement confirmation{% endblock %}
+{% block preheader %}Your loan of UGX {{ loan.approved_amount|floatformat:0|intcomma }} has been disbursed{% endblock %}
+{% block headline %}Your loan of UGX {{ loan.approved_amount|floatformat:0|intcomma }} has been disbursed{% endblock %}
+{% block intro %}
+<p>Dear {{ member.get_full_name }},</p>
+<p>Your loan has been successfully disbursed.</p>
+{% endblock %}
+{% block details_title %}Disbursement Details{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Loan number</td><td class="detail-value">{{ loan.loan_number }}</td></tr>
+<tr><td class="detail-label">Transaction ID</td><td class="detail-value">{{ transaction.transaction_number }}</td></tr>
+<tr><td class="detail-label">Disbursement date</td><td class="detail-value">{{ loan.disbursement_date|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Amount disbursed</td><td class="detail-value">UGX {{ loan.approved_amount|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Monthly installment</td><td class="detail-value">UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Repayment period</td><td class="detail-value">{{ loan.repayment_period_months }} months</td></tr>
+{% if loan.expected_completion_date %}<tr><td class="detail-label">Expected completion</td><td class="detail-value">{{ loan.expected_completion_date|date:"d M Y" }}</td></tr>{% endif %}
+{% endblock %}
+{% block extra_content %}
+<div class="sub-section-title">Repayment information</div>
+<div class="text-block">
+    <ul>
+        <li><strong>Monthly payment:</strong> UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</li>
+        <li><strong>Total payable:</strong> UGX {{ loan.outstanding_balance|floatformat:0|intcomma }}</li>
+        <li>Make timely payments to avoid penalties.</li>
+        <li>Quote loan number <strong>{{ loan.loan_number }}</strong> for every repayment.</li>
+    </ul>
+</div>
+{% endblock %}
+{% block note_content %}
+<div class="note-box">Keep this receipt for your records. Contact the SACCO office if any disbursement detail is incorrect.</div>
+{% endblock %}

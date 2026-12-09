@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Disburse Loan - {{ loan.loan_number }}{% endblock %}
+
+{% block page_title %}Disburse Loan{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="bi bi-cash-stack"></i> Loan Disbursement</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Loan Details -->
+                    <div class="alert alert-success">
+                        <h6 class="alert-heading"><i class="bi bi-check-circle"></i> Approved Loan Details</h6>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Loan Number:</strong> {{ loan.loan_number }}</p>
+                                <p class="mb-1"><strong>Member:</strong> {{ loan.member.get_full_name }}</p>
+                                <p class="mb-1"><strong>Member Number:</strong> {{ loan.member.member_number }}</p>
+                                <p class="mb-1"><strong>Loan Product:</strong> {{ loan.loan_product.name }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="mb-1"><strong>Approved Amount:</strong> <span class="text-success fw-bold">UGX {{ loan.approved_amount|floatformat:0|intcomma }}</span></p>
+                                <p class="mb-1"><strong>Interest Rate:</strong> {{ loan.interest_rate }}% per month</p>
+                                <p class="mb-1"><strong>Repayment Period:</strong> {{ loan.repayment_period_months }} months</p>
+                                <p class="mb-1"><strong>Approval Date:</strong> {{ loan.approval_date|date:"M d, Y" }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Disbursement Summary -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-3">Disbursement Amount</h6>
+                                    <h3 class="text-success mb-0">UGX {{ loan.approved_amount|floatformat:0|intcomma }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-3">Monthly Installment</h6>
+                                    <h3 class="text-primary mb-0">UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Member Details -->
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="mb-0">Member Account Details</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Phone:</strong> {{ loan.member.phone }}</p>
+                                    <p class="mb-1"><strong>Email:</strong> {{ loan.member.email|default:"N/A" }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1"><strong>Total Savings:</strong> UGX {{ loan.member.total_savings|default:0|floatformat:0|intcomma }}</p>
+                                    <p class="mb-1"><strong>Total Shares:</strong> {{ loan.member.total_shares|default:0 }} shares</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Disbursement Form -->
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> <strong>Disbursement Confirmation</strong>
+                            <p class="mb-0 mt-2">By disbursing this loan, you confirm that:</p>
+                            <ul class="mb-0 mt-2">
+                                <li>All necessary approvals have been obtained</li>
+                                <li>The funds will be transferred to the member's account</li>
+                                <li>A disbursement transaction will be recorded</li>
+                                <li>The loan will become active and start accruing interest</li>
+                            </ul>
+                        </div>
+
+                        {% include 'loans/_disburse_account_field.html' %}
+
+                        <div class="mb-3">
+                            <label class="form-label">Payout Method (for direct payouts)</label>
+                            <select class="form-select" name="disbursement_method">
+                                <option value="bank_transfer">Bank Transfer</option>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="cash">Cash</option>
+                                <option value="check">Check</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Reference Number (optional)</label>
+                            <input type="text" class="form-control" name="reference_number" 
+                                   placeholder="Transaction/Reference number...">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Disbursement Notes (optional)</label>
+                            <textarea class="form-control" name="notes" rows="3" 
+                                      placeholder="Add any notes about this disbursement..."></textarea>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'loans:loan_detail' loan.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="bi bi-cash-stack"></i> Disburse Loan
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

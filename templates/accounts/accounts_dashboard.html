@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Accounts Dashboard{% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'transactions:savings' %}" class="btn btn-primary btn-sm">
+        <i class="fas fa-wallet"></i> All Savings Accounts
+    </a>
+    <a href="{% url 'transactions:transactions_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="fas fa-exchange-alt"></i> Transactions
+    </a>
+</div>
+{% endblock %}
+{% block page_title %}
+                <div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Accounts Dashboard</div> 
+                <!-- <h1 class="h2 mb-2">{{ appointment.loan_number }}</h1> -->
+                 {% endblock %}
+
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        :root {
+            --primary-dark: #1B5E96;
+            --primary-light: #2E8B57;
+            --primary-color: var(--primary-dark);
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --info-color: #bfeee8;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --surface: #ffffff;
+            --border-color: #e9ecef;
+            --muted-color: #6c757d;
+            --card-radius: 0.5rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.25rem;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            margin-bottom: 1.5rem;
+        }
+
+        .dashboard-card {
+            background: transparent;
+            border-right: 1px solid var(--border-color);
+            /* border-radius: var(--card-radius); */
+            padding: 0.8rem;
+            /* box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04); */
+        }
+
+        .dashboard-card h6 { margin-bottom: 0.09rem; }
+        .dashboard-value { font-size: 1.4rem; font-weight: 700; }
+
+        /* Color variants for stat cards */
+
+        .dashboard-card.deposit .dashboard-value { color: var(--success-color); }
+
+        .dashboard-card.withdrawal .dashboard-value { color: var(--danger-color); }
+
+
+        .dashboard-card.active-accounts .dashboard-value { color: var(--warning-color); }
+
+
+        .dashboard-card.total-balance .dashboard-value { color: var(--primary-color); }
+    </style>
+
+    <div class="dashboard-header">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+                <h1 class="dashboard-title">Accounts Dashboard</h1>
+                <p class="dashboard-subtitle" style="margin:0">Savings account statistics and pending account approvals.</p>
+            </div>
+            <div>
+                <a href="{% url 'transactions:transactions_dashboard' %}" class="btn btn-outline-light btn-sm">Transactions</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="dashboard-card deposit">
+            <h6>Total Deposits</h6>
+            <div class="dashboard-value">UGX {{ total_deposits|floatformat:2|intcomma }}</div>
+            <div class="text-muted small">Completed savings deposits</div>
+        </div>
+
+        <div class="dashboard-card withdrawal">
+            <h6>Total Withdrawals</h6>
+            <div class="dashboard-value">UGX {{ total_withdrawals|floatformat:2|intcomma }}</div>
+            <div class="text-muted small">Completed savings withdrawals</div>
+        </div>
+
+        <div class="dashboard-card active-accounts">
+            <h6>Active Accounts</h6>
+            <div class="dashboard-value">{{ active_accounts }}</div>
+            <div class="text-muted small">Open savings accounts</div>
+        </div>
+
+        <div class="dashboard-card total-balance">
+            <h6>Total Savings Balance</h6>
+            <div class="dashboard-value">UGX {{ total_savings_balance|floatformat:2|intcomma }}</div>
+            <div class="text-muted small">Across all savings accounts</div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-9">
+            <div class="card p-3">
+                <h6>Recent Savings Accounts</h6>
+                <table class="table table-sm mt-2">
+                    <thead>
+                        <tr>
+                            <th>Account</th>
+                            <th>Member</th>
+                            <th>Type</th>
+                            <th class="text-end">Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for acc in recent_accounts %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'transactions:savings_account_detail' acc.pk %}">{{ acc.account_number }}</a>
+                            </td>
+                            <td>{{ acc.member.get_full_name }}</td>
+                            <td>{{ acc.get_account_type_display }}</td>
+                            <td class="text-end">UGX {{ acc.current_balance|floatformat:2|intcomma }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted">No accounts found</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="col-lg-3">
+            <div class="card p-3">
+                <h6>Pending Member Accounts</h6>
+                <div id="approveModalContainer"></div>
+                <ul class="list-group list-group-flush mt-2">
+                    {% for m in pending_members %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="fw-bold">{{ m.get_full_name }}</div>
+                            <div class="text-muted small">{{ m.member_number }} · {{ m.email }} · {{ m.phone }}</div>
+                        </div>
+                        <div>
+                            <button class="btn btn-sm btn-primary open-approve-member" data-pk="{{ m.pk }}">Approve</button>
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="list-group-item text-center text-muted">No pending member accounts</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.open-approve-member').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const pk = this.dataset.pk;
+            const url = `/accounts/ajax/${pk}/approve/`;
+            fetch(url)
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('approveModalContainer').innerHTML = html;
+                    const modalEl = document.getElementById('approveMemberModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                })
+                .catch(err => { console.error(err); alert('Error loading approve modal'); });
+        });
+    });
+});
+</script>
+{% endblock %}

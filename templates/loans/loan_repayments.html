@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Loan Repayments - {{ loan.loan_number }}{% endblock %}
+
+{% block page_title %}Loan Repayment History{% endblock %}
+
+{% block page_actions %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal">
+    <i class="bi bi-arrow-repeat"></i> Record Repayment
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Loan Summary -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Loan Details</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <h6 class="text-muted">Loan Number</h6>
+                            <p class="fw-bold">{{ loan.loan_number }}</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h6 class="text-muted">Member</h6>
+                            <p class="fw-bold">
+                                <a href="{% url 'members:member_detail' loan.member.member_number %}">
+                                    {{ loan.member.get_full_name }}
+                                </a>
+                            </p>
+                        </div>
+                        <div class="col-md-3">
+                            <h6 class="text-muted">Loan Product</h6>
+                            <p class="fw-bold">{{ loan.loan_product.name }}</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h6 class="text-muted">Status</h6>
+                            <p>
+                                {% if loan.status == 'disbursed' or loan.status == 'active' %}
+                                <span class="badge bg-success">Active</span>
+                                {% elif loan.status == 'completed' %}
+                                <span class="badge bg-secondary">Completed</span>
+                                {% else %}
+                                <span class="badge bg-warning">{{ loan.status|title }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Summary -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6>Approved Amount</h6>
+                    <h4>UGX {{ loan.approved_amount|floatformat:0|intcomma }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6>Total Paid</h6>
+                    <h4>UGX {{ loan.total_paid|default:0|floatformat:0|intcomma }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h6>Outstanding Balance</h6>
+                    <h4>UGX {{ loan.outstanding_balance|default:0|floatformat:0|intcomma }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6>Monthly Installment</h6>
+                    <h4>UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Repayment Progress -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="mb-3">Repayment Progress</h6>
+                    <div class="progress" style="height: 30px;">
+                        {% if loan.approved_amount > 0 %}
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {% widthratio loan.total_paid loan.approved_amount 100 %}%">
+                            {% widthratio loan.total_paid loan.approved_amount 100 %}% Paid
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="row mt-3 text-center">
+                        <div class="col-4">
+                            <small class="text-muted">Start Date</small>
+                            <p class="mb-0 fw-bold">{{ loan.disbursement_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">Expected Completion</small>
+                            <p class="mb-0 fw-bold">{{ loan.expected_completion_date|date:"M d, Y" }}</p>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">Months Remaining</small>
+                            <p class="mb-0 fw-bold">{{ loan.repayment_period_months }} months</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Repayment History Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Repayment History</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Transaction Number</th>
+                                    <th>Amount Paid</th>
+                                    <th>Payment Method</th>
+                                    <th>Balance Before</th>
+                                    <th>Balance After</th>
+                                    <th>Processed By</th>
+                                    <th>Reference</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for repayment in repayments %}
+                                <tr>
+                                    <td>{{ repayment.transaction_date|date:"M d, Y" }}</td>
+                                    <td class="font-monospace">{{ repayment.transaction_number }}</td>
+                                    <td class="fw-bold text-success">UGX {{ repayment.amount|floatformat:0|intcomma }}</td>
+                                    <td>
+                                        <span class="badge bg-secondary">{{ repayment.get_payment_method_display }}</span>
+                                    </td>
+                                    <td>UGX {{ repayment.balance_before|floatformat:0|intcomma }}</td>
+                                    <td>UGX {{ repayment.balance_after|floatformat:0|intcomma }}</td>
+                                    <td>{{ repayment.processed_by.get_full_name }}</td>
+                                    <td>{{ repayment.reference_number|default:"-" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted py-4">
+                                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                        No repayments recorded yet
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            {% if repayments %}
+                            <tfoot class="table-light">
+                                <tr class="fw-bold">
+                                    <td colspan="2">TOTAL REPAYMENTS</td>
+                                    <td class="text-success">UGX {{ loan.total_paid|default:0|floatformat:0|intcomma }}</td>
+                                    <td colspan="5"></td>
+                                </tr>
+                            </tfoot>
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <a href="{% url 'loans:loan_detail' loan.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Back to Loan Details
+                            </a>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal">
+                                <i class="bi bi-plus-circle"></i> Record New Repayment
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include SACCO modals -->
+{% include 'modals/sacco_modals.html' %}
+
+<script>
+// Pre-select this member and loan in the repayment modal when opened
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('loanRepaymentModal');
+    if (modal) {
+        modal.addEventListener('show.bs.modal', function() {
+            const memberSelect = document.getElementById('repaymentMemberSelect');
+            const loanSelect = document.getElementById('repaymentLoanSelect');
+            
+            if (memberSelect) {
+                memberSelect.value = '{{ loan.member.pk }}';
+                memberSelect.dispatchEvent(new Event('change'));
+            }
+            
+            // Wait a moment for loans to load, then select this loan
+            setTimeout(function() {
+                if (loanSelect) {
+                    loanSelect.value = '{{ loan.pk }}';
+                    loanSelect.dispatchEvent(new Event('change'));
+                }
+            }, 500);
+        });
+    }
+});
+</script>
+{% endblock %}

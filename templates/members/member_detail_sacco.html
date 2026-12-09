@@ -1,0 +1,1315 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}{{ member.get_full_name }} - Member Profile{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 1.25rem;
+        border-radius: 12px;
+        margin-bottom: 0.5rem;
+    }
+    
+    .profile-photo {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        border: 4px solid white;
+        object-fit: cover;
+    }
+    
+    .info-card {
+        /* background: white; */
+        border-radius: 7px;
+        padding: 0.15rem;
+        /* box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08); */
+        min-height: auto;
+        height: auto;
+    }
+    .info-card1 {
+        background: white;
+        border-radius: 5px;
+        padding: 0.75rem;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+        min-height: 130px;
+        height: auto;
+    }
+    
+    .info-row {
+        padding: 0.4rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .info-row:last-child {
+        border-bottom: none;
+    }
+    
+    .info-label {
+        color: #666;
+        font-size: 0.9rem;
+        margin-bottom: 0.25rem;
+    }
+    
+    .info-value {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .nav-pills .nav-link {
+        color: #666;
+        border-radius: 8px;
+    }
+    
+    .nav-pills .nav-link.active {
+        background: #1B5E96;
+    }
+    
+    .transaction-item {
+        padding: 1rem;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .transaction-item:hover {
+        background: #f8f9fa;
+    }
+
+    /* Transact Dropdown Styling */
+    .transact-dropdown {
+        position: relative;
+        display: block;
+        width: 100%;
+        max-width: 320px;
+    }
+
+    .transact-btn {
+        z-index: 10;
+    }
+
+    .transact-menu {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        left: 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+        background: white;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        padding: 0.4rem;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease, visibility 0.3s ease;
+        z-index: 1000;
+        min-width: 240px;
+        max-width: 100%;
+    }
+
+    .transact-dropdown:hover .transact-menu,
+    .transact-dropdown.open .transact-menu {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .transact-menu-item {
+        background: transparent;
+        border: 1px solid #dee2e6;
+        padding: 0.4rem 0.75rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.82rem;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        min-width: 0;
+        white-space: nowrap;
+    }
+
+    .transact-menu-item:hover {
+        background: #f8f9fa;
+        border-color: #0d6efd;
+        color: #0d6efd;
+    }
+
+    .transact-menu-item i {
+        font-size: 1rem;
+    }
+
+    /* New overview layout (matches loan-summary style) */
+    .overview-item { 
+        padding: 1rem;
+        min-height: auto;
+        /* display: flex; */
+        flex-direction: column;
+        justify-content: center;
+        border-right: 1px solid #e9eef3;
+        background: transparent !important;
+    }
+
+    .overview-cards .col-md-3:not(:first-child) {
+        /* border-right: 1px solid #e9eef3; */
+    }
+
+    .overview-label {
+        font-size: 0.7rem;
+        color: #6c757d;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 0.35rem;
+        /* font-weight: 700; */
+    }
+    
+
+    .overview-amount {
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .overview-sub {
+        font-size: 0.7rem;
+        margin-top: 0.25rem;
+        color: #6c757d;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="row align-items-center">
+            <div class="col-md-auto">
+                {% if member.photo %}
+                <img src="{{ member.photo.url }}" class="profile-photo" alt="{{ member.get_full_name }}">
+                {% else %}
+                <div class="profile-photo bg-secondary d-flex align-items-center justify-content-center" style="font-size: 3rem;">
+                    {{ member.first_name.0 }}{{ member.last_name.0 }}
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md">
+                <h1 class="h2 mb-2">{{ member.get_full_name }}</h1>
+                <p class="mb-2 opacity-75">
+                    <i class="fas fa-id-card"></i> Member #{{ member.member_number }} | Account #{{ member.account_number }} | 
+                    <i class="fas fa-user-tag"></i> {{ member.get_member_type_display }} | 
+                    <i class="fas fa-calendar"></i> Since {{ member.registration_date|date:"M Y" }}
+                </p>
+                <div>
+                    <span class="badge bg-light text-dark">
+                        <i class="fas fa-circle text-success"></i> {{ member.get_membership_status_display }}
+                    </span>
+                    {% if member.can_guarantee_loans %}
+                    <span class="badge bg-warning">
+                        <i class="fas fa-shield-alt"></i> Guarantor
+                    </span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="col-md-auto">
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <div class="btn-group gap-2" role="group">
+                        <button type="button" class="btn btn-light btn-sm editMemberBtn" data-member-id="{{ member.pk }}">
+                            <i class="fas fa-edit"></i> Edit Profile
+                        </button>
+                        {% comment %}
+                        <a href="{% url 'members:member_statement' member.member_number %}" class="btn btn-light">
+                            <i class="fas fa-file-alt"></i> View Statement
+                        </a>
+                        {% endcomment %}
+                        <a href="{% url 'members:member_details_print' member.member_number %}" class="btn btn-light btn-sm">
+                            <i class="fas fa-file-alt"></i> Print Details
+                        </a>
+                        <button type="button" class="btn btn-light btn-sm" onclick="window.open('{% url 'members:member_details_print' member.member_number %}?print=1', '_blank')">
+                            <i class="fas fa-print"></i> Print Profile
+                        </button>
+                        <button type="button" class="btn btn-light btn-sm" onclick="window.open('{% url 'members:member_statement_staff_print' member.member_number %}?print=1', '_blank')">
+                            <i class="fas fa-file-invoice"></i> Print Statement
+                        </button>
+                        {% if member.email %}
+                        <form method="post" action="{% url 'members:member_send_credentials' member.member_number %}" class="d-inline"
+                              onsubmit="return confirm('{% if portal_user %}Resend{% else %}Send{% endif %} login credentials to {{ member.email|escapejs }}? A new temporary password will be generated.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-light btn-sm">
+                                <i class="fas fa-paper-plane"></i> {% if portal_user %}Resend{% else %}Send{% endif %} Login Credentials
+                            </button>
+                        </form>
+                        {% if portal_user %}
+                        <form method="post" action="{% url 'members:member_reset_password' member.member_number %}" class="d-inline"
+                              onsubmit="return confirm('Reset the portal password for {{ member.get_full_name|escapejs }}? The current password will stop working.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-light btn-sm">
+                                <i class="fas fa-key"></i> Reset Password
+                            </button>
+                        </form>
+                        {% endif %}
+                        {% else %}
+                        <button type="button" class="btn btn-light btn-sm" disabled title="Add an email address to enable portal login">
+                            <i class="fas fa-paper-plane"></i> Send Login Credentials
+                        </button>
+                        {% endif %}
+                    </div>
+                    <!-- Transact Button with Dropdown Menu -->
+                    <div class="transact-dropdown" style="width: 100%;">
+                        <button type="button" class="btn btn-primary btn-sm transact-btn w-100" data-member-id="{{ member.pk }}" style="text-align: center;">
+                            <i class="fas fa-exchange-alt"></i> Transact
+                        </button>
+                        <div class="transact-menu">
+                            <button type="button" class="transact-menu-item deposit-btn" data-member-id="{{ member.pk }}" data-action="deposit">
+                                <i class="fas fa-plus-circle"></i> Deposit
+                            </button>
+                            <button type="button" class="transact-menu-item withdraw-btn" data-member-id="{{ member.pk }}" data-action="withdraw">
+                                <i class="fas fa-minus-circle"></i> Withdraw
+                            </button>
+                            <button type="button" class="transact-menu-item share-purchase-btn" data-member-id="{{ member.pk }}" data-action="share_purchase">
+                                <i class="fas fa-certificate"></i> Buy Share
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Financial Overview (new layout) -->
+    <div class="row g-0 overview-cards mb-1 rounded">
+        <div class="col-md-3">
+            <div class="overview-item">
+                <div class="overview-label">Total Shares</div>
+                <div class="overview-amount text-primary">UGX {{ member.share_value|floatformat:0 }}</div>
+                <div class="overview-sub">Total Shares • {{ member.total_shares }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="overview-item">
+                <div class="overview-label">Total Savings</div>
+                <div class="overview-amount text-success">UGX {{ member.total_savings|floatformat:0 }}</div>
+                <div class="overview-sub text-success">DEPOSIT</div>
+                <!-- <div class="overview-sub"><button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#savingsDepositModal">Deposit</button></div> -->
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="overview-item">
+                <div class="overview-label">Active Loans</div>
+                <div class="overview-amount text-warning">{{ active_loans }}</div>
+                <div class="overview-sub text-danger">Outstanding: UGX {{ total_outstanding|floatformat:0 }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="overview-item" STYLE="border-right: none;">
+                <div class="overview-label">Monthly Income</div>
+                <div class="overview-amount text-info">UGX {{ monthly_income|floatformat:0 }}</div>
+                <div class="overview-sub">{{ member.occupation|default:"Not specified" }}</div>
+            </div>
+        </div>
+    </div>
+
+    {% if savings_accounts and savings_accounts.count > 0 %}
+    <div class="row mb-3">
+        
+    </div>
+    {% endif %}
+
+    <!-- Tabbed Content -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="info-card1">
+                <ul class="nav nav-pills mb-3" id="memberTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="personal-tab" data-bs-toggle="pill" data-bs-target="#personal" type="button">
+                            <i class="fas fa-user"></i> Personal Info
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="loans-tab" data-bs-toggle="pill" data-bs-target="#loans" type="button">
+                            <i class="fas fa-coins"></i> Loans ({{ loans.count }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="accounts-tab" data-bs-toggle="pill" data-bs-target="#accounts" type="button">
+                            <i class="fas fa-wallet"></i> Accounts ({{ savings_accounts.count }})
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="transactions-tab" data-bs-toggle="pill" data-bs-target="#transactions" type="button">
+                            <i class="fas fa-exchange-alt"></i> Transactions
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="dividends-tab" data-bs-toggle="pill" data-bs-target="#dividends" type="button">
+                            <i class="fas fa-coins"></i> Dividends
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="guarantor-tab" data-bs-toggle="pill" data-bs-target="#guarantor" type="button">
+                            <i class="fas fa-shield-alt"></i> Guarantor Info
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="documents-tab" data-bs-toggle="pill" data-bs-target="#documents" type="button">
+                            <i class="fas fa-file"></i> Documents
+                        </button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content" id="memberTabContent">
+                    <!-- Personal Info Tab -->
+                    <div class="tab-pane fade show active" id="personal" role="tabpanel">
+                        <div class="row g-3">
+                            <!-- Column 1: Basic Information -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-user-circle"></i> Basic Information</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Full Name</div>
+                                    <div class="info-value">{{ member.get_full_name }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Date of Birth</div>
+                                    <div class="info-value">{{ member.date_of_birth|date:"F d, Y" }} ({{ member.age }} years)</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Gender</div>
+                                    <div class="info-value">{{ member.get_gender_display }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Marital Status</div>
+                                    <div class="info-value">{{ member.get_marital_status_display|default:"Not specified" }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">National ID</div>
+                                    <div class="info-value">{{ member.national_id }}</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Column 2: Contact Information -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-phone"></i> Contact Information</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Phone</div>
+                                    <div class="info-value">{{ member.phone }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Alternate Phone</div>
+                                    <div class="info-value">{{ member.alternate_phone|default:"Not provided" }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Email</div>
+                                    <div class="info-value">{{ member.email|default:"Not provided" }}</div>
+                                </div>
+                                
+                                <h6 class="text-primary mb-3 mt-4" style="font-weight: 600;"><i class="fas fa-map-marker-alt"></i> Address</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Address</div>
+                                    <div class="info-value" style="font-size: 0.9rem;">
+                                        {{ member.address_line1 }}<br>
+                                        {% if member.address_line2 %}<span style="display: block;">{{ member.address_line2 }}</span>{% endif %}
+                                        <span style="display: block;">{{ member.city }}, {{ member.district }}</span>
+                                        {% if member.village %}<span style="display: block;">{{ member.village }}, {{ member.country }}</span>{% else %}<span style="display: block;">{{ member.country }}</span>{% endif %}
+                                        {% if member.postal_code %}<span style="display: block;">Postal Code: {{ member.postal_code }}</span>{% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Column 3: Employment -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-briefcase"></i> Employment</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Occupation</div>
+                                    <div class="info-value">{{ member.occupation|default:"Not specified" }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Employer</div>
+                                    <div class="info-value">{{ member.employer|default:"Not specified" }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Monthly Income</div>
+                                    <div class="info-value">UGX {{ member.monthly_income|floatformat:0 }}</div>
+                                </div>
+                            </div>
+                            
+                            <!-- Column 4: Next of Kin -->
+                            <div class="col-lg-3">
+                                <h6 class="text-primary mb-3" style="font-weight: 600;"><i class="fas fa-user-friends"></i> Next of Kin</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Name</div>
+                                    <div class="info-value">{{ member.next_of_kin_name }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Relationship</div>
+                                    <div class="info-value">{{ member.next_of_kin_relationship }}</div>
+                                </div>
+                                <div class="info-row">
+                                    <div class="info-label">Phone</div>
+                                    <div class="info-value">{{ member.next_of_kin_phone }}</div>
+                                </div>
+                                {% if member.next_of_kin_address %}
+                                <div class="info-row">
+                                    <div class="info-label">Address</div>
+                                    <div class="info-value" style="font-size: 0.9rem;">{{ member.next_of_kin_address }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Loans Tab -->
+                    <div class="tab-pane fade" id="loans" role="tabpanel">
+                        {% if loans %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Loan #</th>
+                                        <th>Product</th>
+                                        <th>Amount</th>
+                                        <th>Outstanding</th>
+                                        <th>Status</th>
+                                        <th>Application Date</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for loan in loans %}
+                                    <tr>
+                                        <td><strong>{{ loan.loan_number }}</strong></td>
+                                        <td>{{ loan.loan_product.name }}</td>
+                                        <td>UGX {{ loan.approved_amount|floatformat:0 }}</td>
+                                        <td class="text-danger fw-bold">UGX {{ loan.outstanding_balance|floatformat:0 }}</td>
+                                        <td><span class="badge bg-{{ loan.status_color }}">{{ loan.get_status_display }}</span></td>
+                                        <td>{{ loan.application_date|date:"M d, Y" }}</td>
+                                        <td>
+                                            <a href="{% url 'loans:loan_detail' loan.pk %}" class="btn btn-sm btn-outline-primary">
+                                                View
+                                            </a>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-inbox fa-3x mb-3"></i>
+                            <p>No loans yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Accounts Tab -->
+                    <div class="tab-pane fade" id="accounts" role="tabpanel">
+                        {% if savings_accounts and savings_accounts.count %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Account #</th>
+                                        <th>Account Type</th>
+                                        <th>Balance</th>
+                                        <th>Available</th>
+                                        <th>Status</th>
+                                        <th>Opened</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for account in savings_accounts %}
+                                    <tr>
+                                        <td><strong><a href="{% url 'transactions:savings_account_detail' account.pk %}">{{ account.account_number }}</a></strong></td>
+                                        <td>{{ account.get_account_type_display }}</td>
+                                        <td>UGX {{ account.current_balance|floatformat:0 }}</td>
+                                        <td>UGX {{ account.available_balance|floatformat:0 }}</td>
+                                        <td>{{ account.get_status_display }}</td>
+                                        <td>{{ account.opening_date|date:"M d, Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-5 text-muted">
+                            <i class="fas fa-wallet fa-3x mb-3"></i>
+                            <p>No savings accounts yet</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Transactions Tab -->
+                    <div class="tab-pane fade" id="transactions" role="tabpanel">
+                        <!-- Filters -->
+                        <div class="card mb-4">
+                            <div class="card-body">
+                                <h6 class="mb-3">Filter Transactions</h6>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label">Transaction Type</label>
+                                        <select class="form-select form-select-sm" id="typeFilter">
+                                            <option value="">All Types</option>
+                                            <option value="share_purchase">Share Purchase</option>
+                                            <option value="savings_deposit">Savings Deposit</option>
+                                            <option value="savings_withdrawal">Savings Withdrawal</option>
+                                            <option value="loan_repayment">Loan Repayment</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Status</label>
+                                        <select class="form-select form-select-sm" id="statusFilter">
+                                            <option value="">All Status</option>
+                                            <option value="completed">Completed</option>
+                                            <option value="pending">Pending</option>
+                                            <option value="failed">Failed</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Sort By</label>
+                                        <select class="form-select form-select-sm" id="sortFilter">
+                                            <option value="date_desc">Newest First</option>
+                                            <option value="date_asc">Oldest First</option>
+                                            <option value="amount_desc">Amount (High to Low)</option>
+                                            <option value="amount_asc">Amount (Low to High)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-12">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="resetFiltersBtn">
+                                            <i class="fas fa-redo"></i> Reset Filters
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Transactions Table -->
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover" id="transactionsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Type</th>
+                                        <th>Description</th>
+                                        <th class="text-end">Amount</th>
+                                        <th class="text-end">Balance</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% if transactions %}
+                                        {% for transaction in transactions %}
+                                        <tr class="transaction-row" data-type="{{ transaction.transaction_type }}" data-status="{{ transaction.status }}" data-amount="{{ transaction.amount }}">
+                                            <td>
+                                                <small>{{ transaction.transaction_date|date:"M d, Y" }}</small><br>
+                                                <small class="text-muted">{{ transaction.transaction_date|time:"H:i" }}</small>
+                                            </td>
+                                            <td>
+                                                <small class="badge bg-info">{{ transaction.get_transaction_type_display }}</small>
+                                            </td>
+                                            <td>
+                                                {% if transaction.description %}
+                                                    <small>{{ transaction.description }}</small>
+                                                {% else %}
+                                                    <small class="text-muted">-</small>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end fw-semibold">
+                                                <span class="{% if transaction.is_credit %}text-success{% else %}text-danger{% endif %}">
+                                                    {% if transaction.is_credit %}+{% else %}-{% endif %}UGX {{ transaction.amount|floatformat:0|intcomma }}
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <small>UGX {{ transaction.balance_after|floatformat:0|intcomma }}</small>
+                                            </td>
+                                            <td>
+                                                {% if transaction.status == 'completed' %}
+                                                    <span class="badge bg-success"><i class="fas fa-check-circle"></i> Completed</span>
+                                                {% elif transaction.status == 'pending' %}
+                                                    <span class="badge bg-warning"><i class="fas fa-clock"></i> Pending</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">{{ transaction.get_status_display }}</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center py-5 text-muted">
+                                            <i class="fas fa-inbox fa-2x mb-2"></i>
+                                            <p>No transactions yet</p>
+                                        </td>
+                                    </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {% if all_transactions.count > 20 %}
+                        <div class="text-center mt-3">
+                            <a href="{% url 'transactions:member_transactions' member.member_number %}" class="btn btn-outline-primary btn-sm">
+                                View All {{ all_transactions.count }} Transactions
+                            </a>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Dividends Tab -->
+                    <div class="tab-pane fade" id="dividends" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="info-card text-center">
+                                    <div class="text-warning" style="font-size: 1.5rem;"><i class="fas fa-coins"></i></div>
+                                    <div style="font-size: 1.25rem; font-weight: 600; margin-top: 0.25rem;">UGX {{ total_dividends_received|floatformat:0 }}</div>
+                                    <div class="text-muted">Total Dividends Received</div>
+                                </div>
+                            </div>
+                            <div class="col-12 mt-3">
+                                <div class="card">
+                                    <div class="card-header">Dividend Payouts</div>
+                                    <div class="card-body p-0">
+                                        <table class="table table-sm mb-0">
+                                            <thead>
+                                                <tr><th>#</th><th>Period</th><th>Available Profit</th><th>Amount</th><th>Paid</th><th>Transaction</th></tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for p in dividend_payouts %}
+                                                <tr>
+                                                    <td>{{ forloop.counter }}</td>
+                                                    <td>{% if p.dividend %}{{ p.dividend.period_start }} → {{ p.dividend.period_end }}{% else %}—{% endif %}</td>
+                                                    <td>{% if p.dividend %}UGX {{ p.dividend.calculate_available_profit|floatformat:0 }}{% else %}—{% endif %}</td>
+                                                    <td>UGX {{ p.amount|floatformat:0 }}</td>
+                                                    <td>{% if p.paid %}<span class="badge bg-success">Yes</span>{% else %}<span class="badge bg-warning">No</span>{% endif %}</td>
+                                                    <td>{% if p.transaction %}<a href="{% url 'transactions:payment_detail' p.transaction.pk %}">{{ p.transaction.transaction_number }}</a>{% else %}—{% endif %}</td>
+                                                </tr>
+                                                {% empty %}
+                                                <tr><td colspan="6" class="text-center">No dividend payouts found for this member.</td></tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Guarantor Tab -->
+                    <div class="tab-pane fade" id="guarantor" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-shield-alt"></i> Guarantor Status</h6>
+                                <div class="info-row">
+                                    <div class="info-label">Can Guarantee Loans</div>
+                                    <div class="info-value">
+                                        {% if member.can_guarantee_loans %}
+                                        <span class="badge bg-success">Yes</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">No</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% if member.can_guarantee_loans %}
+                                <div class="info-row">
+                                    <div class="info-label">Maximum Guarantee Amount</div>
+                                    <div class="info-value">UGX {{ member.maximum_guarantee_amount|floatformat:0 }}</div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-users"></i> Loans Guaranteed</h6>
+                                {% if guaranteed_loans %}
+                                <ul class="list-group">
+                                    {% for loan in guaranteed_loans %}
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        {{ loan.member.get_full_name }} - {{ loan.loan_number }}
+                                        <span class="badge bg-primary rounded-pill">
+                                            UGX {{ loan.approved_amount|floatformat:0 }}
+                                        </span>
+                                    </li>
+                                    {% endfor %}
+                                </ul>
+                                {% else %}
+                                <p class="text-muted">No loans guaranteed</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Documents Tab -->
+                    <div class="tab-pane fade" id="documents" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-image"></i> Member Photo</h6>
+                                {% if member.photo %}
+                                <img src="{{ member.photo.url }}" class="img-fluid rounded" alt="Member Photo">
+                                {% else %}
+                                <p class="text-muted">No photo uploaded</p>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <h6 class="text-primary mb-3"><i class="fas fa-signature"></i> Signature</h6>
+                                {% if member.signature %}
+                                <img src="{{ member.signature.url }}" class="img-fluid rounded" alt="Signature">
+                                {% else %}
+                                <p class="text-muted">No signature uploaded</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        {% if member.notes %}
+                        <div class="mt-4">
+                            <h6 class="text-primary mb-3"><i class="fas fa-sticky-note"></i> Internal Notes</h6>
+                            <div class="alert alert-info">
+                                {{ member.notes }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Member Update Modal Container -->
+<div id="memberUpdateModalContainer"></div>
+<!-- Transaction Modals Container -->
+<div id="transactionModalsContainer"></div>
+
+<script>
+    // Initialize tabs
+    var triggerTabList = [].slice.call(document.querySelectorAll('#memberTabs button'))
+    triggerTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl)
+        
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault()
+            tabTrigger.show()
+        })
+    })
+    
+    // Handle member edit button
+    document.addEventListener('DOMContentLoaded', function() {
+        const editBtns = document.querySelectorAll('.editMemberBtn');
+        
+        editBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const memberId = this.getAttribute('data-member-id');
+                const modalUrl = `/members/ajax/${memberId}/update/`;
+                
+                // Load the modal content
+                fetch(modalUrl)
+                    .then(response => response.text())
+                    .then(html => {
+                        // Insert modal into page
+                        document.getElementById('memberUpdateModalContainer').innerHTML = html;
+                        
+                        // Show the modal
+                            const modalEl = document.getElementById('memberUpdateModal');
+                            const modal = new bootstrap.Modal(modalEl);
+                            modal.show();
+
+                            // Initialize submit handler for the injected modal
+                            const submitBtn = modalEl.querySelector('#memberUpdateSubmitBtn');
+                            const form = modalEl.querySelector('#memberUpdateForm');
+                            if (submitBtn && form) {
+                                submitBtn.addEventListener('click', function() {
+                                    const formData = new FormData(form);
+                                    const csrfTokenInput = form.querySelector('[name="csrfmiddlewaretoken"]');
+                                    const csrfToken = csrfTokenInput ? csrfTokenInput.value : '';
+
+                                    fetch(form.action || window.location.href, {
+                                        method: 'POST',
+                                        body: formData,
+                                        headers: {
+                                            'X-CSRFToken': csrfToken
+                                        }
+                                    })
+                                    .then(response => response.json())
+                                    .then(data => {
+                                        if (data.success) {
+                                            const alert = document.createElement('div');
+                                            alert.className = 'alert alert-success alert-dismissible fade show';
+                                            alert.innerHTML = `\n+                                            <i class="bi bi-check-circle"></i> ${data.message}\n+                                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>\n+                                        `;
+                                            document.body.insertBefore(alert, document.body.firstChild);
+                                            modal.hide();
+                                            setTimeout(() => { location.reload(); }, 1000);
+                                        } else {
+                                            let errorMessage = 'Error updating member:';
+                                            if (data.errors) {
+                                                for (let field in data.errors) {
+                                                    errorMessage += `\n- ${field}: ${data.errors[field].join(', ')}`;
+                                                }
+                                            }
+                                            alert(errorMessage);
+                                        }
+                                    })
+                                    .catch(error => {
+                                        console.error('Error:', error);
+                                        alert('An error occurred while updating the member.');
+                                    });
+                                });
+                            }
+                    })
+                    .catch(error => {
+                        console.error('Error loading member update modal:', error);
+                        alert('Error loading member update form');
+                    });
+            });
+        });
+
+        // Transaction Filtering
+        const typeFilter = document.getElementById('typeFilter');
+        const statusFilter = document.getElementById('statusFilter');
+        const sortFilter = document.getElementById('sortFilter');
+        const resetBtn = document.getElementById('resetFiltersBtn');
+        const tableBody = document.querySelector('#transactionsTable tbody');
+        
+        function filterTransactions() {
+            const selectedType = typeFilter.value;
+            const selectedStatus = statusFilter.value;
+            const selectedSort = sortFilter.value;
+            
+            // Get all rows
+            let rows = Array.from(document.querySelectorAll('.transaction-row'));
+            
+            // Filter by type
+            if (selectedType) {
+                rows = rows.filter(row => row.getAttribute('data-type') === selectedType);
+            }
+            
+            // Filter by status
+            if (selectedStatus) {
+                rows = rows.filter(row => row.getAttribute('data-status') === selectedStatus);
+            }
+            
+            // Sort
+            if (selectedSort === 'date_asc') {
+                rows.sort((a, b) => {
+                    const dateA = new Date(a.getAttribute('data-date') || 0);
+                    const dateB = new Date(b.getAttribute('data-date') || 0);
+                    return dateA - dateB;
+                });
+            } else if (selectedSort === 'amount_desc') {
+                rows.sort((a, b) => parseFloat(b.getAttribute('data-amount')) - parseFloat(a.getAttribute('data-amount')));
+            } else if (selectedSort === 'amount_asc') {
+                rows.sort((a, b) => parseFloat(a.getAttribute('data-amount')) - parseFloat(b.getAttribute('data-amount')));
+            }
+            
+            // Update table
+            tableBody.innerHTML = '';
+            if (rows.length > 0) {
+                rows.forEach(row => {
+                    tableBody.appendChild(row.cloneNode(true));
+                });
+            } else {
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center py-3 text-muted">No transactions match your filters</td></tr>';
+            }
+        }
+        
+        if (typeFilter) typeFilter.addEventListener('change', filterTransactions);
+        if (statusFilter) statusFilter.addEventListener('change', filterTransactions);
+        if (sortFilter) sortFilter.addEventListener('change', filterTransactions);
+        
+        if (resetBtn) {
+            resetBtn.addEventListener('click', function() {
+                typeFilter.value = '';
+                statusFilter.value = '';
+                sortFilter.value = 'date_desc';
+                filterTransactions();
+            });
+        }
+
+        function showTransactionAlert(message, type = 'success') {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-dismissible fade show`;
+            alert.innerHTML = `
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i> ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.insertBefore(alert, document.body.firstChild);
+        }
+
+        function attachTransactionModalHandlers(modalContainer) {
+            if (!modalContainer) return;
+
+            const forms = modalContainer.querySelectorAll('#depositForm, #withdrawalForm, #sharePurchaseForm');
+            forms.forEach(form => {
+                form.addEventListener('submit', function(e) {
+                    e.preventDefault();
+
+                    const formData = new FormData(this);
+                    const submitBtn = this.querySelector('button[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.dataset.originalText = submitBtn.innerHTML;
+                        submitBtn.disabled = true;
+                        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+                    }
+
+                    fetch(this.action, {
+                        method: 'POST',
+                        body: formData,
+                        headers: {
+                            'X-CSRFToken': formData.get('csrfmiddlewaretoken')
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showTransactionAlert(data.message, 'success');
+                            const modalElement = this.closest('.modal');
+                            if (modalElement) {
+                                bootstrap.Modal.getInstance(modalElement)?.hide();
+                            }
+                            setTimeout(() => location.reload(), 1000);
+                        } else {
+                            alert(data.message || 'Error processing transaction');
+                            if (submitBtn) {
+                                submitBtn.disabled = false;
+                                submitBtn.innerHTML = submitBtn.dataset.originalText || submitBtn.textContent.trim();
+                            }
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Transaction submit error:', error);
+                        alert('An error occurred while processing the transaction.');
+                        if (submitBtn) {
+                            submitBtn.disabled = false;
+                            submitBtn.innerHTML = submitBtn.dataset.originalText || submitBtn.textContent.trim();
+                        }
+                    });
+                });
+            });
+
+            const amountInputs = modalContainer.querySelectorAll('#numberOfShares, #pricePerShare');
+            const totalAmountInput = modalContainer.querySelector('#totalAmount');
+            if (amountInputs.length && totalAmountInput) {
+                function calculateTotal() {
+                    const numberOfShares = parseFloat(modalContainer.querySelector('#numberOfShares')?.value) || 0;
+                    const pricePerShare = parseFloat(modalContainer.querySelector('#pricePerShare')?.value) || 0;
+                    const total = numberOfShares * pricePerShare;
+                    totalAmountInput.value = total.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+                }
+
+                amountInputs.forEach(input => input.addEventListener('input', calculateTotal));
+                calculateTotal();
+            }
+        }
+
+        // Transaction Action Buttons
+        const memberId = '{{ member.pk }}';
+        const transactDropdown = document.querySelector('.transact-dropdown');
+        const transactBtn = transactDropdown?.querySelector('.transact-btn');
+
+        if (transactBtn) {
+            transactBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                transactDropdown.classList.toggle('open');
+            });
+
+            document.addEventListener('click', function() {
+                transactDropdown.classList.remove('open');
+            });
+
+            transactDropdown.addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        }
+
+        // Attach direct listeners to transact menu items
+        const transactMenuItems = document.querySelectorAll('.transact-menu-item');
+        transactMenuItems.forEach(function(item) {
+            item.addEventListener('click', function(e) {
+                const action = item.dataset.action;
+                if (!action) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+                transactDropdown?.classList.remove('open');
+
+                if (action === 'deposit') {
+                    loadTransactionModal('deposit', memberId);
+                } else if (action === 'withdraw') {
+                    loadTransactionModal('withdraw', memberId);
+                } else if (action === 'share_purchase') {
+                    loadTransactionModal('share_purchase', memberId);
+                }
+
+                return false;
+            });
+        });
+
+        function loadTransactionModal(transactionType, memberId) {
+            let url = '';
+            
+            if (transactionType === 'deposit') {
+                url = '{% url "transactions:savings_deposit_ajax" %}';
+            } else if (transactionType === 'withdraw') {
+                url = '{% url "transactions:savings_withdrawal_ajax" %}';
+            } else if (transactionType === 'share_purchase') {
+                url = '{% url "transactions:share_purchase_ajax" %}';
+            }
+
+            console.log('Loading transaction modal:', transactionType, 'URL:', url);
+
+            if (url) {
+                // Add member parameter to URL
+                const separator = url.includes('?') ? '&' : '?';
+                const fullUrl = url + separator + 'member=' + memberId;
+                
+                console.log('Full URL:', fullUrl);
+                
+                // Load modal via fetch
+                fetch(fullUrl, {
+                    method: 'GET'
+                })
+                .then(response => {
+                    console.log('Response status:', response.status);
+                    if (!response.ok) {
+                        throw new Error('Network response was not ok: ' + response.status);
+                    }
+                    return response.text();
+                })
+                .then(html => {
+                    console.log('HTML received, length:', html.length);
+                    document.getElementById('transactionModalsContainer').innerHTML = html;
+                    // Ensure transaction modal forms are initialized after injection
+                    try {
+                        initializeTransactionModal(document.getElementById('transactionModalsContainer'));
+                    } catch (e) {
+                        console.warn('initializeTransactionModal not defined, attaching handlers directly');
+                        // Fallback: attach handlers directly
+                        attachTransactionFormHandlers(document.getElementById('transactionModalsContainer'));
+                    }
+                    
+                    // Show the modal - find the first modal in the loaded HTML
+                    const modalElement = document.getElementById('transactionModalsContainer').querySelector('.modal');
+
+            // Helper: attach form handlers for any transaction forms inside the given container
+            function attachTransactionFormHandlers(container) {
+                if (!container) return;
+
+                // Deposit form
+                const depositForm = container.querySelector('#depositForm');
+                if (depositForm) {
+                    depositForm.addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        const formData = new FormData(this);
+                        const submitBtn = depositForm.querySelector('button[type="submit"]');
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...'; }
+                        fetch(this.action, { method: 'POST', body: formData, headers: { 'X-CSRFToken': formData.get('csrfmiddlewaretoken') } })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.success) {
+                                    const alert = document.createElement('div');
+                                    alert.className = 'alert alert-success alert-dismissible fade show';
+                                    alert.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+                                    document.body.insertBefore(alert, document.body.firstChild);
+                                    const modalEl = container.querySelector('#depositModal');
+                                    if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+                                    setTimeout(() => location.reload(), 1000);
+                                } else {
+                                    alert(data.message || 'Error recording deposit');
+                                    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Deposit'; }
+                                }
+                            })
+                            .catch(error => { console.error('Error:', error); alert('An error occurred while recording the deposit'); if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Deposit'; } });
+                    });
+                }
+
+                // Withdrawal form
+                const withdrawalForm = container.querySelector('#withdrawalForm');
+                if (withdrawalForm) {
+                    withdrawalForm.addEventListener('submit', function(e) {
+                        e.preventDefault();
+                        // Require selecting an account for withdrawals
+                        const withdrawalAccountSel = withdrawalForm.querySelector('#withdrawalAccountId');
+                        if (withdrawalAccountSel && !withdrawalAccountSel.value) {
+                            alert('Please select an active savings account to withdraw from.');
+                            return;
+                        }
+                        const formData = new FormData(this);
+                        const submitBtn = withdrawalForm.querySelector('button[type="submit"]');
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...'; }
+                        fetch(this.action, { method: 'POST', body: formData, headers: { 'X-CSRFToken': formData.get('csrfmiddlewaretoken') } })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.success) {
+                                    const alert = document.createElement('div');
+                                    alert.className = 'alert alert-success alert-dismissible fade show';
+                                    alert.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+                                    document.body.insertBefore(alert, document.body.firstChild);
+                                    const modalEl = container.querySelector('#withdrawalModal');
+                                    if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+                                    setTimeout(() => location.reload(), 1000);
+                                } else {
+                                    alert(data.message || 'Error recording withdrawal');
+                                    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Withdrawal'; }
+                                }
+                            })
+                            .catch(error => { console.error('Error:', error); alert('An error occurred while recording the withdrawal'); if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Record Withdrawal'; } });
+                    });
+                }
+
+                // Share purchase form - with dynamic total calculation and payment method toggle
+                const shareForm = container.querySelector('#sharePurchaseForm');
+                if (shareForm) {
+                    const numberOfShares = shareForm.querySelector('#numberOfShares');
+                    const pricePerShare = shareForm.querySelector('#pricePerShare');
+                    const totalAmountField = shareForm.querySelector('#totalAmount');
+                    const paymentMethodSel = shareForm.querySelector('#paymentMethod');
+                    const fromSavingsSel = shareForm.querySelector('#fromSavingsAccount');
+                    const deductGroup = shareForm.querySelector('#deductFromSavingsGroup');
+                    const insufficientMsg = shareForm.querySelector('#insufficientBalanceMsg');
+                    const savingsHelpText = shareForm.querySelector('#savingsHelpText');
+
+                    // Calculate total amount
+                    function calculateTotal() {
+                        const shares = parseFloat(numberOfShares?.value) || 0;
+                        const price = parseFloat(pricePerShare?.value) || 0;
+                        const total = shares * price;
+                        if (totalAmountField) {
+                            totalAmountField.value = total.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0});
+                        }
+                        updateSavingsOptions(total);
+                    }
+
+                    // Update which savings accounts can cover the total
+                    function updateSavingsOptions(total) {
+                        if (!fromSavingsSel) return;
+                        const totalAmount = parseFloat(total) || 0;
+                        let anyAccountAvailable = false;
+
+                        Array.from(fromSavingsSel.options).forEach(opt => {
+                            if (!opt.value) return; // skip placeholder
+                            // Use available_balance, but fallback to current_balance if zero
+                            let available = parseFloat(opt.dataset.available) || 0;
+                            if (available === 0) {
+                                available = parseFloat(opt.dataset.current) || 0;
+                            }
+                            const canCover = available >= totalAmount;
+                            opt.disabled = !canCover;
+                            if (canCover) anyAccountAvailable = true;
+                        });
+
+                        // Enable/disable savings payment option
+                        if (paymentMethodSel) {
+                            const savingsOption = Array.from(paymentMethodSel.options).find(o => o.value === 'savings');
+                            if (savingsOption) savingsOption.disabled = !anyAccountAvailable;
+                        }
+
+                        // Show/hide messages
+                        if (!anyAccountAvailable && totalAmount > 0) {
+                            if (insufficientMsg) insufficientMsg.style.display = '';
+                            if (savingsHelpText) savingsHelpText.style.display = 'none';
+                        } else if (anyAccountAvailable && paymentMethodSel?.value === 'savings') {
+                            if (insufficientMsg) insufficientMsg.style.display = 'none';
+                            if (savingsHelpText) savingsHelpText.style.display = '';
+                        }
+
+                        // Reset selection if disabled
+                        if (fromSavingsSel.value) {
+                            const selectedOpt = fromSavingsSel.selectedOptions[0];
+                            if (selectedOpt?.disabled) fromSavingsSel.selectedIndex = 0;
+                        }
+                    }
+
+                    // Toggle visibility of account selector
+                    function toggleDeductGroup() {
+                        if (paymentMethodSel?.value === 'savings') {
+                            if (deductGroup) deductGroup.style.display = '';
+                            if (savingsHelpText) savingsHelpText.style.display = 'block';
+                            // Auto-select if only one account available
+                            if (fromSavingsSel && fromSavingsSel.options.length === 2) {
+                                fromSavingsSel.selectedIndex = 1;
+                            }
+                        } else {
+                            if (deductGroup) deductGroup.style.display = 'none';
+                            if (insufficientMsg) insufficientMsg.style.display = 'none';
+                            if (savingsHelpText) savingsHelpText.style.display = 'none';
+                            if (fromSavingsSel) fromSavingsSel.selectedIndex = 0;
+                        }
+                    }
+
+                    // Attach event listeners
+                    if (numberOfShares) numberOfShares.addEventListener('input', calculateTotal);
+                    if (pricePerShare) pricePerShare.addEventListener('input', calculateTotal);
+                    if (paymentMethodSel) paymentMethodSel.addEventListener('change', toggleDeductGroup);
+
+                    // Initial calculation
+                    calculateTotal();
+
+                    // Form submission
+                    shareForm.addEventListener('submit', function(e) {
+                        e.preventDefault();
+
+                        // Validate payment method selected
+                        if (!paymentMethodSel?.value) {
+                            alert('Please select a payment method.');
+                            return;
+                        }
+
+                        // If savings selected, require account selection
+                        if (paymentMethodSel.value === 'savings') {
+                            if (!fromSavingsSel?.value) {
+                                alert('Please select a savings account to deduct from.');
+                                return;
+                            }
+                        }
+
+                        const formData = new FormData(this);
+                        const submitBtn = shareForm.querySelector('button[type="submit"]');
+                        if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...'; }
+                        fetch(this.action, { method: 'POST', body: formData, headers: { 'X-CSRFToken': formData.get('csrfmiddlewaretoken') } })
+                            .then(r => r.json())
+                            .then(data => {
+                                if (data.success) {
+                                    const alert = document.createElement('div');
+                                    alert.className = 'alert alert-success alert-dismissible fade show';
+                                    alert.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+                                    document.body.insertBefore(alert, document.body.firstChild);
+                                    const modalEl = container.querySelector('#sharePurchaseModal');
+                                    if (modalEl) bootstrap.Modal.getInstance(modalEl)?.hide();
+                                    setTimeout(() => location.reload(), 1000);
+                                } else {
+                                    alert(data.message || 'Error purchasing shares');
+                                    if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Buy Shares'; }
+                                }
+                            })
+                            .catch(error => { console.error('Error:', error); alert('An error occurred while purchasing shares'); if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = '<i class="fas fa-check-circle"></i> Buy Shares'; } });
+                    });
+                }
+            }
+                    console.log('Modal element found:', modalElement);
+                    
+                    if (modalElement) {
+                        const modal = new bootstrap.Modal(modalElement);
+                        modal.show();
+                        console.log('Modal shown');
+                    } else {
+                        console.log('No modal element found in response');
+                        alert('Error: Modal form not found');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading transaction modal:', error);
+                    alert('Error loading transaction form: ' + error.message);
+                });
+            } else {
+                console.log('No URL generated for transaction type:', transactionType);
+            }
+        }
+    });
+</script>
+
+<style>
+    .transaction-row:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .transaction-row td {
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}

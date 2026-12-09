@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Member Login - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --navy: {{ sacco_settings.primary_dark|default:'#154a7a' }};
+            --navy-deep: #0b1f3f;
+            --accent: {{ sacco_settings.success_color|default:'#2E8B57' }};
+            --navy-blue: #fff;
+            --fs-xs: 12px;
+            --fs-sm: 13px;
+            --fs-base: 14px;
+            --fs-md: 15px;
+            --fs-lg: 17px;
+            --fs-xl: 20px;
+            --fs-2xl: 26px;
+            --fs-3xl: 34px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { min-height: 100%; }
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; background: #e9eef5; color: #0f1f2e; min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; }
+        .login-container { width: 100%; max-width: 460px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: #fff; }
+        .auth-top { flex: 0 0 auto; min-height: 34vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: calc(28px + env(safe-area-inset-top)) 24px 36px; text-align: center; }
+        .brand-logo { width: 84px; height: 84px; border-radius: 22px; display: flex; align-items: center; justify-content: center; background: var(--navy); color: #fff; font-size: 42px; overflow: hidden; }
+        .brand-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+        .brand-name { font-size: 22px; font-weight: 800; color: var(--navy); letter-spacing: -.01em; }
+        .brand-sub { font-size: 14px; color: #64748b; }
+        .auth-panel { flex: 1; background: linear-gradient(rgba(5,18,40,.45), rgba(5,18,40,.45)), var(--navy); color: #fff; border-radius: 28px 28px 0 0; padding: 0 24px calc(28px + env(safe-area-inset-bottom)); position: relative; }
+        .lock { width: 52px; height: 52px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; margin: -26px auto 14px; border: 4px solid #fff; }
+        .auth-head { text-align: center; margin-bottom: 22px; }
+        .auth-head h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; text-transform: capitalize; }
+        .auth-head p { font-size: 14px; color: rgba(255,255,255,.8); line-height: 1.5; }
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); margin-bottom: 6px; }
+        .form-control { width: 100%; padding: 14px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #0f1f2e; }
+        .form-control:focus { outline: none; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+        .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,.8); cursor: pointer; }
+        .btn-login { width: 100%; padding: 15px; margin-top: 4px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
+        .btn-login:hover { filter: brightness(1.07); }
+        .alert { padding: 12px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 14px; display: flex; align-items: flex-start; gap: 10px; background: #fff; color: #0f1f2e; }
+        .alert-error, .alert-danger { border-left: 4px solid #dc2626; color: #991b1b; }
+        .alert-success { border-left: 4px solid var(--accent); color: #166534; }
+        .alert-warning, .alert-info { border-left: 4px solid #d97706; }
+        .help-text { text-align: center; margin-top: 22px; font-size: 14px; color: rgba(255,255,255,.75); line-height: 1.8; }
+        .help-text a { color: #fff; font-weight: 700; text-decoration: none; }
+        .auth-panel p a { color: #fff; }
+        @media (min-width: 600px) {
+            body { align-items: center; padding: 24px; }
+            .login-container { min-height: 0; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(11,31,63,.35); }
+            .auth-top { min-height: 0; padding-top: 40px; }
+            .auth-panel { padding-bottom: 36px; }
+        }
+/* portal type scale (matches base_theme) */
+        body { font-size: var(--fs-base, 15px); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+        .brand-name { font-size: var(--fs-xl, 20px); line-height: 1.2; }
+        .brand-sub { font-size: var(--fs-sm, 13px); }
+        .auth-head h1 { font-size: var(--fs-xl, 20px); line-height: 1.25; }
+        .auth-head p { font-size: var(--fs-sm, 13px); line-height: 1.5; }
+        .form-label { font-size: var(--fs-sm, 13px); }
+        .form-control { font-size: var(--fs-md, 16px); }
+        .check { font-size: var(--fs-sm, 13px); }
+        .btn-login { font-size: var(--fs-md, 16px); }
+        .alert { font-size: var(--fs-sm, 13px); }
+        .help-text { font-size: var(--fs-sm, 13px); }
+    
+    </style>
+{% include 'pwa/head.html' %}
+</head>
+<body>
+    <div class="login-container">
+        <div class="auth-top">
+            <div class="brand-logo">{% if sacco_settings.logo %}<img src="{{ sacco_settings.logo.url }}" alt="">{% else %}<i class="bi bi-bank2"></i>{% endif %}</div>
+            <div class="brand-name">{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</div>
+            <div class="brand-sub">Member Portal</div>
+        </div>
+        <div class="auth-panel">
+            <div class="lock"><i class="bi bi-lock-fill"></i></div>
+            <div class="auth-head">
+                {% block auth_header %}<h1>Welcome back</h1>
+                <p>Sign in to your {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }} member account</p>{% endblock %}
+            </div>
+            {% if messages %}{% for message in messages %}
+            <div class="alert alert-{{ message.tags }}"><i class="bi bi-{% if message.tags == 'success' %}check-circle{% else %}exclamation-circle{% endif %}-fill"></i> {{ message }}</div>
+            {% endfor %}{% endif %}
+            {% block auth_body %}
+                <form method="POST" action="{% url 'members:member_login' %}">
+                    {% csrf_token %}
+                    {% if request.GET.next %}<input type="hidden" name="next" value="{{ request.GET.next }}">{% endif %}
+                    
+                    <div class="form-group">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control" placeholder="Enter your email" required autofocus>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Password</label>
+                        <input type="password" name="password" class="form-control" placeholder="Enter your password" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="check">
+                            <input type="checkbox" name="remember">
+                            <span>I have read Terms & Condition & Privacy Policy</span>
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn-login">
+                        Sign In
+                    </button>
+                </form>
+                
+                <div class="help-text">
+                    <p><a href="{% url 'members:member_password_reset' %}" >Forgot password?</a><br>
+                    New to the SACCO? Visit our office to register as a member.</p>
+                </div>
+                {% endblock %}
+        </div>
+    </div>
+{% include 'pwa/install_banner.html' %}
+</body>
+</html>

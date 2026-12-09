@@ -1,0 +1,734 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Members Dashboard - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%);
+        color: white;
+        padding: 2rem;
+        border-radius: 12px;
+        margin-bottom: 2rem;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        transition: all 0.3s;
+        height: 100%;
+        border-left: 4px solid;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.15);
+    }
+    
+    .stat-card-primary { border-left-color: #1B5E96; }
+    .stat-card-success { border-left-color: #2E8B57; }
+    .stat-card-warning { border-left-color: #ffc107; }
+    .stat-card-danger { border-left-color: #dc3545; }
+    .stat-card-info { border-left-color: #0dcaf0; }
+    
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        margin: 0.5rem 0 0.25rem 0;
+    }
+    
+    .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    
+    .stat-trend {
+        font-size: 0.85rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 12px;
+        font-weight: 600;
+    }
+    
+    .trend-up {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .trend-down {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .section-card {
+        background: white;
+        border-radius: 12px;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: between;
+        align-items: center;
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 2px solid #1B5E96;
+    }
+    
+    .section-title {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: #1B5E96;
+        margin: 0;
+    }
+    
+    .quick-action-btn {
+        background: white;
+        border: 2px solid #e0e0e0;
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        text-decoration: none;
+        display: block;
+        transition: all 0.3s;
+        height: 100%;
+    }
+    
+    .quick-action-btn:hover {
+        border-color: #1B5E96;
+        transform: translateY(-4px);
+        box-shadow: 0 6px 20px rgba(27, 94, 150, 0.15);
+    }
+    
+    .quick-action-btn i {
+        font-size: 3rem;
+        margin-bottom: 0.75rem;
+        display: block;
+    }
+    
+    .quick-action-btn .action-label {
+        font-weight: 600;
+        font-size: 1rem;
+        color: #333;
+    }
+    
+    .member-item {
+        display: flex;
+        align-items: center;
+        padding: 0.75rem;
+        border-bottom: 1px solid #f0f0f0;
+        transition: background 0.2s;
+    }
+    
+    .member-item:hover {
+        background: #f8f9fa;
+    }
+    
+    .member-item:last-child {
+        border-bottom: none;
+    }
+    
+    .member-photo {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        object-fit: cover;
+        margin-right: 1rem;
+        border: 2px solid #1B5E96;
+    }
+    
+    .member-photo-placeholder {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #1B5E96, #2E8B57);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 700;
+        margin-right: 1rem;
+        font-size: 1.2rem;
+    }
+    
+    .member-info {
+        flex-grow: 1;
+    }
+    
+    .member-name {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.25rem;
+    }
+    
+    .member-meta {
+        font-size: 0.85rem;
+        color: #666;
+    }
+    
+    .status-badge {
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    
+    .status-active {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .status-suspended {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .status-dormant {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 250px;
+    }
+    
+    .progress-ring {
+        width: 120px;
+        height: 120px;
+        position: relative;
+        margin: 0 auto;
+    }
+    
+    .progress-ring-circle {
+        transition: stroke-dashoffset 0.35s;
+        transform: rotate(-90deg);
+        transform-origin: 50% 50%;
+    }
+    
+    .document-compliance {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 0.75rem;
+    }
+    
+    .compliance-label {
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .compliance-bar {
+        flex-grow: 1;
+        margin: 0 1rem;
+        height: 8px;
+        background: #e0e0e0;
+        border-radius: 4px;
+        overflow: hidden;
+    }
+    
+    .compliance-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.5s;
+    }
+    
+    .type-breakdown {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .type-breakdown:last-child {
+        border-bottom: none;
+    }
+    
+    .type-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    
+    .type-color {
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        color: white;
+    }
+    
+    .type-stats {
+        text-align: right;
+    }
+    
+    .type-count {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #1B5E96;
+    }
+    
+    .type-percentage {
+        font-size: 0.85rem;
+        color: #666;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <h1 class="h2 mb-2">
+                    <i class="fas fa-users-cog"></i> Members Management Dashboard
+                </h1>
+                <p class="mb-0 opacity-75">
+                    <i class="fas fa-calendar"></i> {{ today|date:"l, F d, Y" }} | 
+                    <i class="fas fa-clock"></i> {{ today|date:"h:i A" }}
+                </p>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <a href="{% url 'members:member_register' %}" class="btn btn-light btn-lg">
+                    <i class="fas fa-user-plus"></i> Register New Member
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Key Statistics -->
+    <div class="row g-3 mb-4">
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card stat-card-primary">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stat-label">Total Members</div>
+                        <div class="stat-value text-primary">{{ total_members }}</div>
+                        <div class="mt-2">
+                            <span class="stat-trend trend-up">
+                                <i class="fas fa-arrow-up"></i> {{ new_members_this_month }} this month
+                            </span>
+                        </div>
+                    </div>
+                    <div class="stat-icon" style="background: #e3f2fd;">
+                        <i class="fas fa-users text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card stat-card-success">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stat-label">Active Members</div>
+                        <div class="stat-value text-success">{{ active_members }}</div>
+                        <div class="mt-2">
+                            <span class="text-muted small">{{ active_percentage }}% of total</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon" style="background: #d4edda;">
+                        <i class="fas fa-user-check text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card stat-card-warning">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stat-label">Total Shares</div>
+                        <div class="stat-value text-warning">UGX {{ total_shares|floatformat:0|intcomma }}</div>
+                        <div class="mt-2">
+                            <span class="text-muted small">Share capital value</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon" style="background: #fff3cd;">
+                        <i class="fas fa-certificate text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6">
+            <div class="stat-card stat-card-info">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stat-label">Total Savings</div>
+                        <div class="stat-value text-info">UGX {{ total_savings|floatformat:0|intcomma }}</div>
+                        <div class="mt-2">
+                            <span class="text-muted small">Member deposits</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon" style="background: #d1ecf1;">
+                        <i class="fas fa-piggy-bank text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section-card">
+        <div class="section-header">
+            <h5 class="section-title"><i class="fas fa-bolt"></i> Quick Actions</h5>
+        </div>
+        <div class="row g-3">
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <a href="{% url 'members:member_register' %}" class="quick-action-btn">
+                    <i class="fas fa-user-plus text-primary"></i>
+                    <div class="action-label">Register Member</div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <a href="{% url 'members:member_list' %}" class="quick-action-btn">
+                    <i class="fas fa-list text-success"></i>
+                    <div class="action-label">View All Members</div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <a href="#" class="quick-action-btn" data-bs-toggle="modal" data-bs-target="#sharePurchaseModal">
+                    <i class="fas fa-coins text-warning"></i>
+                    <div class="action-label">Record Shares</div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <a href="#" class="quick-action-btn" data-bs-toggle="modal" data-bs-target="#savingsDepositModal">
+                    <i class="fas fa-money-bill-wave text-info"></i>
+                    <div class="action-label">Savings Deposit</div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <a href="#" class="quick-action-btn">
+                    <i class="fas fa-file-export text-secondary"></i>
+                    <div class="action-label">Export Report</div>
+                </a>
+            </div>
+            <div class="col-lg-2 col-md-4 col-sm-6">
+                <a href="#" class="quick-action-btn">
+                    <i class="fas fa-chart-bar text-danger"></i>
+                    <div class="action-label">Analytics</div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column -->
+        <div class="col-lg-8">
+            <!-- Member Type Breakdown -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h5 class="section-title"><i class="fas fa-chart-pie"></i> Member Type Breakdown</h5>
+                </div>
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <div class="type-breakdown">
+                            <div class="type-info">
+                                <div class="type-color" style="background: linear-gradient(135deg, #1B5E96, #2872b8);">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">Regular</div>
+                                    <div class="text-muted small">Full Members</div>
+                                </div>
+                            </div>
+                            <div class="type-stats">
+                                <div class="type-count">{{ regular_members }}</div>
+                                <div class="type-percentage">{{ regular_percentage }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="type-breakdown">
+                            <div class="type-info">
+                                <div class="type-color" style="background: linear-gradient(135deg, #2E8B57, #3aa76d);">
+                                    <i class="fas fa-user-friends"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">Associate</div>
+                                    <div class="text-muted small">Associate Members</div>
+                                </div>
+                            </div>
+                            <div class="type-stats">
+                                <div class="type-count">{{ associate_members }}</div>
+                                <div class="type-percentage">{{ associate_percentage }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <div class="type-breakdown">
+                            <div class="type-info">
+                                <div class="type-color" style="background: linear-gradient(135deg, #ffc107, #ffcd38);">
+                                    <i class="fas fa-child"></i>
+                                </div>
+                                <div>
+                                    <div class="fw-bold">Junior</div>
+                                    <div class="text-muted small">Youth Members</div>
+                                </div>
+                            </div>
+                            <div class="type-stats">
+                                <div class="type-count">{{ junior_members }}</div>
+                                <div class="type-percentage">{{ junior_percentage }}%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Membership Status Chart -->
+                <div class="mt-4">
+                    <h6 class="mb-3"><i class="fas fa-signal"></i> Membership Status Distribution</h6>
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <div class="progress-ring">
+                                    <svg width="120" height="120">
+                                        <circle stroke="#e0e0e0" stroke-width="10" fill="transparent" r="52" cx="60" cy="60"/>
+                                        <circle class="progress-ring-circle" stroke="#2E8B57" stroke-width="10" fill="transparent" r="52" cx="60" cy="60"
+                                                stroke-dasharray="{{ active_percentage|floatformat:0 }} 100" stroke-dashoffset="0"/>
+                                    </svg>
+                                    <div style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                                        <div style="font-size: 1.5rem; font-weight: 700; color: #2E8B57;">{{ active_percentage }}%</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="fw-bold">Active</div>
+                            <div class="text-muted small">{{ active_members }} members</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <div style="font-size: 2.5rem; color: #dc3545;">{{ suspended_members }}</div>
+                            </div>
+                            <div class="fw-bold">Suspended</div>
+                            <div class="text-muted small">{{ suspended_percentage }}%</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <div style="font-size: 2.5rem; color: #ffc107;">{{ dormant_members }}</div>
+                            </div>
+                            <div class="fw-bold">Dormant</div>
+                            <div class="text-muted small">{{ dormant_percentage }}%</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-2">
+                                <div style="font-size: 2.5rem; color: #6c757d;">{{ terminated_members }}</div>
+                            </div>
+                            <div class="fw-bold">Terminated</div>
+                            <div class="text-muted small">{{ terminated_percentage }}%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Members -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h5 class="section-title"><i class="fas fa-user-clock"></i> Recently Registered Members</h5>
+                    <a href="{% url 'members:member_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                {% if recent_members %}
+                    {% for member in recent_members %}
+                        <div class="member-item">
+                            {% if member.passport_photo %}
+                                <img src="{{ member.passport_photo.url }}" alt="{{ member.get_full_name }}" class="member-photo">
+                            {% else %}
+                                <div class="member-photo-placeholder">
+                                    {{ member.first_name.0 }}{{ member.last_name.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="member-info">
+                                <div class="member-name">{{ member.get_full_name }}</div>
+                                <div class="member-meta">
+                                    <i class="fas fa-id-badge"></i> {{ member.member_number }} | 
+                                    <i class="fas fa-credit-card"></i> {{ member.account_number }} |
+                                    <i class="fas fa-calendar"></i> {{ member.registration_date|date:"M d, Y" }}
+                                </div>
+                            </div>
+                            <div>
+                                <span class="status-badge status-{{ member.membership_status }}">
+                                    {{ member.get_membership_status_display }}
+                                </span>
+                            </div>
+                            <div class="ms-3">
+                                <a href="{% url 'members:member_detail' member.member_number %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-users fa-3x mb-3 opacity-50"></i>
+                        <p>No members registered yet</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Right Column -->
+        <div class="col-lg-4">
+            <!-- Document Compliance -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h5 class="section-title"><i class="fas fa-file-check"></i> Document Compliance</h5>
+                </div>
+                <p class="text-muted small mb-3">Member document upload status</p>
+                
+                <div class="document-compliance">
+                    <div class="compliance-label">
+                        <i class="fas fa-portrait text-primary"></i> Passport Photos
+                    </div>
+                    <div class="compliance-bar">
+                        <div class="compliance-fill bg-primary" style="width: {{ passport_photo_percentage }}%;"></div>
+                    </div>
+                    <div class="fw-bold">{{ passport_photo_percentage }}%</div>
+                </div>
+
+                <div class="document-compliance">
+                    <div class="compliance-label">
+                        <i class="fas fa-id-card text-success"></i> National IDs
+                    </div>
+                    <div class="compliance-bar">
+                        <div class="compliance-fill bg-success" style="width: {{ national_id_percentage }}%;"></div>
+                    </div>
+                    <div class="fw-bold">{{ national_id_percentage }}%</div>
+                </div>
+
+                <div class="document-compliance">
+                    <div class="compliance-label">
+                        <i class="fas fa-signature text-warning"></i> Signatures
+                    </div>
+                    <div class="compliance-bar">
+                        <div class="compliance-fill bg-warning" style="width: {{ signature_percentage }}%;"></div>
+                    </div>
+                    <div class="fw-bold">{{ signature_percentage }}%</div>
+                </div>
+
+                <div class="document-compliance">
+                    <div class="compliance-label">
+                        <i class="fas fa-home text-info"></i> Proof of Residence
+                    </div>
+                    <div class="compliance-bar">
+                        <div class="compliance-fill bg-info" style="width: {{ residence_percentage }}%;"></div>
+                    </div>
+                    <div class="fw-bold">{{ residence_percentage }}%</div>
+                </div>
+
+                <div class="mt-3 p-3 bg-light rounded">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small">Overall Compliance</div>
+                            <div class="h4 mb-0 text-primary">{{ overall_compliance }}%</div>
+                        </div>
+                        <div>
+                            <i class="fas fa-clipboard-check fa-3x text-primary opacity-25"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loan Statistics -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h5 class="section-title"><i class="fas fa-hand-holding-dollar"></i> Loan Statistics</h5>
+                </div>
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Active Loans</span>
+                        <span class="fw-bold text-success">{{ active_loans }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Pending Approval</span>
+                        <span class="fw-bold text-warning">{{ pending_loans }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Total Disbursed</span>
+                        <span class="fw-bold text-primary">UGX {{ total_disbursed|floatformat:0|intcomma }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Total Repaid</span>
+                        <span class="fw-bold text-info">UGX {{ total_repaid|floatformat:0|intcomma }}</span>
+                    </div>
+                </div>
+
+                {% if total_disbursed %}
+                <div class="mt-3">
+                    <div class="text-muted small mb-2">Recovery Rate</div>
+                    <div class="progress" style="height: 20px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {% widthratio total_repaid total_disbursed 100 %}%">
+                            {% widthratio total_repaid total_disbursed 100 %}%
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Financial Summary -->
+            <div class="section-card">
+                <div class="section-header">
+                    <h5 class="section-title"><i class="fas fa-chart-line"></i> Financial Summary</h5>
+                </div>
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr>
+                            <td><i class="fas fa-certificate text-warning"></i> Share Capital</td>
+                            <td class="text-end fw-bold">UGX {{ total_shares|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr>
+                            <td><i class="fas fa-piggy-bank text-info"></i> Total Savings</td>
+                            <td class="text-end fw-bold">UGX {{ total_savings|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr>
+                            <td><i class="fas fa-hand-holding-dollar text-danger"></i> Outstanding Loans</td>
+                            <td class="text-end fw-bold">UGX {{ outstanding_balance|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr class="table-active">
+                            <td><strong><i class="fas fa-university text-primary"></i> Total Assets</strong></td>
+                            <td class="text-end fw-bold text-primary">
+                                UGX {% widthratio total_shares|add:total_savings 1 1|floatformat:0|intcomma %}
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Add any dashboard-specific JavaScript here
+    console.log('Members Dashboard Loaded');
+</script>
+{% endblock %}

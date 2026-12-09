@@ -1,0 +1,199 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Schedule Loan Application - Physio & Nutrition SACCO{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-calendar-plus-fill me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Schedule New Loan Application</span>
+    </div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Loan Application Scheduling Form</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" id="loan-application-form">
+                    {% csrf_token %}
+                    
+                    <!-- Member Selection -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Member Information</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ form.member|as_crispy_field }}
+                            <div id="member-info" class="mt-2" style="display: none;">
+                                <div class="alert alert-info">
+                                    <strong>Member Details:</strong>
+                                    <div id="member-details"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loan Product and Provider -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Loan Product Details</h5>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.loan_product|as_crispy_field }}
+                            <div id="loan_product-info" class="mt-2" style="display: none;">
+                                <small class="text-muted">
+                                    <strong>Term:</strong> <span id="loan_product-term"></span> months<br>
+                                    <strong>Min/Max:</strong> UGX <span id="loan_product-min"></span> / UGX <span id="loan_product-max"></span>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date and Time -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Loan Terms</h5>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.requested_amount|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.repayment_period_months|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Additional Information -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Additional Information</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ form.notes|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between">
+                        <a href="{% url 'loans:loan_list' %}" class="btn btn-secondary">
+                            <i class="bi bi-arrow-left"></i> Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-calendar-plus"></i> Schedule Loan Application
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <!-- Provider Availability -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Provider Availability</h6>
+            </div>
+            <div class="card-body">
+                <div id="availability-info">
+                    <p class="text-muted">Select a provider and date to check availability.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loan Application Guidelines -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Scheduling Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Loan Applications can be scheduled up to 3 months in advance
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Allow buffer time between loan applications
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Confirm member contact information
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Note any special requirements or equipment needed
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'members:patient_register' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-person-plus"></i> Register New Member
+                    </a>
+                    <a href="{% url 'loans:loan_list' %}" class="btn btn-outline-info">
+                        <i class="bi bi-calendar"></i> View Loan Applications
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const memberSelect = document.getElementById('id_member');
+    const loanProductSelect = document.getElementById('id_loan_product');
+
+    const memberInfo = document.getElementById('member-info');
+    const memberDetails = document.getElementById('member-details');
+    const loanProductInfo = document.getElementById('loan_product-info');
+    const loanProductTerm = document.getElementById('loan_product-term');
+    const loanProductMin = document.getElementById('loan_product-min');
+    const loanProductMax = document.getElementById('loan_product-max');
+
+    // Member selection handler
+    if (memberSelect) {
+        memberSelect.addEventListener('change', function() {
+            if (this.value) {
+                memberInfo.style.display = 'block';
+                memberDetails.innerHTML = 'Member selected: ' + this.options[this.selectedIndex].text;
+            } else {
+                memberInfo.style.display = 'none';
+            }
+        });
+    }
+
+    // Loan Product selection handler (mock details)
+    if (loanProductSelect) {
+        loanProductSelect.addEventListener('change', function() {
+            if (this.value) {
+                // In a real implementation, fetch product details via AJAX
+                loanProductInfo.style.display = 'block';
+                loanProductTerm.textContent = this.options[this.selectedIndex].getAttribute('data-term') || 'N/A';
+                loanProductMin.textContent = this.options[this.selectedIndex].getAttribute('data-min') || '0';
+                loanProductMax.textContent = this.options[this.selectedIndex].getAttribute('data-max') || '0';
+            } else {
+                loanProductInfo.style.display = 'none';
+            }
+        });
+    }
+
+    // Pre-populate member if passed in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const memberId = urlParams.get('member');
+    if (memberId && memberSelect) {
+        memberSelect.value = memberId;
+        memberSelect.dispatchEvent(new Event('change'));
+    }
+});
+</script>
+{% endblock %}

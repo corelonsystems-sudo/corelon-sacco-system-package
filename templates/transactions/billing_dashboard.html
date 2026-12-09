@@ -1,0 +1,364 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Billing Dashboard - Physio & Nutrition SACCO{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-cash-stack me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Billing Dashboard</span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <!-- <a href="{% url 'transactions:transaction_create' %}" class="btn btn-primary">
+        <i class="bi bi-receipt"></i> Create Transaction
+    </a> -->
+    <button type="button" class="btn btn-info" onclick="openTransactionForMemberModal()">
+        <i class="bi bi-person-plus"></i> New Transaction for Member
+    </button>
+    <!-- <button type="button" class="btn btn-success" onclick="openPaymentModal(null, '', null, '')">
+        <i class="bi bi-credit-card"></i> Record Payment
+    </button> -->
+</div>
+{% endblock %}
+
+{% block content %}
+<!-- Financial Overview Cards -->
+<div class="row mb-4">
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                            Total Revenue (This Month)
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ monthly_revenue|floatformat:2|intcomma }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-cash fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                            Outstanding Transactions
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ outstanding_amount|floatformat:2|intcomma }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-exclamation-triangle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-info shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                            Payments Today
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">UGX {{ daily_payments|floatformat:2|intcomma }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-credit-card fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                            Overdue Transactions
+                        </div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ overdue_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Full-width Recent & Draft Transactions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="bi bi-receipt me-2"></i>Recent & Draft Transactions
+                </h6>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-info btn-sm" onclick="openTransactionForMemberModal()">
+                        <i class="bi bi-person-plus"></i> New for Member
+                    </button>
+                    <!-- <a href="{% url 'transactions:transaction_create' %}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus"></i> Create Transaction
+                    </a> -->
+                    <a href="{% url 'transactions:transaction_list' %}" class="btn btn-outline-primary btn-sm">View All</a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if recent_transactions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Transaction #</th>
+                                    <th>Member</th>
+                                    <th>Created</th>
+                                    <th>Due Date</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for transaction in recent_transactions %}
+                                <tr class="{% if transaction.status == 'draft' %}table-warning{% elif transaction.status == 'overdue' %}table-danger{% endif %}">
+                                    <td>
+                                        <a href="{% url 'transactions:transaction_detail' transaction.pk %}" class="text-decoration-none fw-bold">
+                                            {{ transaction.transaction_number }}
+                                        </a>
+                                        {% if transaction.status == 'draft' %}
+                                        <br><small class="text-warning"><i class="bi bi-exclamation-triangle"></i> Ready for loan products</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ transaction.member.get_full_name }}</strong>
+                                        <br><small class="text-muted">{{ transaction.member.member_id }}</small>
+                                    </td>
+                                    <td>{{ transaction.created_at|date:"M d, Y" }}<br><small class="text-muted">{{ transaction.created_at|time:"H:i" }}</small></td>
+                                    <td>
+                                        {{ transaction.due_date|date:"M d, Y" }}
+                                        {% if transaction.status != 'paid' and transaction.due_date < today %}
+                                        <br><small class="text-danger">{{ transaction.due_date|timesince }} overdue</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>UGX {{ transaction.total_amount|floatformat:2|intcomma }}</strong>
+                                        {% if transaction.status == 'draft' and transaction.total_amount == 0 %}
+                                        <br><small class="text-muted">No loan products added</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if transaction.status == 'paid' %}success{% elif transaction.status == 'draft' %}warning{% elif transaction.status == 'sent' %}info{% elif transaction.status == 'overdue' %}danger{% else %}secondary{% endif %} fs-6">
+                                            {{ transaction.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{% url 'transactions:transaction_detail' transaction.pk %}" class="btn btn-outline-primary" title="View Details">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            {% if transaction.status == 'draft' %}
+                                                <a href="{% url 'transactions:transaction_edit' transaction.pk %}" class="btn btn-outline-warning" title="Add Loan Products">
+                                                    <i class="bi bi-plus-circle"></i>
+                                                </a>
+                                            {% endif %}
+                                            {% if transaction.status != 'paid' and transaction.status != 'cancelled' %}
+                                                <!-- <button type="button" class="btn btn-outline-success" title="Record Payment" 
+                                                        onclick="openPaymentModal({{ transaction.pk }}, '{{ transaction.transaction_number }}', {{ transaction.get_balance_due|floatformat:2|intcomma }}, {{ transaction.member.pk }})">
+                                                    <i class="bi bi-credit-card"></i>
+                                                </button> -->
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-receipt text-muted" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-2">No transactions created yet.</p>
+                        <div class="d-flex gap-2 justify-content-center">
+                            <button type="button" class="btn btn-info" onclick="openTransactionForMemberModal()">
+                                <i class="bi bi-person-plus"></i> Create for Member
+                            </button>
+                            <!-- <a href="{% url 'transactions:transaction_create' %}" class="btn btn-primary">
+                                <i class="bi bi-receipt"></i> Create Transaction
+                            </a> -->
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- Revenue Chart -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Monthly Revenue Trend</h6>
+            </div>
+            <div class="card-body">
+                <canvas id="revenueChart" width="100%" height="90"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-info" onclick="openTransactionForMemberModal()">
+                        <i class="bi bi-person-plus"></i> New Transaction for Member
+                    </button>
+                    <!-- <button type="button" class="btn btn-success" onclick="openPaymentModal(null, '', null, '')">
+                        <i class="bi bi-credit-card"></i> Record Payment
+                    </button> -->
+                     <a href="{% url 'transactions:insurance_claim_create' %}" class="btn btn-info">
+                        <i class="bi bi-shield-check"></i> Submit Insurance Claim
+                    </a>
+                    <!--<a href="{% url 'transactions:payment_plan_list' %}" class="btn btn-warning">
+                        <i class="bi bi-calendar-range"></i> Manage Payment Plans
+                    </a> -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Methods Summary -->
+        <!-- <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Payment Methods (This Month)</h6>
+            </div>
+            <div class="card-body">
+                {% if payment_methods_data %}
+                    {% for method in payment_methods_data %}
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span>{{ method.method }}</span>
+                        <span class="badge bg-primary">UGX {{ method.total|floatformat:2|intcomma }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">No payments recorded this month.</p>
+                {% endif %}
+            </div>
+        </div> -->
+
+        <!-- Overdue Transactions Alert -->
+        
+
+        <!-- Insurance Claims Status -->
+        
+    </div>
+</div>
+
+<!-- Using global New Transaction modal from modals/all_modals.html -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Revenue Chart - Use JSON filter to avoid template syntax issues
+const revenueLabels = {{ revenue_chart_labels|safe }};
+const revenueData = {{ revenue_chart_data|safe }};
+
+const ctx = document.getElementById('revenueChart').getContext('2d');
+const revenueChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+        labels: revenueLabels,
+        datasets: [{
+            label: 'Monthly Revenue',
+            data: revenueData,
+            borderColor: '#4e73df',
+            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            borderWidth: 2,
+            fill: true,
+            tension: 0.3
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return 'UGX ' + value.toLocaleString();
+                    }
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            },
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return 'Revenue: UGX ' + context.parsed.y.toLocaleString();
+                    }
+                }
+            }
+        }
+    }
+});
+
+// Quick payment function
+// Use global payment modal (from modals/all_modals.html)
+function openQuickPayment(transactionId, transactionNumber, totalAmount) {
+    // Backward-compat wrapper: open modal with transaction context
+    openPaymentModal(transactionId, transactionNumber, totalAmount, '');
+}
+
+// Member search functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const memberSelect = document.getElementById('memberSelect');
+    if (memberSelect) {
+        // Add search functionality to member select
+        memberSelect.addEventListener('input', function() {
+            // This could be enhanced with a search API call
+        });
+    }
+});
+</script>
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+</style>
+{% endblock %}

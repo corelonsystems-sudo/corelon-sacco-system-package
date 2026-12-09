@@ -1,0 +1,40 @@
+{% extends 'emails/base_notification.html' %}
+{% load humanize %}
+{% block email_title %}Dividend payment received{% endblock %}
+{% block preheader %}Dividend payment of UGX {{ amount|floatformat:0|intcomma }} received{% endblock %}
+{% block headline %}You received UGX {{ amount|floatformat:0|intcomma }} in dividends{% endblock %}
+{% block intro %}
+<p>Dear {{ member_name }},</p>
+<p>Your dividend payment has been processed and credited to your account.</p>
+{% endblock %}
+{% block details_title %}Dividend Details{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Period covered</td><td class="detail-value">{{ dividend_period_start|date:"d M Y" }} – {{ dividend_period_end|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Declaration date</td><td class="detail-value">{{ declaration_date|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Record date</td><td class="detail-value">{{ record_date|date:"d M Y"|default:"As declared" }}</td></tr>
+<tr><td class="detail-label">Payment date</td><td class="detail-value">{{ payment_date|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Distribution method</td><td class="detail-value">{{ calculation_method }}</td></tr>
+<tr><td class="detail-label">Amount paid</td><td class="detail-value">UGX {{ amount|floatformat:0|intcomma }}</td></tr>
+{% endblock %}
+{% block extra_content %}
+<div class="sub-section-title">How this dividend was calculated</div>
+<div class="text-block">
+    <p>
+    {% if "Shares" in calculation_method %}
+        Your dividend was calculated based on your shareholdings in {{ organization_name }}.
+    {% elif "Savings" in calculation_method %}
+        Your dividend was calculated based on your savings balance with {{ organization_name }}.
+    {% else %}
+        Your dividend was calculated from your shares and savings with {{ organization_name }}.
+    {% endif %}
+    </p>
+    <ul>
+        <li>The amount has been credited to your savings account.</li>
+        <li>You may withdraw or reinvest it according to SACCO rules.</li>
+        <li>Contact the SACCO office if you have questions about the calculation.</li>
+    </ul>
+</div>
+{% endblock %}
+{% block note_content %}
+<div class="note-box">Thank you for your continued membership in {{ organization_name }}. Keep this receipt for your records.</div>
+{% endblock %}

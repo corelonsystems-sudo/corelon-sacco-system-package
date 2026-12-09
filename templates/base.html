@@ -1,0 +1,2036 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ sacco_settings.clinic_name }}{% endblock %}</title>
+    
+    <!-- Bootstrap CSS (Local) -->
+    <link href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
+    <!-- Bootstrap Icons (Local) -->
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
+    <!-- Select2 CSS for searchable dropdowns (Local) -->
+    <link href="{% static 'vendor/select2/css/select2.min.css' %}" rel="stylesheet" />
+    <link href="{% static 'vendor/select2/css/select2-bootstrap-5-theme.min.css' %}" rel="stylesheet" />
+    <!-- Custom CSS -->
+    {% block extra_css %}{% endblock %}
+    <!-- Modal CSS -->
+    <style>
+    /* Standard modal sizes - prevent full-width modals */
+    .modal-sm {
+        max-width: 400px;
+    }
+    
+    .modal-dialog {
+        max-width: 600px;
+    }
+    
+    .modal-lg {
+        max-width: 900px;
+    }
+    
+    .modal-xl {
+        max-width: 1140px;
+    }
+    
+    /* Custom modal width for appointment scheduling */
+    .modal-80w {
+        max-width: 1200px;
+        width: 85%;
+    }
+    
+    /* Ensure all modals are responsive on smaller screens */
+    @media (max-width: 1200px) {
+        .modal-lg, .modal-xl, .modal-80w {
+            max-width: 95%;
+            width: 95%;
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .modal-dialog, .modal-sm, .modal-lg, .modal-xl, .modal-80w {
+            max-width: 95%;
+            width: 95%;
+            margin: 0.5rem auto;
+        }
+    }
+    
+    /* Standardize all modal header colors */
+    .modal-header {
+        background: linear-gradient(135deg, #1B5E96 0%, #2872b8 100%) !important;
+        color: white !important;
+        padding: 0.75rem 1rem !important;
+        border-bottom: none !important;
+    }
+    
+    .modal-header .modal-title {
+        color: white !important;
+        font-weight: 600;
+        font-size: 1.1rem;
+    }
+    
+    .modal-header .btn-close,
+    .modal-header .btn-close-white {
+        filter: brightness(0) invert(1);
+        opacity: 0.8;
+    }
+    
+    .modal-header .btn-close:hover,
+    .modal-header .btn-close-white:hover {
+        opacity: 1;
+    }
+    
+    /* Compact form styling */
+    .modal-body {
+        padding: 1rem 1.25rem !important;
+    }
+    
+    .modal-body .form-group,
+    .modal-body .mb-3 {
+        margin-bottom: 0.75rem !important;
+    }
+    
+    .modal-body .form-label,
+    .modal-body label {
+        margin-bottom: 0.25rem !important;
+        font-weight: 500;
+        font-size: 0.9rem;
+        color: #374151;
+    }
+    
+    .modal-body .form-control,
+    .modal-body .form-select,
+    .modal-body input,
+    .modal-body select,
+    .modal-body textarea {
+        padding: 0.45rem 0.75rem !important;
+        font-size: 0.9rem !important;
+        border-radius: 0.375rem;
+    }
+    
+    .modal-body textarea.form-control {
+        min-height: 70px !important;
+    }
+    
+    .modal-body .row {
+        margin-bottom: 0.5rem;
+    }
+    
+    .modal-body .col-md-6,
+    .modal-body .col-md-4,
+    .modal-body .col-md-3 {
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
+    }
+    
+    .modal-footer {
+        padding: 0.75rem 1rem !important;
+        border-top: 1px solid #e5e7eb;
+        background-color: #f9fafb;
+    }
+    
+    .modal-footer .btn {
+        padding: 0.45rem 1rem;
+        font-size: 0.9rem;
+    }
+    
+    /* Compact card styling in modals */
+    .modal-body .card {
+        margin-bottom: 0.75rem;
+        border-radius: 0.5rem;
+    }
+    
+    .modal-body .card-header {
+        padding: 0.5rem 0.75rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+    
+    .modal-body .card-body {
+        padding: 0.75rem;
+    }
+    
+    /* Compact select2 in modals */
+    .modal-body .select2-container .select2-selection--single {
+        height: 38px !important;
+        padding: 0.45rem 0.75rem;
+    }
+    
+    .modal-body .select2-container--bootstrap-5 .select2-selection {
+        min-height: 38px !important;
+    }
+    </style>
+    
+    <!-- Select2 Custom Styling -->
+    <style>
+        /* Select2 container styling */
+        .select2-container--bootstrap-5 .select2-selection {
+            min-height: 38px;
+            border-color: #dee2e6;
+        }
+        
+        .select2-container--bootstrap-5 .select2-selection:focus,
+        .select2-container--bootstrap-5 .select2-selection--single:focus {
+            border-color: var(--alafia-primary);
+            box-shadow: 0 0 0 0.25rem rgba(27, 94, 150, 0.25);
+        }
+        
+        /* Search input styling */
+        .select2-search--dropdown .select2-search__field {
+            border: 1px solid #dee2e6;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.375rem;
+        }
+        
+        .select2-search--dropdown .select2-search__field:focus {
+            border-color: var(--alafia-primary);
+            outline: 0;
+            box-shadow: 0 0 0 0.25rem rgba(27, 94, 150, 0.25);
+        }
+        
+        /* Dropdown results styling */
+        .select2-container--bootstrap-5 .select2-results__option--highlighted {
+            background-color: var(--alafia-primary);
+            color: white;
+        }
+        
+        .select2-container--bootstrap-5 .select2-results__option--selected {
+            background-color: var(--alafia-primary-light);
+            color: var(--alafia-primary);
+        }
+        
+        /* Ensure dropdown appears above modal */
+        .select2-container {
+            z-index: 9999 !important;
+        }
+        
+        .select2-dropdown {
+            z-index: 10000 !important;
+            border-color: #dee2e6;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+        }
+        
+        /* Loading state */
+        .select2-results__option--loading {
+            color: var(--alafia-text-muted);
+        }
+        
+        /* No results message */
+        .select2-results__option--no-results {
+            color: var(--alafia-text-muted);
+            font-style: italic;
+        }
+        
+        /* Clear button styling */
+        .select2-container--bootstrap-5 .select2-selection__clear {
+            color: var(--alafia-danger);
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 0.25rem;
+        }
+        
+        .select2-container--bootstrap-5 .select2-selection__clear:hover {
+            color: var(--alafia-danger-dark);
+        }
+        
+        /* Button Toolbar Styling - Border radius only on outer edges */
+        .btn-toolbar .btn,
+        .btn-toolbar .btn-group > .btn {
+            border-radius: 0;
+            margin-left: -1px; /* Prevent double borders */
+        }
+        
+        /* First button or button group - left border radius */
+        .btn-toolbar .btn:first-child,
+        .btn-toolbar .btn-group:first-child > .btn:first-child {
+            border-top-left-radius: 0.375rem;
+            border-bottom-left-radius: 0.375rem;
+            margin-left: 0;
+        }
+        
+        /* Last button or button group - right border radius */
+        .btn-toolbar .btn:last-child,
+        .btn-toolbar .btn-group:last-child > .btn:last-child {
+            border-top-right-radius: 0.375rem;
+            border-bottom-right-radius: 0.375rem;
+        }
+        
+        /* Single button - all corners rounded */
+        .btn-toolbar .btn:only-child,
+        .btn-toolbar .btn-group:only-child > .btn:only-child {
+            border-radius: 0.375rem;
+        }
+        
+        /* Ensure proper z-index layering on hover */
+        .btn-toolbar .btn:hover,
+        .btn-toolbar .btn:focus,
+        .btn-toolbar .btn-group > .btn:hover,
+        .btn-toolbar .btn-group > .btn:focus {
+            z-index: 1;
+        }
+        
+        /* Metric Card Styles - System-wide */
+        .metric-card {
+            /* background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: all 0.3s ease; */
+
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            min-height: auto;
+            border-right: 1px solid rgba(13,110,253,0.12);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        }
+        
+        .metric-card:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+        }
+        
+        .metric-card-primary {
+            border-left: 4px solid #0d6efd;
+        }
+        
+        .metric-card-success {
+            border-left: 4px solid #198754;
+        }
+        
+        .metric-card-warning {
+            border-left: 4px solid #ffc107;
+        }
+        
+        .metric-card-danger {
+            border-left: 4px solid #dc3545;
+        }
+        
+        .metric-card-info {
+            border-left: 4px solid #0dcaf0;
+        }
+        
+        .metric-label {
+            font-size: 0.875rem;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+        }
+        
+        .metric-icon {
+            position: relative;
+        }
+    </style>
+    
+    <style>
+        :root {
+            /* Dynamic Theme Colors from Database */
+            --alafia-primary: {{ sacco_settings.primary_color|default:"#1B5E96" }};
+            --alafia-primary-dark: {{ sacco_settings.primary_dark|default:"#154a7a" }};
+            --alafia-primary-light: {{ sacco_settings.primary_light|default:"#e6f1fa" }};
+            --alafia-success: {{ sacco_settings.success_color|default:"#2E8B57" }};
+            --alafia-success-dark: {{ sacco_settings.success_dark|default:"#236b43" }};
+            --alafia-success-light: {{ sacco_settings.success_light|default:"#e8f5f0" }};
+            --alafia-accent: {{ sacco_settings.accent_color|default:"#00A86B" }};
+            --alafia-accent-dark: {{ sacco_settings.accent_dark|default:"#008554" }};
+            --alafia-accent-light: {{ sacco_settings.accent_light|default:"#e6f9f3" }};
+            --alafia-warning: {{ sacco_settings.warning_color|default:"#FF8C00" }};
+            --alafia-warning-dark: {{ sacco_settings.warning_dark|default:"#e67e00" }};
+            --alafia-warning-light: {{ sacco_settings.warning_light|default:"#fff4e6" }};
+            --alafia-danger: {{ sacco_settings.danger_color|default:"#dc2626" }};
+            --alafia-danger-dark: {{ sacco_settings.danger_dark|default:"#b91c1c" }};
+            --alafia-danger-light: {{ sacco_settings.danger_light|default:"#fecaca" }};
+            --alafia-info: {{ sacco_settings.info_color|default:"#0891b2" }};
+            --alafia-info-dark: {{ sacco_settings.info_dark|default:"#0e7490" }};
+            --alafia-info-light: {{ sacco_settings.info_light|default:"#cffafe" }};
+            --alafia-secondary: {{ sacco_settings.secondary_color|default:"#64748b" }};
+            --alafia-secondary-dark: {{ sacco_settings.secondary_dark|default:"#475569" }};
+            --alafia-secondary-light: {{ sacco_settings.secondary_light|default:"#f1f5f9" }};
+            --alafia-chart-1: {{ sacco_settings.chart_color_1|default:"#1B5E96" }};
+            --alafia-chart-2: {{ sacco_settings.chart_color_2|default:"#2E8B57" }};
+            --alafia-chart-3: {{ sacco_settings.chart_color_3|default:"#00A86B" }};
+            --alafia-chart-4: {{ sacco_settings.chart_color_4|default:"#FF8C00" }};
+            --alafia-chart-5: {{ sacco_settings.chart_color_5|default:"#0891b2" }};
+            --alafia-chart-6: {{ sacco_settings.chart_color_6|default:"#dc2626" }};
+            
+            /* Light Mode (Default) */
+            --alafia-dark: {{ sacco_settings.dark_color|default:"#1e293b" }};
+            --alafia-light: {{ sacco_settings.light_color|default:"#f8fafc" }};
+            --alafia-border: {{ sacco_settings.border_color|default:"#e2e8f0" }};
+            --alafia-text-primary: {{ sacco_settings.text_primary|default:"#1e293b" }};
+            --alafia-text-secondary: {{ sacco_settings.text_secondary|default:"#64748b" }};
+            --alafia-text-muted: {{ sacco_settings.text_muted|default:"#94a3b8" }};
+            --alafia-bg-primary: {{ sacco_settings.bg_primary|default:"#ffffff" }};
+            --alafia-bg-secondary: {{ sacco_settings.bg_secondary|default:"#f8fafc" }};
+            --alafia-bg-tertiary: {{ sacco_settings.bg_tertiary|default:"#f1f5f9" }};
+            
+            /* Computed Values */
+            --alafia-shadow: 0 2px 4px 0 rgb(27 94 150 / 0.1), 0 1px 2px -1px rgb(27 94 150 / 0.1);
+            --alafia-shadow-lg: 0 10px 25px -3px rgb(27 94 150 / 0.15), 0 4px 6px -4px rgb(27 94 150 / 0.1);
+            --alafia-gradient: linear-gradient(135deg, var(--alafia-primary) 0%, var(--alafia-success) 100%);
+            --alafia-gradient-light: linear-gradient(135deg, var(--alafia-primary-light) 0%, var(--alafia-success-light) 100%);
+        }
+
+        /* Dark Mode Theme */
+        [data-theme="dark"] {
+            --alafia-dark: #f8fafc;
+            --alafia-light: #0f172a;
+            --alafia-border: #334155;
+            --alafia-text-primary: #f1f5f9;
+            --alafia-text-secondary: #cbd5e1;
+            --alafia-text-muted: #94a3b8;
+            --alafia-bg-primary: #1e293b;
+            --alafia-bg-secondary: #0f172a;
+            --alafia-bg-tertiary: #1e293b;
+            --alafia-shadow: 0 2px 4px 0 rgb(0 0 0 / 0.3), 0 1px 2px -1px rgb(0 0 0 / 0.2);
+            --alafia-shadow-lg: 0 10px 25px -3px rgb(0 0 0 / 0.4), 0 4px 6px -4px rgb(0 0 0 / 0.3);
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--alafia-light);
+            color: var(--alafia-dark);
+            font-size: 14px;
+            line-height: 1.5;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            overflow-y: auto;
+            background: var(--alafia-bg-primary);
+            border-right: 1px solid var(--alafia-border);
+            z-index: 1000;
+            box-shadow: var(--alafia-shadow);
+        }
+
+        .alafia-brand {
+            padding: 1.5rem 1.25rem;
+            border-bottom: 1px solid var(--alafia-border);
+            background: var(--alafia-gradient);
+            color: white;
+        }
+
+        .alafia-brand h4 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+
+        .alafia-brand .user-info {
+            font-size: 0.75rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+        }
+
+        .sidebar .nav-link {
+            color: var(--alafia-secondary);
+            padding: 0.75rem 1.25rem;
+            margin: 0.125rem 0.75rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            font-weight: 500;
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar .nav-link:hover {
+            color: var(--alafia-primary);
+            background: var(--alafia-gradient-light);
+            transform: translateX(2px);
+        }
+
+        .sidebar .nav-link.active {
+            color: white;
+            background: var(--alafia-gradient);
+            font-weight: 600;
+            box-shadow: var(--alafia-shadow);
+        }
+
+        .sidebar .nav-link i {
+            width: 20px;
+            margin-right: 0.75rem;
+            font-size: 1rem;
+        }
+
+        .main-content {
+            background-color: var(--alafia-light);
+            min-height: 100vh;
+        }
+
+        .alafia-header {
+            background: white;
+            border-bottom: 1px solid var(--alafia-border);
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+            box-shadow: var(--alafia-shadow);
+        }
+
+        .alafia-header h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--alafia-dark);
+            margin: 0;
+            letter-spacing: -0.025em;
+        }
+
+        .card {
+            border: 1px solid var(--alafia-border);
+            border-radius: 12px;
+            box-shadow: var(--alafia-shadow);
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .card:hover {
+            box-shadow: var(--alafia-shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            background: var(--alafia-gradient-light);
+            border-bottom: 1px solid var(--alafia-border);
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+            color: var(--alafia-dark);
+            font-size: 0.875rem;
+            border-radius: 12px 12px 0 0;
+        }
+
+        .metric-card {
+            border-left: 4px solid transparent;
+            transition: all 0.15s ease;
+        }
+
+        .metric-card.primary { border-left-color: var(--alafia-primary); }
+        .metric-card.success { border-left-color: var(--alafia-success); }
+        .metric-card.warning { border-left-color: var(--alafia-warning); }
+        .metric-card.danger { border-left-color: var(--alafia-danger); }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--alafia-dark);
+            line-height: 1;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--alafia-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .metric-icon.primary { background: var(--alafia-primary-light); color: var(--alafia-primary); }
+        .metric-icon.success { background: var(--alafia-success-light); color: var(--alafia-success); }
+        .metric-icon.warning { background: var(--alafia-warning-light); color: var(--alafia-warning); }
+        .metric-icon.danger { background: var(--alafia-danger-light); color: var(--alafia-danger); }
+
+        .btn {
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.75rem;
+            padding: 0.5rem 1rem;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn i {
+            font-size: 0.9rem;
+            margin-right: 0;
+        }
+        
+        /* Compact buttons for tight spaces */
+        .btn-sm {
+            padding: 0.35rem 0.7rem;
+            font-size: 0.7rem;
+        }
+        
+        /* Ensure dashboard headers stay on one line */
+        .alafia-header h1,
+        .alafia-header h2 {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .alafia-header h1 i,
+        .alafia-header h2 i {
+            font-size: 1.2em;
+        }
+
+        /* Compact table defaults: reduce padding and slightly smaller type for denser layouts */
+        .table {
+            font-size: 0.8125rem; /* slightly smaller overall table text */
+        }
+
+        .table th {
+            font-weight: 600;
+            color: var(--alafia-dark);
+            border-bottom: 2px solid var(--alafia-border);
+            padding: 0.45rem 0.6rem; /* compact vertical padding */
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .table td {
+            padding: 0.45rem 0.6rem; /* compact vertical padding */
+            border-bottom: 1px solid var(--alafia-border);
+        }
+
+        .badge {
+            font-weight: 500;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        /* Inside tables, prefer colored text instead of colored badge backgrounds
+           — remove background fill and expose the semantic color as text color. */
+        .table .badge,
+        .table .badge-pill,
+        .table .label,
+        .table .status-pill {
+            background: transparent !important;
+            box-shadow: none !important;
+            color: inherit !important;
+        }
+
+        .table .badge-primary { color: var(--alafia-primary) !important; }
+        .table .badge-secondary { color: var(--alafia-secondary) !important; }
+        .table .badge-success { color: var(--alafia-success) !important; }
+        .table .badge-danger { color: var(--alafia-danger) !important; }
+        .table .badge-warning { color: var(--alafia-warning) !important; }
+        .table .badge-info { color: var(--alafia-info) !important; }
+
+        /* Bootstrap utility backgrounds/text used for status pills inside tables */
+        .table .bg-primary,
+        .table .bg-secondary,
+        .table .bg-success,
+        .table .bg-danger,
+        .table .bg-warning,
+        .table .bg-info {
+            background: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .table .bg-primary, .table .text-primary { color: var(--alafia-primary) !important; }
+        .table .bg-secondary, .table .text-secondary { color: var(--alafia-secondary) !important; }
+        .table .bg-success, .table .text-success { color: var(--alafia-success) !important; }
+        .table .bg-danger, .table .text-danger { color: var(--alafia-danger) !important; }
+        .table .bg-warning, .table .text-warning { color: var(--alafia-warning) !important; }
+        .table .bg-info, .table .text-info { color: var(--alafia-info) !important; }
+
+        /* Make currency / numeric amount cells more prominent inside tables.
+           Targets right-aligned cells and common utility classes. */
+        .table td.text-end,
+        .table td.text-right,
+        .table td[style*="text-align:right"],
+        .table .amount,
+        .table .currency,
+        .table span.currency {
+            font-weight: 700;
+            letter-spacing: 0.01em;
+        }
+
+        /* Table filter bar (inserted above tables via JS) */
+        .table-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+            align-items: center;
+            margin-bottom: .5rem;
+            max-width: 90%;
+            padding: 0.25rem;
+        }
+        .table-filters .tf-item { max-width: 340px; }
+        .table-filters .tf-search { flex: 1 1 280px; }
+        .table-filters .tf-clear { margin-left: 5px; padding: -5px; }
+        @media (max-width: 575.98px) {
+            .table-filters { gap: .25rem; }
+            .table-filters .tf-item { min-width: 120px; }
+        }
+
+        .alert {
+            border-radius: 6px;
+            border: 1px solid transparent;
+            font-size: 0.875rem;
+        }
+
+        .sidebar hr {
+            border-color: var(--alafia-border);
+            margin: 1rem 0.75rem;
+        }
+
+        .alafia-action-btn {
+            padding: 1.5rem;
+            border: 2px solid var(--alafia-border);
+            border-radius: 12px;
+            background: white;
+            text-decoration: none;
+            color: var(--alafia-secondary);
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .alafia-action-btn:hover {
+            color: white;
+            border-color: transparent;
+            background: var(--alafia-gradient);
+            transform: translateY(-3px);
+            box-shadow: var(--alafia-shadow-lg);
+        }
+
+        .alafia-action-btn i {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .alafia-action-btn span {
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        /* Theme Toggle Button */
+        .theme-toggle {
+            background: var(--alafia-bg-tertiary);
+            border: 1px solid var(--alafia-border);
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 1rem 0.75rem;
+            color: var(--alafia-text-primary);
+        }
+
+        .theme-toggle:hover {
+            background: var(--alafia-gradient);
+            color: white;
+            transform: translateX(2px);
+        }
+
+        .theme-toggle i {
+            font-size: 1.1rem;
+        }
+
+        /* Smooth transitions for theme changes */
+        *, *::before, *::after {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+
+        /* Dark mode specific adjustments */
+        [data-theme="dark"] .modal-content {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .modal-header {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .form-control,
+        [data-theme="dark"] .form-select {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .form-control:focus,
+        [data-theme="dark"] .form-select:focus {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Comprehensive Table Dark Mode Styling */
+        [data-theme="dark"] .table {
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table > :not(caption) > * > * {
+            background-color: var(--alafia-bg-primary);
+            border-bottom-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table > tbody {
+            border-top-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table > thead {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table th,
+        [data-theme="dark"] .table td {
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > * {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(even) > * {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .table-hover > tbody > tr:hover > * {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-bordered {
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table-bordered > :not(caption) > * {
+            border-width: 1px 0;
+        }
+
+        [data-theme="dark"] .table-bordered > :not(caption) > * > * {
+            border-width: 0 1px;
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .table-borderless > :not(caption) > * > * {
+            border-bottom-width: 0;
+        }
+
+        /* Table Header Variants */
+        [data-theme="dark"] .table-light {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-dark {
+            background-color: var(--alafia-bg-secondary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] thead.table-light th,
+        [data-theme="dark"] .table-light th {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        /* Table Row Variants */
+        [data-theme="dark"] .table-primary {
+            background-color: rgba(27, 94, 150, 0.15);
+            border-color: var(--alafia-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-secondary {
+            background-color: rgba(100, 116, 139, 0.15);
+            border-color: var(--alafia-secondary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-success {
+            background-color: rgba(46, 139, 87, 0.15);
+            border-color: var(--alafia-success);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-danger {
+            background-color: rgba(220, 38, 38, 0.15);
+            border-color: var(--alafia-danger);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-warning {
+            background-color: rgba(255, 140, 0, 0.15);
+            border-color: var(--alafia-warning);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .table-info {
+            background-color: rgba(8, 145, 178, 0.15);
+            border-color: var(--alafia-info);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Table Active State */
+        [data-theme="dark"] .table-active {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Modern Table Comprehensive Styling */
+        [data-theme="dark"] .modern-table {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .modern-table thead {
+            background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+        }
+
+        [data-theme="dark"] .modern-table thead th {
+            color: white;
+            border-color: transparent;
+        }
+
+        [data-theme="dark"] .modern-table tbody tr {
+            border-bottom-color: var(--alafia-border);
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .modern-table tbody tr:hover {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .modern-table tbody td {
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        /* Table Responsive Wrapper */
+        [data-theme="dark"] .table-responsive {
+            border-color: var(--alafia-border);
+        }
+
+        /* Table Caption */
+        [data-theme="dark"] caption {
+            color: var(--alafia-text-secondary);
+        }
+
+        /* Table Small */
+        [data-theme="dark"] .table-sm > :not(caption) > * > * {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .btn-close {
+            filter: invert(1);
+        }
+
+        [data-theme="dark"] .select2-container--bootstrap-5 .select2-selection {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .select2-dropdown {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .select2-results__option {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        /* Comprehensive Dark Mode for All Components */
+        [data-theme="dark"] .card {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .card-header,
+        [data-theme="dark"] .card-footer {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .alafia-header {
+            background-color: var(--alafia-bg-primary);
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .alafia-header h1,
+        [data-theme="dark"] .alafia-header h2 {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .alert {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .alert-info {
+            background-color: rgba(8, 145, 178, 0.15);
+            border-color: var(--alafia-info);
+            color: var(--alafia-info);
+        }
+
+        [data-theme="dark"] .alert-success {
+            background-color: rgba(46, 139, 87, 0.15);
+            border-color: var(--alafia-success);
+            color: var(--alafia-success);
+        }
+
+        [data-theme="dark"] .alert-warning {
+            background-color: rgba(255, 140, 0, 0.15);
+            border-color: var(--alafia-warning);
+            color: var(--alafia-warning);
+        }
+
+        [data-theme="dark"] .alert-danger {
+            background-color: rgba(220, 38, 38, 0.15);
+            border-color: var(--alafia-danger);
+            color: var(--alafia-danger);
+        }
+
+        [data-theme="dark"] .breadcrumb {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .breadcrumb-item,
+        [data-theme="dark"] .breadcrumb-item a {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] .breadcrumb-item.active {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .pagination .page-link {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .pagination .page-link:hover {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .pagination .page-item.active .page-link {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .pagination .page-item.disabled .page-link {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-muted);
+        }
+
+        [data-theme="dark"] .dropdown-menu {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .dropdown-item {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .dropdown-item:hover,
+        [data-theme="dark"] .dropdown-item:focus {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .dropdown-divider {
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .nav-tabs {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .nav-tabs .nav-link {
+            color: var(--alafia-text-secondary);
+            background-color: transparent;
+            border-color: transparent;
+        }
+
+        [data-theme="dark"] .nav-tabs .nav-link:hover {
+            border-color: var(--alafia-border);
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .nav-tabs .nav-link.active {
+            color: var(--alafia-text-primary);
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border) var(--alafia-border) var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .list-group-item {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .list-group-item:hover {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .list-group-item.active {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .accordion-button {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .accordion-button:not(.collapsed) {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .accordion-item {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .accordion-body {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .progress {
+            background-color: var(--alafia-bg-tertiary);
+        }
+
+        [data-theme="dark"] .input-group-text {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] textarea,
+        [data-theme="dark"] input[type="text"],
+        [data-theme="dark"] input[type="email"],
+        [data-theme="dark"] input[type="password"],
+        [data-theme="dark"] input[type="number"],
+        [data-theme="dark"] input[type="date"],
+        [data-theme="dark"] input[type="time"],
+        [data-theme="dark"] input[type="datetime-local"],
+        [data-theme="dark"] input[type="tel"],
+        [data-theme="dark"] input[type="url"],
+        [data-theme="dark"] input[type="search"] {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] textarea:focus,
+        [data-theme="dark"] input:focus {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .form-check-input {
+            background-color: var(--alafia-bg-tertiary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .form-check-input:checked {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] label,
+        [data-theme="dark"] .form-label {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .form-text {
+            color: var(--alafia-text-muted);
+        }
+
+        [data-theme="dark"] .border,
+        [data-theme="dark"] .border-top,
+        [data-theme="dark"] .border-bottom,
+        [data-theme="dark"] .border-start,
+        [data-theme="dark"] .border-end {
+            border-color: var(--alafia-border) !important;
+        }
+
+        [data-theme="dark"] hr {
+            border-color: var(--alafia-border);
+            opacity: 1;
+        }
+
+        [data-theme="dark"] .text-muted {
+            color: var(--alafia-text-muted) !important;
+        }
+
+        [data-theme="dark"] .bg-light {
+            background-color: var(--alafia-bg-tertiary) !important;
+        }
+
+        [data-theme="dark"] .bg-white {
+            background-color: var(--alafia-bg-primary) !important;
+        }
+
+        [data-theme="dark"] .metric-card {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .metric-value {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .metric-label {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] .alafia-action-btn {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .stats-card {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .stats-value {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .stats-label {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] .card-modern {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .section-title {
+            color: var(--alafia-text-primary);
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .category-card {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .table-wrapper {
+            background-color: var(--alafia-bg-primary);
+        }
+
+        [data-theme="dark"] .modern-table tbody td {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] small,
+        [data-theme="dark"] .small {
+            color: var(--alafia-text-secondary);
+        }
+
+        [data-theme="dark"] strong,
+        [data-theme="dark"] .fw-bold {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] h1, [data-theme="dark"] h2, 
+        [data-theme="dark"] h3, [data-theme="dark"] h4, 
+        [data-theme="dark"] h5, [data-theme="dark"] h6 {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] p {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] a {
+            color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] a:hover {
+            color: var(--alafia-primary-dark);
+        }
+
+        [data-theme="dark"] .offcanvas {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .offcanvas-header {
+            border-bottom-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .toast {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .toast-header {
+            background-color: var(--alafia-bg-tertiary);
+            border-bottom-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .popover {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .popover-header {
+            background-color: var(--alafia-bg-tertiary);
+            border-bottom-color: var(--alafia-border);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .popover-body {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .tooltip-inner {
+            background-color: var(--alafia-bg-primary);
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .navbar {
+            background-color: var(--alafia-bg-primary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .navbar-brand,
+        [data-theme="dark"] .navbar-text {
+            color: var(--alafia-text-primary);
+        }
+
+        [data-theme="dark"] .spinner-border,
+        [data-theme="dark"] .spinner-grow {
+            border-color: var(--alafia-text-muted);
+            border-right-color: transparent;
+        }
+
+        /* Dark mode for custom chart colors */
+        [data-theme="dark"] canvas {
+            filter: brightness(0.9);
+        }
+
+        /* Dark mode for images - slight dimming */
+        [data-theme="dark"] img {
+            opacity: 0.9;
+        }
+
+        [data-theme="dark"] .alafia-brand img {
+            opacity: 1;
+        }
+
+        /* Dark mode for code blocks if any */
+        [data-theme="dark"] code,
+        [data-theme="dark"] pre {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+            border-color: var(--alafia-border);
+        }
+
+        /* Dark mode scrollbars for webkit browsers */
+        [data-theme="dark"] ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-track {
+            background: var(--alafia-bg-secondary);
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb {
+            background: var(--alafia-bg-tertiary);
+            border-radius: 5px;
+        }
+
+        [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+            background: var(--alafia-border);
+        }
+
+        /* Ensure buttons maintain their color schemes */
+        [data-theme="dark"] .btn-primary {
+            background-color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .btn-success {
+            background-color: var(--alafia-success);
+            border-color: var(--alafia-success);
+        }
+
+        [data-theme="dark"] .btn-danger {
+            background-color: var(--alafia-danger);
+            border-color: var(--alafia-danger);
+        }
+
+        [data-theme="dark"] .btn-warning {
+            background-color: var(--alafia-warning);
+            border-color: var(--alafia-warning);
+        }
+
+        [data-theme="dark"] .btn-info {
+            background-color: var(--alafia-info);
+            border-color: var(--alafia-info);
+        }
+
+        [data-theme="dark"] .btn-outline-primary {
+            color: var(--alafia-primary);
+            border-color: var(--alafia-primary);
+        }
+
+        [data-theme="dark"] .btn-outline-primary:hover {
+            background-color: var(--alafia-primary);
+            color: white;
+        }
+
+        [data-theme="dark"] .btn-outline-secondary {
+            color: var(--alafia-text-secondary);
+            border-color: var(--alafia-border);
+        }
+
+        [data-theme="dark"] .btn-outline-secondary:hover {
+            background-color: var(--alafia-bg-tertiary);
+            color: var(--alafia-text-primary);
+        }
+    </style>
+    <!-- Bootstrap JS (for modals) - Local -->
+    <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <script>
+    function openModal(url) {
+        fetch(url)
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById('mainModalBody').innerHTML = html;
+                var modal = new bootstrap.Modal(document.getElementById('mainModal'));
+                modal.show();
+            });
+    }
+    </script>
+</head>
+<body>
+        <!-- Main Modal -->
+        <div class="modal fade" id="mainModal" tabindex="-1" aria-labelledby="mainModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="mainModalLabel">Record</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body" id="mainModalBody">
+                        <!-- AJAX form content will be loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <div class="alafia-brand text-center">
+                        {% if sacco_settings.logo %}
+                            <img src="{{ sacco_settings.logo.url }}" alt="{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}" class="mb-3" style="max-height: 80px; max-width: 100%;"><br>
+                        {% else %}
+                            <i class="bi bi-bank2 mb-3" style="font-size: 3rem;"></i>
+                        {% endif %}
+                        <h4 class="text-white">{{ sacco_settings.sacco_name|default:"SACCO System" }}</h4>
+                        {% if user.is_authenticated %}
+                            <small class="text-white-50">{{ user.get_full_name }}</small><br>
+                            <small class="text-white-50">{{ user.get_role_display }}</small>
+                        {% endif %}
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'members:dashboard' %}">
+                                <i class="bi bi-speedometer2"></i> Dashboard
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'members:member_list' %}">
+                                <i class="bi bi-people-fill"></i> Members
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'members:staff_portal_requests' %}">
+                                <i class="bi bi-inbox-fill"></i> Portal Requests
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'loans:loan_dashboard' %}">
+                                <i class="bi bi-cash-coin"></i> Loans
+                            </a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:accounts_dashboard' %}">
+                                <i class="bi bi-wallet2"></i> Accounts
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'loans:loan_products' %}">
+                                <i class="bi bi-gear"></i> Loan Products
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'transactions:transactions_dashboard' %}">
+                                <i class="bi bi-arrow-left-right"></i> Transactions
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'transactions:shares' %}">
+                                <i class="bi bi-pie-chart-fill"></i> Shares
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'transactions:dividends' %}">
+                                <i class="bi bi-currency-exchange"></i> Dividends
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'transactions:savings' %}">
+                                <i class="bi bi-piggy-bank-fill"></i> Savings
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'transactions:withdrawals_list' %}">
+                                <i class="bi bi-cash-stack"></i> Withdrawals
+                            </a>
+                        </li>
+                        
+                        {% if user.role in 'admin,manager,accountant' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'budget:dashboard' %}">
+                                <i class="bi bi-wallet2"></i> Budget
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.role in 'admin,manager,auditor' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'reports:reports_dashboard' %}">
+                                <i class="bi bi-graph-up"></i> Reports
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% if user.role == 'admin' or user.is_superuser %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:user_list' %}">
+                                <i class="bi bi-people-fill"></i> Users
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'sacco_settings:settings' %}">
+                                <i class="bi bi-gear-fill"></i> Settings
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <hr>
+                        
+                        <!-- Theme Toggle -->
+                        <li class="nav-item">
+                            <div class="theme-toggle" onclick="toggleTheme()" role="button" tabindex="0">
+                                <i class="bi bi-moon-stars-fill" id="theme-icon"></i>
+                                <span id="theme-text">Dark Mode</span>
+                            </div>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'accounts:logout' %}">
+                                <i class="bi bi-box-arrow-right"></i> Logout
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content">
+                <!-- Top navbar -->
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">{% block page_title %}Dashboard{% endblock %}</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        {% block page_actions %}{% endblock %}
+                    </div>
+                </div>
+
+                <!-- Messages -->
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                <!-- Page content -->
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <!-- Include SACCO modals -->
+    {% include 'modals/sacco_modals.html' %}
+    {% include 'modals/all_modals.html' %}
+    
+    <!-- Floating Action Button Menu -->
+    <div class="fab-container">
+        <button class="fab-button" id="fabMain" type="button">
+            <i class="bi bi-plus-lg"></i>
+        </button>
+        <div class="fab-menu" id="fabMenu">
+            <button type="button" class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#memberRegistrationModal" title="Register Member">
+                <i class="bi bi-person-plus-fill"></i>
+                <span class="fab-label">Register Member</span>
+            </button>
+            <button type="button" class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#sharePurchaseModal" title="Purchase Shares">
+                <i class="bi bi-pie-chart-fill"></i>
+                <span class="fab-label">Purchase Shares</span>
+            </button>
+            <button type="button" class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#savingsDepositModal" title="Savings Deposit">
+                <i class="bi bi-piggy-bank-fill"></i>
+                <span class="fab-label">Deposit</span>
+            </button>
+            <button type="button" class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#savingsWithdrawalModal" title="Savings Withdrawal">
+                <i class="bi bi-cash-stack"></i>
+                <span class="fab-label">Withdraw</span>
+            </button>
+            <button type="button" class="fab-menu-item" data-bs-toggle="modal" data-bs-target="#loanApplicationModal" title="Loan Application">
+                <i class="bi bi-cash-coin"></i>
+                <span class="fab-label">New Loan</span>
+            </button>
+        </div>
+    </div>
+
+    <style>
+        /* Floating Action Button Styles */
+        .fab-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 1050;
+        }
+
+        .fab-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--alafia-primary), var(--alafia-success));
+            color: white;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .fab-button:hover {
+            transform: scale(1.1) rotate(90deg);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+        }
+
+        .fab-button.active {
+            transform: rotate(45deg);
+        }
+
+        .fab-menu {
+            position: absolute;
+            bottom: 70px;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            transform: translateY(20px);
+        }
+
+        .fab-menu.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .fab-menu-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 20px;
+            background: white;
+            color: var(--alafia-dark);
+            border: none;
+            border-radius: 25px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            font-size: 14px;
+            min-width: 180px;
+        }
+
+        .fab-menu-item:hover {
+            transform: translateX(-5px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            background: var(--alafia-primary);
+            color: white;
+        }
+
+        .fab-menu-item i {
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .fab-label {
+            font-weight: 500;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .fab-container {
+                bottom: 20px;
+                right: 20px;
+            }
+
+            .fab-button {
+                width: 50px;
+                height: 50px;
+                font-size: 20px;
+            }
+
+            .fab-menu-item {
+                padding: 10px 15px;
+                font-size: 13px;
+                min-width: 150px;
+            }
+
+            .fab-label {
+                font-size: 12px;
+            }
+        }
+
+        /* Print - Hide FAB */
+        @media print {
+            .fab-container {
+                display: none !important;
+            }
+        }
+    </style>
+
+    <script>
+        // Floating Action Button Menu Toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const fabMain = document.getElementById('fabMain');
+            const fabMenu = document.getElementById('fabMenu');
+
+            if (fabMain && fabMenu) {
+                fabMain.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    fabMain.classList.toggle('active');
+                    fabMenu.classList.toggle('active');
+                });
+
+                // Close menu when clicking outside
+                document.addEventListener('click', function(e) {
+                    if (!e.target.closest('.fab-container')) {
+                        fabMain.classList.remove('active');
+                        fabMenu.classList.remove('active');
+                    }
+                });
+
+                // Close menu when clicking a menu item
+                const menuItems = fabMenu.querySelectorAll('.fab-menu-item');
+                menuItems.forEach(item => {
+                    item.addEventListener('click', function() {
+                        fabMain.classList.remove('active');
+                        fabMenu.classList.remove('active');
+                    });
+                });
+            }
+        });
+    </script>
+    
+    <!-- Bootstrap JS - Local -->
+    <script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+    <!-- jQuery (required for Select2) - Local -->
+    <script src="{% static 'vendor/jquery/jquery-3.7.1.min.js' %}"></script>
+    <!-- Select2 JS for searchable dropdowns - Local -->
+    <script src="{% static 'vendor/select2/js/select2.min.js' %}"></script>
+    
+    <!-- Initialize Bootstrap Dropdowns -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize all dropdowns
+            var dropdownElementList = [].slice.call(document.querySelectorAll('[data-bs-toggle="dropdown"]'));
+            var dropdownList = dropdownElementList.map(function (dropdownToggleEl) {
+                return new bootstrap.Dropdown(dropdownToggleEl);
+            });
+        });
+    </script>
+    
+    <!-- Modal Forms Library -->
+    <script src="{% static 'js/modal-forms.js' %}"></script>
+    
+    <!-- Select2 Initialization for Searchable Dropdowns -->
+    <script>
+        $(document).ready(function() {
+            // Initialize Select2 for all select elements in modals
+            function initializeSelect2() {
+                // Initialize for modal select elements
+                $('.modal select').not('.select2-hidden-accessible').each(function() {
+                    $(this).select2({
+                        theme: 'bootstrap-5',
+                        width: '100%',
+                        placeholder: $(this).data('placeholder') || 'Select an option',
+                        allowClear: true,
+                        dropdownParent: $(this).closest('.modal')
+                    });
+                });
+            }
+            
+            // Initialize on page load
+            initializeSelect2();
+            
+            // Re-initialize when modals are shown (for dynamic content)
+            $('.modal').on('shown.bs.modal', function() {
+                initializeSelect2();
+            });
+            
+            // Destroy Select2 when modal is hidden to prevent memory leaks
+            $('.modal').on('hidden.bs.modal', function() {
+                $(this).find('select.select2-hidden-accessible').each(function() {
+                    $(this).select2('destroy');
+                });
+            });
+            
+            // Set custom placeholders for specific fields
+            $('#appointment_patient_select, #appointment_update_patient_select').attr('data-placeholder', 'Search patient by name or ID...');
+            $('#appointment_service_select, #appointment_update_service_select').attr('data-placeholder', 'Search service...');
+            $('#appointment_provider_select, #appointment_update_provider_select').attr('data-placeholder', 'Search provider...');
+            $('#payment_patient_select').attr('data-placeholder', 'Search patient...');
+        });
+    </script>
+    
+    <!-- Theme Toggle Script -->
+    <script>
+        // Theme management
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeUI(newTheme);
+        }
+
+        function updateThemeUI(theme) {
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            
+            if (theme === 'dark') {
+                icon.className = 'bi bi-sun-fill';
+                text.textContent = 'Light Mode';
+            } else {
+                icon.className = 'bi bi-moon-stars-fill';
+                text.textContent = 'Dark Mode';
+            }
+        }
+
+        // Initialize theme on page load
+        (function() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeUI(savedTheme);
+        })();
+
+        // Allow keyboard activation
+        document.addEventListener('DOMContentLoaded', function() {
+            const themeToggle = document.querySelector('.theme-toggle');
+            if (themeToggle) {
+                themeToggle.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        toggleTheme();
+                    }
+                });
+            }
+        });
+    </script>
+    
+    <!-- Custom JS -->
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    function normalizeText(s){return (s||'').toString().trim();}
+
+    function makeFiltersForTable(table){
+        if (!table || table.dataset.nofilter === 'true') return;
+        const thead = table.querySelector('thead');
+        const tbody = table.querySelector('tbody') || table;
+        if (!thead) return;
+
+        // gather column headers
+        const headers = Array.from(thead.querySelectorAll('th')).map(th=>normalizeText(th.textContent));
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        if (!rows.length) return;
+
+        // compute unique values per column (limit to 30)
+        const colValues = headers.map(()=>new Set());
+        rows.forEach(row=>{
+            const cells = Array.from(row.children);
+            cells.forEach((cell,i)=>{
+                if (i < colValues.length) colValues[i].add(normalizeText(cell.textContent));
+            });
+        });
+
+        // build filter bar
+        const bar = document.createElement('div');
+        bar.className = 'table-filters';
+
+        // global search
+        const searchWrap = document.createElement('div');
+        searchWrap.className = 'tf-item tf-search';
+        const input = document.createElement('input');
+        input.type = 'search';
+        input.placeholder = 'Search';
+        input.className = 'form-control form-control-sm';
+        searchWrap.appendChild(input);
+        bar.appendChild(searchWrap);
+
+        // per-column selects for columns with finite distinct values
+        const selects = [];
+        // don't add per-column selects for these verbose columns
+        const skipHeaderNames = ['member #','member','name','phone','shares','savings','registered','actions','loan','loan #','applied','amount',
+            'transaction','transaction #','txn','txn no','txn no.','payment','payment id','payment #','reference','description','payment method','processed by',
+            'claim number','issue date','due date','created','balance before','balance after','txn no'];
+        colValues.forEach((set, idx)=>{
+            const headerName = (headers[idx]||'').toString().trim().toLowerCase();
+            if (skipHeaderNames.includes(headerName)) return;
+            const values = Array.from(set).filter(v=>v!=='');
+            if (values.length > 1 && values.length <= 30) {
+                const wrap = document.createElement('div');
+                wrap.className = 'tf-item';
+                const sel = document.createElement('select');
+                sel.className = 'form-select form-select-sm';
+                const optAny = document.createElement('option'); optAny.value=''; optAny.textContent = headers[idx] || 'Any';
+                sel.appendChild(optAny);
+                values.sort((a,b)=>a.localeCompare(b)).forEach(v=>{
+                    const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o);
+                });
+                wrap.appendChild(sel);
+                bar.appendChild(wrap);
+                selects.push({index: idx, select: sel});
+            }
+        });
+
+        // clear button
+        const clearWrap = document.createElement('div');
+        clearWrap.className = 'tf-item tf-clear';
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'btn btn-outline-secondary btn-sm';
+        clearBtn.textContent = 'Clear';
+        clearWrap.appendChild(clearBtn);
+        bar.appendChild(clearWrap);
+
+        table.parentNode.insertBefore(bar, table);
+
+        function applyFilters(){
+            const q = normalizeText(input.value).toLowerCase();
+            rows.forEach(row=>{
+                let show = true;
+                if (q){
+                    const rowText = normalizeText(row.textContent).toLowerCase();
+                    if (!rowText.includes(q)) show = false;
+                }
+                if (show){
+                    for (const s of selects){
+                        const cells = row.children;
+                        const cellText = normalizeText((cells[s.index]||{}).textContent);
+                        if (s.select.value && cellText !== s.select.value){ show = false; break; }
+                    }
+                }
+                row.style.display = show ? '' : 'none';
+            });
+        }
+
+        input.addEventListener('input', applyFilters);
+        selects.forEach(s=>s.select.addEventListener('change', applyFilters));
+        clearBtn.addEventListener('click', function(){ input.value = ''; selects.forEach(s=>s.select.value=''); applyFilters(); });
+    }
+
+    document.querySelectorAll('table.table').forEach(makeFiltersForTable);
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    // Hide legacy filter forms that duplicate table filters.
+    document.querySelectorAll('form[method="get"]').forEach(function(form){
+        try {
+            if (form.closest('.modal')) return; // don't touch modal forms
+            // detect common filter inputs
+            const hasFilterInputs = !!form.querySelector('input[name="date_from"], input[name="date_to"], input[name="search"], select[name="status"], input[placeholder*="Member"]');
+            if (!hasFilterInputs) return;
+            const submit = form.querySelector('button[type="submit"], input[type="submit"]');
+            const submitText = submit ? ((submit.textContent||submit.value||'').toLowerCase()) : '';
+            const looksLikeFilter = submitText.includes('filter') || submitText.includes('search') || form.className.includes('g-2') || form.className.includes('filter');
+            if (looksLikeFilter) {
+                form.style.display = 'none';
+                form.setAttribute('data-legacy-filter-hidden','true');
+            }
+        } catch(e) {
+            console.error('filter-hider', e);
+        }
+    });
+});
+</script>

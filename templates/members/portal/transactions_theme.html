@@ -1,0 +1,43 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Transactions{% endblock %}
+{% block content %}
+<div class="card no-print">
+    <form method="get" class="filter-grid">
+        <div class="field"><label>From</label><input type="date" name="date_from" value="{{ request.GET.date_from }}" class="form-control"></div>
+        <div class="field"><label>To</label><input type="date" name="date_to" value="{{ request.GET.date_to }}" class="form-control"></div>
+        <div class="field" style="grid-column:1/-1" id="typeField"><label>Type</label>
+            <select name="transaction_type" class="form-control">
+                <option value="">All types</option>
+                <option value="savings_deposit" {% if selected_type == 'savings_deposit' %}selected{% endif %}>Savings deposit</option>
+                <option value="savings_withdrawal" {% if selected_type == 'savings_withdrawal' %}selected{% endif %}>Savings withdrawal</option>
+                <option value="share_purchase" {% if selected_type == 'share_purchase' %}selected{% endif %}>Share purchase</option>
+                <option value="loan_disbursement" {% if selected_type == 'loan_disbursement' %}selected{% endif %}>Loan disbursement</option>
+                <option value="loan_repayment" {% if selected_type == 'loan_repayment' %}selected{% endif %}>Loan repayment</option>
+                <option value="dividend_payout" {% if selected_type == 'dividend_payout' %}selected{% endif %}>Dividend payout</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary" style="grid-column:1/-1"><i class="bi bi-funnel"></i> Filter</button>
+    </form>
+</div>
+<div class="stats-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="stat-card"><div class="stat-icon tone-green"><i class="bi bi-arrow-down-left"></i></div><div class="stat-value">{{ total_deposits|floatformat:0|intcomma }}</div><div class="stat-label">Deposits (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-red"><i class="bi bi-arrow-up-right"></i></div><div class="stat-value">{{ total_withdrawals|floatformat:0|intcomma }}</div><div class="stat-label">Withdrawals (UGX)</div></div>
+    <div class="stat-card"><div class="stat-icon tone-violet"><i class="bi bi-pie-chart"></i></div><div class="stat-value">{{ total_share_purchases|floatformat:0|intcomma }}</div><div class="stat-label">Shares bought (UGX)</div></div>
+</div>
+<div class="card">
+    <div class="card-header">Transactions <span class="muted" style="font-size:12px;font-weight:500">{{ page_obj.paginator.count }} found &middot; totals count completed only</span></div>
+    {% for t in transactions %}
+    {% with ty=t.transaction_type %}
+    <div class="transaction-item">
+        <span class="transaction-icon {% if ty == 'savings_deposit' or ty == 'deposit' or ty == 'loan_disbursement' or ty == 'dividend_payout' %}deposit{% else %}withdrawal{% endif %}"><i class="bi bi-arrow-{% if ty == 'savings_deposit' or ty == 'deposit' or ty == 'loan_disbursement' or ty == 'dividend_payout' %}down-left{% else %}up-right{% endif %}"></i></span>
+        <div class="transaction-details"><div class="transaction-title">{{ t.get_transaction_type_display }}</div><div class="transaction-date">{{ t.transaction_date|date:"d M Y, H:i" }} &middot; <span class="{% if t.status == 'completed' %}text-success{% elif t.status == 'pending' %}muted{% else %}text-danger{% endif %}">{{ t.get_status_display }}</span></div></div>
+        <div class="transaction-amount {% if ty == 'savings_deposit' or ty == 'deposit' or ty == 'loan_disbursement' or ty == 'dividend_payout' %}positive{% else %}negative{% endif %}">{% if ty == 'savings_deposit' or ty == 'deposit' or ty == 'loan_disbursement' or ty == 'dividend_payout' %}+{% else %}-{% endif %}{{ t.amount|floatformat:0|intcomma }}{% if t.status == 'completed' %} <a href="{% url 'members:member_transaction_receipt' t.pk %}?print=1" target="_blank" title="Receipt"><i class="bi bi-receipt"></i></a>{% endif %}</div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="empty"><i class="bi bi-search"></i><strong>No transactions found</strong><p>Try a different date range or type.</p></div>
+    {% endfor %}
+    {% include 'members/portal/_pager.html' %}
+</div>
+{% endblock %}

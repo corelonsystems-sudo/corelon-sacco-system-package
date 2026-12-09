@@ -1,0 +1,29 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Dividend Receipt{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block doc_title %}Dividend Payout{% endblock %}
+{% block doc_sub %}{% if dividend_payout.transaction %}Receipt No. {{ dividend_payout.transaction.transaction_number }}{% else %}Payout #{{ dividend_payout.pk }}{% endif %}{% endblock %}
+{% block content %}
+<div class="grid2" style="margin-top:14px">
+  <div>
+    <h3 class="sec">Paid to</h3>
+    <div class="kv"><span>Member</span><span>{{ member.get_full_name }}</span></div>
+    <div class="kv"><span>Member No.</span><span>{{ member.member_number }}</span></div>
+    <div class="kv"><span>Account No.</span><span>{{ member.account_number|default:"—" }}</span></div>
+    <div class="kv"><span>Phone</span><span>{{ member.phone|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Dividend</h3>
+    <div class="kv"><span>Period</span><span>{{ dividend.period_start|date:"d M Y" }} – {{ dividend.period_end|date:"d M Y" }}</span></div>
+    <div class="kv"><span>Shares held</span><span>{{ dividend_payout.number_of_shares }}</span></div>
+    <div class="kv"><span>Status</span><span><span class="badge {% if dividend_payout.paid %}ok{% else %}warn{% endif %}">{% if dividend_payout.paid %}Paid{% else %}Pending{% endif %}</span></span></div>
+    <div class="kv"><span>Payment date</span><span>{{ dividend_payout.paid_at|date:"d M Y"|default:"—" }}</span></div>
+    {% if dividend_payout.transaction %}<div class="kv"><span>Payment method</span><span>{{ dividend_payout.transaction.get_payment_method_display }}</span></div>{% endif %}
+  </div>
+</div>
+{% if dividend.description %}<h3 class="sec">Description</h3><div>{{ dividend.description }}</div>{% endif %}
+<div class="amount-box avoid"><span class="lbl">Dividend amount</span><span class="val">UGX {{ dividend_payout.amount|floatformat:2|intcomma }}</span></div>
+<div class="sigs avoid"><div class="sig">Authorised by</div><div class="sig">Member's signature</div></div>
+{% endblock %}
+{% block foot_note %}Official receipt. Please keep it for your records.{% endblock %}

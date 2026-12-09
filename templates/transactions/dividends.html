@@ -1,0 +1,356 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dividend Management{% endblock %}
+
+{% block page_title %}<div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Dividend Management</div> <p class="dashboard-subtitle">Declare, approve and track dividend distributions to members.</p> {% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#dividendCreateModal">
+        <i class="bi bi-plus-circle"></i> Declare Dividend
+    </button>
+    <a href="{% url 'transactions:transactions_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left-right"></i> View Transactions
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        :root {
+            --primary-dark: #1B5E96;
+            --primary-light: #2E8B57;
+            --primary-color: var(--primary-dark);
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --info-color: #bfeee8;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --surface: #ffffff;
+            --border-color: #e9ecef;
+            --muted-color: #6c757d;
+            --card-radius: 0.5rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.25rem;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .dashboard-title {
+            margin: 0;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #212529;
+        }
+
+        .dashboard-subtitle {
+            margin: 0;
+            color: var(--muted-color);
+            font-size: 0.95rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            margin-bottom: 1.5rem;
+        }
+
+        .dashboard-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            padding: 1.2rem;
+            box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04);
+            min-height: auto;
+        }
+
+        .dashboard-card1 {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            text-transform: uppercase;
+            padding: 1rem;
+            min-height: auto;
+            border-right: 1px solid #aaadae;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .dashboard-card1:hover {
+            transform: translateY(-4px);
+        }
+
+        .dashboard-cardl {
+            text-transform: uppercase;
+            padding: 1rem;
+            min-height: auto;
+            transition: transform 0.18s ease;
+        }
+
+        .dashboard-cardl:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(33,37,41,0.08);
+        }
+
+        .dashboard-card h6 {
+            margin-bottom: 0.85rem;
+            color: #212529;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .dashboard-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #212529;
+            line-height: 1;
+        }
+
+        .dashboard-label {
+            color: var(--muted-color);
+            font-size: 0.88rem;
+            margin-top: 0.25rem;
+        }
+
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04);
+            overflow: hidden;
+        }
+
+        .table-card-header {
+            padding: 1.1rem 1.25rem;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            background: #f8f9fa;
+        }
+
+        .table-card-header h5 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .table-card-header a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        .dashboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.75rem;
+        }
+
+        .dashboard-table th,
+        .dashboard-table td {
+            padding: 0.85rem 0.95rem;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+
+        .dashboard-table th {
+            text-align: left;
+            color: #495057;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+
+        .status-pill {
+            padding: 0.35rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .status-pill.draft { background: #f1f3f5; color: #6c757d; }
+        .status-pill.approved { background: #d1ecf1; color: #0c5460; }
+        .status-pill.paid { background: #d4edda; color: #155724; }
+        .status-pill.cancelled { background: #e2e3e5; color: #383d41; }
+
+        @media (max-width: 992px) {
+            .dashboard-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-header { gap: 0.5rem; }
+            .table-card-header { flex-direction: column; align-items: flex-start; }
+            .dashboard-table th,
+            .dashboard-table td { padding: 0.75rem 0.8rem; }
+        }
+    </style>
+
+    <section class="dashboard-header">
+        <div style="color: #f8f9fa !important;">
+            <h1 class="dashboard-title" style="color: #f8f9fa !important;">Dividend Management</h1>
+            <p class="dashboard-subtitle" style="color: #f8f9fa !important;">Declare, approve and track dividend distributions to members.</p>
+        </div>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="dashboard-card1">
+            <h6>Draft Dividends</h6>
+            <div class="dashboard-value">{{ draft_dividends|default:0 }}</div>
+            <div class="dashboard-label">Waiting to be approved</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Approved</h6>
+            <div class="dashboard-value">{{ approved_dividends|default:0 }}</div>
+            <div class="dashboard-label">Ready for payment</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Paid Out</h6>
+            <div class="dashboard-value">{{ paid_dividends|default:0 }}</div>
+            <div class="dashboard-label">Successfully distributed</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Total Declared</h6>
+            <div class="dashboard-value">{{ total_dividends|default:0 }}</div>
+            <div class="dashboard-label">All dividend records</div>
+        </article>
+        <article class="dashboard-cardl">
+            <h6>Total Paid</h6>
+            <div class="dashboard-value" style="color: #198754 !important;">UGX {{ total_paid_out|default:0|floatformat:0|intcomma }}</div>
+            <div class="dashboard-label">Amount distributed to members</div>
+        </article>
+    </section>
+
+    <div class="table-card mb-4">
+        <div class="table-card-header">
+            <div>
+                <h5>Recent Dividend Declarations</h5>
+                <div class="dashboard-label">Showing latest dividend declarations</div>
+            </div>
+            <div class="ms-auto">
+                <a href="#" onclick="alert('View all dividends functionality'); return false;">View all declarations</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="dashboard-table">
+                <thead>
+                    <tr>
+                        <th>Declaration Date</th>
+                        <th>Period</th>
+                        <th>Status</th>
+                        <th>Calculation</th>
+                        <th>Payment Date</th>
+                        <th>Declared By</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for dividend in recent_dividends %}
+                    <tr>
+                        <td>{{ dividend.declaration_date|date:"d M Y" }}</td>
+                        <td>
+                            <a href="{% url 'transactions:dividend_detail' dividend.pk %}" class="text-decoration-none">
+                                {{ dividend.period_start|date:"M Y" }} - {{ dividend.period_end|date:"M Y" }}
+                            </a>
+                        </td>
+                        <td>
+                            {% if dividend.status == 'draft' %}
+                                <span class="status-pill draft">Draft</span>
+                            {% elif dividend.status == 'approved' %}
+                                <span class="status-pill approved">Approved</span>
+                            {% elif dividend.status == 'paid' %}
+                                <span class="status-pill paid">Paid</span>
+                            {% elif dividend.status == 'cancelled' %}
+                                <span class="status-pill cancelled">Cancelled</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ dividend.get_calculation_method_display }}</td>
+                        <td>
+                            {% if dividend.payment_date %}
+                                {{ dividend.payment_date|date:"d M Y" }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ dividend.created_by.get_full_name|default:"System" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align:center; padding: 2rem 0; color: var(--muted-color);">
+                            <i class="bi bi-inbox" style="font-size: 2rem; opacity: 0.35;"></i>
+                            <div>No dividend declarations yet.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal: Create Dividend -->
+    <div class="modal fade" id="dividendCreateModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Declare New Dividend</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">Loading...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Dividend create modal loader
+    document.addEventListener('DOMContentLoaded', function() {
+        const modalEl = document.getElementById('dividendCreateModal');
+        let bsModal;
+        if (modalEl) {
+            bsModal = new bootstrap.Modal(modalEl);
+            
+            // Load form when modal is shown
+            modalEl.addEventListener('show.bs.modal', function(e) {
+                const url = "{% url 'transactions:dividend_create' %}";
+                fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(response => response.text())
+                    .then(html => {
+                        const body = document.querySelector('#dividendCreateModal .modal-body');
+                        body.innerHTML = html;
+                        // Execute any inline scripts loaded in the fragment
+                        body.querySelectorAll('script').forEach(s => {
+                            try { eval(s.textContent); } catch (err) { console.error(err); }
+                        });
+                        // Re-initialize Select2 if present
+                        if (typeof $ !== 'undefined' && $.fn.select2) {
+                            modalEl.querySelectorAll('select').forEach(select => {
+                                if (!$(select).hasClass('select2-hidden-accessible')) {
+                                    $(select).select2({
+                                        theme: 'bootstrap-5',
+                                        width: '100%',
+                                        dropdownParent: $(modalEl)
+                                    });
+                                }
+                            });
+                        }
+                    });
+            });
+        }
+    });
+    </script>
+
+</div>
+{% endblock %}

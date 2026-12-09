@@ -1,0 +1,822 @@
+<!-- SACCO System Modal Forms -->
+
+<!-- Member Registration Modal -->
+<div class="modal fade" id="memberRegistrationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-person-plus-fill"></i> Register New Member</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="memberRegistrationForm" method="POST" action="{% url 'members:member_register_ajax' %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <!-- Personal Information -->
+                        <div class="col-12"><h6 class="border-bottom pb-2 mb-3">Personal Information</h6></div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input type="text" name="first_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Middle Name</label>
+                            <input type="text" name="middle_name" class="form-control">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                            <input type="text" name="last_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                            <input type="date" name="date_of_birth" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Gender <span class="text-danger">*</span></label>
+                            <select name="gender" class="form-select" required>
+                                <option value="">Select Gender</option>
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">National ID <span class="text-danger">*</span></label>
+                            <input type="text" name="national_id" class="form-control" required>
+                        </div>
+                        
+                        <!-- Contact Information -->
+                        <div class="col-12"><h6 class="border-bottom pb-2 mb-3 mt-2">Contact Information</h6></div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Phone <span class="text-danger">*</span></label>
+                            <input type="tel" name="phone" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" name="email" class="form-control">
+                        </div>
+                        <div class="col-md-12 mb-3">
+                            <label class="form-label">Address <span class="text-danger">*</span></label>
+                            <input type="text" name="address_line1" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">City <span class="text-danger">*</span></label>
+                            <input type="text" name="city" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">District <span class="text-danger">*</span></label>
+                            <input type="text" name="district" class="form-control" required>
+                        </div>
+                        
+                        <!-- Next of Kin -->
+                        <div class="col-12"><h6 class="border-bottom pb-2 mb-3 mt-2">Next of Kin</h6></div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Next of Kin Name <span class="text-danger">*</span></label>
+                            <input type="text" name="next_of_kin_name" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Next of Kin Phone <span class="text-danger">*</span></label>
+                            <input type="tel" name="next_of_kin_phone" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Register Member</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Share Purchase Modal -->
+<div class="modal fade" id="sharePurchaseModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title"><i class="bi bi-pie-chart-fill"></i> Purchase Shares</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="sharePurchaseForm" method="POST" action="{% url 'transactions:share_purchase_ajax' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Member <span class="text-danger">*</span></label>
+                        <select name="member" class="form-select" required>
+                            <option value="">Select Member</option>
+                            <!-- Members will be loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Number of Shares <span class="text-danger">*</span></label>
+                        <input type="number" name="number_of_shares" class="form-control" min="1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Price per Share <span class="text-danger">*</span></label>
+                        <input type="number" name="price_per_share" class="form-control" step="0.01" value="10000" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Total Amount</label>
+                        <input type="text" class="form-control" id="shareTotalAmount" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-select" required id="sharePaymentMethodSelect">
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="check">Check</option>
+                            <option value="savings">Deduct from Savings Account</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="shareSavingsGroup" style="display:none;">
+                        <label class="form-label">Deduct From Member Savings Account</label>
+                        <select name="from_savings_account" id="shareSavingsSelect" class="form-select">
+                            <option value="">-- Select savings account --</option>
+                        </select>
+                        <small class="text-muted">If you choose an account, the share purchase amount will be withdrawn from it.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" name="reference_number" class="form-control">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">Purchase Shares</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Savings Deposit Modal -->
+<div class="modal fade" id="savingsDepositModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title"><i class="bi bi-piggy-bank-fill"></i> Savings Deposit</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="savingsDepositForm" method="POST" action="{% url 'transactions:savings_deposit_ajax' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Member <span class="text-danger">*</span></label>
+                        <select name="member" class="form-select" required>
+                            <option value="">Select Member</option>
+                            <!-- Members will be loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Type <span class="text-danger">*</span></label>
+                        <select name="account_type" class="form-select" required>
+                            <option value="regular">Regular Savings</option>
+                            <option value="fixed_deposit">Fixed Deposit</option>
+                            <option value="target">Target Savings</option>
+                            <option value="emergency">Emergency Fund</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-warning">Deposit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Savings Withdrawal Modal -->
+<div class="modal fade" id="savingsWithdrawalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title"><i class="bi bi-cash-stack"></i> Savings Withdrawal</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="savingsWithdrawalForm" method="POST" action="{% url 'transactions:savings_withdrawal_ajax' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Member <span class="text-danger">*</span></label>
+                        <select name="member" class="form-select" required>
+                            <option value="">Select Member</option>
+                            <!-- Members will be loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Amount <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Account Type <span class="text-danger">*</span></label>
+                        <select name="account_type" class="form-select" required>
+                            <option value="regular">Regular Savings</option>
+                            <option value="fixed_deposit">Fixed Deposit</option>
+                            <option value="target">Target Savings</option>
+                            <option value="emergency">Emergency Fund</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason <span class="text-danger">*</span></label>
+                        <textarea name="reason" class="form-control" rows="3" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">Withdraw</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Application Modal -->
+<div class="modal fade" id="loanApplicationModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-cash-coin"></i> New Loan Application</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="loanApplicationForm" method="POST" action="{% url 'loans:loan_application_ajax' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Member <span class="text-danger">*</span></label>
+                            <select name="member" class="form-select" required>
+                                <option value="">Select Member</option>
+                                <!-- Members will be loaded dynamically -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Loan Product <span class="text-danger">*</span></label>
+                            <select name="loan_product" class="form-select" required>
+                                <option value="">Select Loan Type</option>
+                                <!-- Loan products will be loaded dynamically -->
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Amount Requested <span class="text-danger">*</span></label>
+                            <input type="number" name="amount_requested" class="form-control" step="0.01" min="0.01" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Repayment Period (Months) <span class="text-danger">*</span></label>
+                            <input type="number" name="repayment_period" class="form-control" min="1" required>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Purpose of Loan <span class="text-danger">*</span></label>
+                            <textarea name="purpose" class="form-control" rows="3" required></textarea>
+                        </div>
+                        <div class="col-12 mb-3">
+                            <label class="form-label">Collateral/Security</label>
+                            <textarea name="collateral" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info">Submit Application</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Repayment Modal -->
+<div class="modal fade" id="loanRepaymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-arrow-repeat"></i> Record Loan Repayment</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="loanRepaymentForm" method="POST" action="{% url 'loans:loan_repayment_ajax' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3" id="repaymentMemberGroup">
+                        <label class="form-label">Member <span class="text-danger">*</span></label>
+                        <select name="member" class="form-select" required id="repaymentMemberSelect">
+                            <option value="">Select Member</option>
+                            <!-- Members will be loaded dynamically -->
+                        </select>
+                    </div>
+                    <div class="mb-3" id="repaymentLoanGroup">
+                        <label class="form-label">Loan <span class="text-danger">*</span></label>
+                        <select name="loan" class="form-select" required id="repaymentLoanSelect">
+                            <option value="">Select Member First</option>
+                            <!-- Loans will be loaded based on member -->
+                        </select>
+                    </div>
+                    <div class="mb-3" id="loanDetailsSection" style="display: none;">
+                        <div class="alert alert-info">
+                            <strong>Outstanding Balance:</strong> <span id="outstandingBalance">UGX 0</span><br>
+                            <strong>Monthly Installment:</strong> <span id="monthlyInstallment">UGX 0</span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Repayment Amount <span class="text-danger">*</span></label>
+                        <input type="number" name="amount" class="form-control" step="0.01" min="0.01" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Payment Method <span class="text-danger">*</span></label>
+                        <select name="payment_method" class="form-select" required>
+                            <option value="cash">Cash</option>
+                            <option value="bank_transfer">Bank Transfer</option>
+                            <option value="mobile_money">Mobile Money</option>
+                            <option value="check">Check</option>
+                        </select>
+                    </div>
+                    <div class="mb-3" id="repaymentSavingsGroup" style="display:none;">
+                        <label class="form-label">From Member Savings Account (optional)</label>
+                        <select name="from_savings_account" id="repaymentSavingsSelect" class="form-select">
+                            <option value="">-- Use external payment method --</option>
+                        </select>
+                        <small class="text-muted">Select a member savings account to debit for this repayment.</small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reference Number</label>
+                        <input type="text" name="reference_number" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes</label>
+                        <textarea name="notes" class="form-control" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Record Repayment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// SACCO Modal Forms JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    // Load active members into all member dropdowns
+    loadActiveMembers();
+    
+    // Load loan products
+    loadLoanProducts();
+    
+    // Share purchase calculation
+    setupShareCalculation();
+    
+    // Form submission handlers
+    setupFormHandlers();
+    
+    // Loan repayment context and member selection
+    setupLoanRepaymentModalContext();
+    setupLoanRepaymentHandlers();
+});
+
+// Load active members for dropdowns
+function loadActiveMembers() {
+    fetch('{% url "members:get_active_members_ajax" %}')
+        .then(response => response.json())
+        .then(data => {
+            const selects = document.querySelectorAll('select[name="member"]');
+            selects.forEach(select => {
+                // Clear existing options except first
+                while (select.options.length > 1) {
+                    select.remove(1);
+                }
+                // Add members
+                data.members.forEach(member => {
+                    const option = new Option(member.text, member.id);
+                    select.add(option);
+                });
+            });
+        })
+        .catch(error => console.error('Error loading members:', error));
+}
+
+// Load loan products for dropdown
+function loadLoanProducts() {
+    fetch('{% url "loans:get_loan_products_ajax" %}')
+        .then(response => response.json())
+        .then(data => {
+            const select = document.querySelector('select[name="loan_product"]');
+            if (select) {
+                // Clear existing options except first
+                while (select.options.length > 1) {
+                    select.remove(1);
+                }
+                // Add loan products
+                data.loan_products.forEach(product => {
+                    const option = new Option(product.text, product.id);
+                    select.add(option);
+                });
+            }
+        })
+        .catch(error => console.error('Error loading loan products:', error));
+}
+
+// Share purchase calculation
+function setupShareCalculation() {
+    const shareForm = document.getElementById('sharePurchaseForm');
+    if (shareForm) {
+        const sharesInput = shareForm.querySelector('[name="number_of_shares"]');
+        const priceInput = shareForm.querySelector('[name="price_per_share"]');
+        const totalInput = document.getElementById('shareTotalAmount');
+        
+        function calculateTotal() {
+            const shares = parseFloat(sharesInput.value) || 0;
+            const price = parseFloat(priceInput.value) || 0;
+            const total = shares * price;
+            totalInput.value = 'UGX ' + total.toLocaleString('en-UG', {minimumFractionDigits: 2});
+        }
+        
+        sharesInput?.addEventListener('input', calculateTotal);
+        priceInput?.addEventListener('input', calculateTotal);
+
+        // Populate member savings accounts when member is selected
+        const memberSelect = shareForm.querySelector('select[name="member"]');
+        const paymentMethodSelect = shareForm.querySelector('select[name="payment_method"]') || document.getElementById('sharePaymentMethodSelect');
+        const shareSavingsGroup = document.getElementById('shareSavingsGroup');
+        const shareSavingsSelect = document.getElementById('shareSavingsSelect');
+
+        function loadMemberSavings(memberId) {
+            if (!memberId) {
+                if (shareSavingsSelect) shareSavingsSelect.innerHTML = '<option value="">-- Select savings account --</option>';
+                if (shareSavingsGroup) shareSavingsGroup.style.display = 'none';
+                return;
+            }
+            fetch(`{% url 'members:get_member_savings_ajax' 0 %}`.replace('/0/', `/${memberId}/`))
+                .then(r => r.json())
+                .then(data => {
+                    if (!shareSavingsSelect) return;
+                    shareSavingsSelect.innerHTML = '<option value="">-- Select savings account --</option>';
+                    if (data.accounts && data.accounts.length > 0) {
+                        data.accounts.forEach(acc => {
+                            const opt = new Option(`${acc.account_type.replace('_',' ')} - ${acc.account_number} (UGX ${parseFloat(acc.available_balance || acc.current_balance).toLocaleString()})`, acc.id);
+                            shareSavingsSelect.add(opt);
+                        });
+                        // Auto-select if only one account exists
+                        if (data.accounts.length === 1) {
+                            shareSavingsSelect.value = data.accounts[0].id;
+                        }
+                        // Show group only if payment method is savings
+                        if (paymentMethodSelect && paymentMethodSelect.value === 'savings') {
+                            shareSavingsGroup.style.display = '';
+                        } else {
+                            shareSavingsGroup.style.display = 'none';
+                        }
+                    } else {
+                        shareSavingsGroup.style.display = 'none';
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading member savings for shares:', err);
+                    if (shareSavingsGroup) shareSavingsGroup.style.display = 'none';
+                });
+        }
+
+        // When member changes, load savings accounts
+        memberSelect?.addEventListener('change', function() {
+            loadMemberSavings(this.value);
+        });
+
+        // Toggle savings select visibility when payment method changes
+        paymentMethodSelect?.addEventListener('change', function() {
+            if (this.value === 'savings') {
+                // show only if accounts are loaded
+                const memberId = memberSelect?.value;
+                loadMemberSavings(memberId);
+            } else {
+                if (shareSavingsGroup) shareSavingsGroup.style.display = 'none';
+                if (shareSavingsSelect) shareSavingsSelect.selectedIndex = 0;
+            }
+        });
+    }
+}
+
+// Setup all form handlers
+function setupFormHandlers() {
+    // Member Registration
+    handleFormSubmit('memberRegistrationForm', 'memberRegistrationModal');
+    
+    // Share Purchase
+    handleFormSubmit('sharePurchaseForm', 'sharePurchaseModal');
+    
+    // Savings Deposit
+    handleFormSubmit('savingsDepositForm', 'savingsDepositModal');
+    
+    // Savings Withdrawal
+    handleFormSubmit('savingsWithdrawalForm', 'savingsWithdrawalModal');
+    
+    // Loan Application
+    handleFormSubmit('loanApplicationForm', 'loanApplicationModal');
+    
+    // Loan Repayment
+    handleFormSubmit('loanRepaymentForm', 'loanRepaymentModal');
+}
+
+// Generic form submission handler
+function handleFormSubmit(formId, modalId) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        // Clear previous errors
+        clearFormErrors(form);
+        
+        // Show loading state
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+        
+        // Prepare form data
+        const formData = new FormData(form);
+        
+        // Submit via AJAX
+        fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => {
+            // Check if response is ok (status 200-299)
+            if (!response.ok) {
+                // For 400 errors, still try to parse JSON error response
+                return response.json().then(errorData => {
+                    throw { status: response.status, data: errorData };
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // Success
+                showToast('success', data.message);
+                
+                // Close modal
+                const modal = bootstrap.Modal.getInstance(document.getElementById(modalId));
+                modal.hide();
+                
+                // Reset form
+                form.reset();
+                
+                // Reload page after short delay
+                setTimeout(() => {
+                    if (data.redirect_url) {
+                        window.location.href = data.redirect_url;
+                    } else {
+                        window.location.reload();
+                    }
+                }, 1000);
+            } else {
+                // Show errors
+                if (data.errors) {
+                    displayFormErrors(form, data.errors);
+                }
+                showToast('error', data.message || 'Please correct the errors and try again');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // Handle error response from server
+            if (error.data) {
+                if (error.data.errors) {
+                    displayFormErrors(form, error.data.errors);
+                }
+                showToast('error', error.data.message || 'An error occurred. Please try again.');
+            } else {
+                showToast('error', 'An error occurred. Please try again.');
+            }
+        })
+        .finally(() => {
+            // Restore button
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        });
+    });
+}
+
+// Clear form errors
+function clearFormErrors(form) {
+    form.querySelectorAll('.is-invalid').forEach(el => el.classList.remove('is-invalid'));
+    form.querySelectorAll('.invalid-feedback').forEach(el => el.remove());
+}
+
+// Display form errors
+function displayFormErrors(form, errors) {
+    for (const [field, messages] of Object.entries(errors)) {
+        if (field === '__all__') {
+            // General errors
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-danger';
+            alert.textContent = messages.join(', ');
+            form.querySelector('.modal-body').prepend(alert);
+        } else {
+            // Field-specific errors
+            const input = form.querySelector(`[name="${field}"]`);
+            if (input) {
+                input.classList.add('is-invalid');
+                const feedback = document.createElement('div');
+                feedback.className = 'invalid-feedback';
+                feedback.textContent = messages.join(', ');
+                input.parentNode.appendChild(feedback);
+            }
+        }
+    }
+}
+
+// Show toast notification
+function showToast(type, message) {
+    const toastHtml = `
+        <div class="toast align-items-center text-white bg-${type === 'success' ? 'success' : 'danger'} border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body">
+                    <i class="bi bi-${type === 'success' ? 'check-circle' : 'x-circle'}"></i> ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    `;
+    
+    let container = document.querySelector('.toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.className = 'toast-container position-fixed top-0 end-0 p-3';
+        container.style.zIndex = '9999';
+        document.body.appendChild(container);
+    }
+    
+    container.insertAdjacentHTML('beforeend', toastHtml);
+    const toast = new bootstrap.Toast(container.lastElementChild);
+    toast.show();
+}
+
+// Setup loan repayment handlers
+function setupLoanRepaymentHandlers() {
+    const memberSelect = document.getElementById('repaymentMemberSelect');
+    const loanSelect = document.getElementById('repaymentLoanSelect');
+    const loanDetailsSection = document.getElementById('loanDetailsSection');
+    
+    if (memberSelect) {
+        memberSelect.addEventListener('change', function() {
+            const memberId = this.value;
+            loanSelect.innerHTML = '<option value="">Loading loans...</option>';
+            loanDetailsSection.style.display = 'none';
+            
+            if (memberId) {
+                // Fetch active loans for the selected member
+                fetch(`/loans/ajax/member-loans/${memberId}/`)
+                    .then(response => response.json())
+                    .then(data => {
+                        loanSelect.innerHTML = '<option value="">Select Loan</option>';
+                        if (data.loans && data.loans.length > 0) {
+                            data.loans.forEach(loan => {
+                                const option = new Option(
+                                    `${loan.loan_number} - UGX ${loan.outstanding_balance.toLocaleString()} Outstanding`,
+                                    loan.id
+                                );
+                                option.dataset.outstanding = loan.outstanding_balance;
+                                option.dataset.installment = loan.monthly_installment;
+                                loanSelect.add(option);
+                            });
+                        } else {
+                            loanSelect.innerHTML = '<option value="">No active loans found</option>';
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error loading loans:', error);
+                        loanSelect.innerHTML = '<option value="">Error loading loans</option>';
+                    });
+
+                // Also fetch member savings accounts and populate select
+                fetch(`{% url 'members:get_member_savings_ajax' 0 %}`.replace('/0/', `/${memberId}/`))
+                    .then(r => r.json())
+                    .then(data => {
+                        const sg = document.getElementById('repaymentSavingsGroup');
+                        const sel = document.getElementById('repaymentSavingsSelect');
+                        if (!sel) return;
+                        // clear options
+                        sel.innerHTML = '<option value="">-- Use external payment method --</option>';
+                        if (data.accounts && data.accounts.length > 0) {
+                            data.accounts.forEach(acc => {
+                                const opt = new Option(`${acc.account_type.replace('_',' ')} - ${acc.account_number} (UGX ${parseFloat(acc.current_balance).toLocaleString()})`, acc.id);
+                                sel.add(opt);
+                            });
+                            sg.style.display = '';
+                        } else {
+                            sg.style.display = 'none';
+                        }
+                    })
+                    .catch(err => console.error('Error loading savings accounts:', err));
+            } else {
+                loanSelect.innerHTML = '<option value="">Select Member First</option>';
+                const sg = document.getElementById('repaymentSavingsGroup'); if (sg) sg.style.display = 'none';
+            }
+        });
+    }
+    
+    if (loanSelect) {
+        loanSelect.addEventListener('change', function() {
+            const selectedOption = this.options[this.selectedIndex];
+            if (selectedOption && selectedOption.dataset.outstanding) {
+                document.getElementById('outstandingBalance').textContent = 
+                    'UGX ' + parseFloat(selectedOption.dataset.outstanding).toLocaleString();
+                document.getElementById('monthlyInstallment').textContent = 
+                    'UGX ' + parseFloat(selectedOption.dataset.installment).toLocaleString();
+                loanDetailsSection.style.display = 'block';
+            } else {
+                loanDetailsSection.style.display = 'none';
+            }
+        });
+    }
+}
+
+function setupLoanRepaymentModalContext() {
+    const modalEl = document.getElementById('loanRepaymentModal');
+    const memberGroup = document.getElementById('repaymentMemberGroup');
+    const loanGroup = document.getElementById('repaymentLoanGroup');
+    const memberSelect = document.getElementById('repaymentMemberSelect');
+    const loanSelect = document.getElementById('repaymentLoanSelect');
+    const loanDetailsSection = document.getElementById('loanDetailsSection');
+    const outstandingBalance = document.getElementById('outstandingBalance');
+    const monthlyInstallment = document.getElementById('monthlyInstallment');
+
+    if (!modalEl || !memberSelect || !loanSelect) {
+        return;
+    }
+
+    modalEl.addEventListener('show.bs.modal', function(event) {
+        const triggerButton = event.relatedTarget;
+        const hasLoanContext = triggerButton && triggerButton.dataset && triggerButton.dataset.loanId;
+
+        // Reset generic state
+        memberGroup.style.display = '';
+        loanGroup.style.display = '';
+        memberSelect.required = true;
+        loanSelect.required = true;
+        loanSelect.innerHTML = '<option value="">Select Member First</option>';
+        loanDetailsSection.style.display = 'none';
+
+        if (hasLoanContext) {
+            const loanId = triggerButton.dataset.loanId;
+            const memberId = triggerButton.dataset.memberId;
+            const memberName = triggerButton.dataset.memberName || 'Selected Member';
+            const loanNumber = triggerButton.dataset.loanNumber || 'Selected Loan';
+            const outstanding = triggerButton.dataset.outstanding || '0';
+            const installment = triggerButton.dataset.installment || '0';
+
+            if (memberId) {
+                let memberOption = memberSelect.querySelector(`option[value="${memberId}"]`);
+                if (!memberOption) {
+                    memberOption = new Option(memberName, memberId);
+                    memberSelect.add(memberOption);
+                }
+                memberSelect.value = memberId;
+                memberGroup.style.display = 'none';
+                memberSelect.required = false;
+            }
+
+            loanSelect.innerHTML = '';
+            const loanOptionText = `${loanNumber} - UGX ${parseFloat(outstanding).toLocaleString()} Outstanding`;
+            const loanOption = new Option(loanOptionText, loanId, true, true);
+            loanOption.dataset.outstanding = outstanding;
+            loanOption.dataset.installment = installment;
+            loanSelect.add(loanOption);
+            loanGroup.style.display = 'none';
+            loanSelect.required = false;
+
+            outstandingBalance.textContent = 'UGX ' + parseFloat(outstanding).toLocaleString();
+            monthlyInstallment.textContent = 'UGX ' + parseFloat(installment).toLocaleString();
+            loanDetailsSection.style.display = 'block';
+        }
+    });
+}
+</script>

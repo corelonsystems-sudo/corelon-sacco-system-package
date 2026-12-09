@@ -1,0 +1,149 @@
+{% load crispy_forms_tags %}
+{% load humanize %}
+<style>
+  /* Modal tab styling to match app theme */
+  #loanUpdateTabs .nav-link { color: #334155; border-radius: 6px; }
+  #loanUpdateTabs .nav-link.active { background: #1B5E96; color: #fff; }
+  #pane-guarantors .list-group-item { border: 1px solid #eef2ff; border-radius: 6px; }
+  #openAddGuarantorBtn { margin-top: 8px; }
+  .modal .modal-footer { border-top: 1px solid #f1f5f9; }
+</style>
+<form method="post" id="loan-application-form">
+    {% csrf_token %}
+
+    <ul class="nav nav-pills mb-3" id="loanUpdateTabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-personal" data-bs-toggle="tab" data-bs-target="#pane-personal" type="button" role="tab">Member</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-terms" data-bs-toggle="tab" data-bs-target="#pane-terms" type="button" role="tab">Product & Terms</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-guarantors" data-bs-toggle="tab" data-bs-target="#pane-guarantors" type="button" role="tab">Guarantors</button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-notes" data-bs-toggle="tab" data-bs-target="#pane-notes" type="button" role="tab">Notes</button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <div class="tab-pane fade show active" id="pane-personal" role="tabpanel">
+        <div class="row">
+          <div class="col-md-12 mb-3">
+            <label class="form-label">Member</label>
+            {{ form.member }}
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="pane-terms" role="tabpanel">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label">Loan Product</label>
+            {{ form.loan_product }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Requested Amount</label>
+            {{ form.requested_amount }}
+          </div>
+          <div class="col-md-3 mb-3">
+            <label class="form-label">Repayment Period (months)</label>
+            {{ form.repayment_period_months }}
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="pane-guarantors" role="tabpanel">
+        <div class="row">
+          <div class="col-12 mb-2">
+            <h6 class="mb-2">Existing Guarantors</h6>
+            <div id="guarantorListContainer">
+              {% include 'loans/guarantor_list_fragment.html' with guarantors=appointment.guarantors.all %}
+            </div>
+            {% if not appointment.guarantors.all %}
+              <div class="mt-3">
+                <button class="btn btn-outline-primary btn-sm open-add-guarantor" id="openAddGuarantorBtn" data-loan-pk="{{ appointment.pk }}">Add Guarantor</button>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane fade" id="pane-notes" role="tabpanel">
+        <div class="row">
+          <div class="col-md-12 mb-3">
+            <label class="form-label">Purpose</label>
+            {{ form.purpose }}
+          </div>
+          <div class="col-md-12 mb-3">
+            <label class="form-label">Internal Notes</label>
+            {{ form.notes }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end mt-3">
+        <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+</form>
+
+<script>
+// Make nav tabs keyboard accessible for modal
+document.addEventListener('DOMContentLoaded', function(){
+  var tabs = document.querySelectorAll('#loanUpdateTabs button');
+  tabs.forEach(function(t){ t.addEventListener('shown.bs.tab', function(e){
+    // focus first input in shown tab
+    var pane = document.querySelector(e.target.getAttribute('data-bs-target'));
+    if(pane) {
+      var input = pane.querySelector('input, select, textarea');
+      if(input) input.focus();
+    }
+  }); });
+  
+  // Add Guarantor button handler
+  var addBtn = document.getElementById('openAddGuarantorBtn');
+  if(addBtn){
+    addBtn.addEventListener('click', function(e){
+      var loanPk = this.getAttribute('data-loan-pk');
+      // Create modal container
+      var modalHtml = '\n      <div class="modal fade" id="addGuarantorModal" tabindex="-1">\n        <div class="modal-dialog">\n          <div class="modal-content">\n            <div class="modal-header bg-primary text-white">\n              <h5 class="modal-title">Add Guarantor</h5>\n              <button class="btn-close btn-close-white" data-bs-dismiss="modal"></button>\n            </div>\n            <div class="modal-body" id="addGuarantorModalBody">\n              <div class="text-center py-4"><div class="spinner-border text-primary" role="status"></div><div class="mt-2 text-muted">Loading...</div></div>\n            </div>\n            <div class="modal-footer" id="addGuarantorModalFooter" style="display:none;">\n              <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>\n              <button class="btn btn-primary" id="addGuarantorSubmitBtn">Add Guarantor</button>\n            </div>\n          </div>\n        </div>\n      </div>';
+
+      var temp = document.createElement('div'); temp.innerHTML = modalHtml; document.body.appendChild(temp.firstChild);
+      var addModal = new bootstrap.Modal(document.getElementById('addGuarantorModal'));
+      addModal.show();
+
+      // Load form
+      fetch("{% url 'loans:add_guarantor_ajax' 0 %}".replace('/0/','/' + loanPk + '/'), {headers: {'X-Requested-With': 'XMLHttpRequest'}})
+        .then(r => r.text())
+        .then(html => {
+          document.getElementById('addGuarantorModalBody').innerHTML = html;
+          document.getElementById('addGuarantorModalFooter').style.display = '';
+
+          document.getElementById('addGuarantorSubmitBtn').onclick = function(){
+            var form = document.getElementById('addGuarantorForm');
+            var fd = new FormData(form);
+            fetch("{% url 'loans:add_guarantor_ajax' 0 %}".replace('/0/','/' + loanPk + '/'), {
+              method: 'POST',
+              headers: {'X-Requested-With': 'XMLHttpRequest'},
+              body: fd
+            }).then(r => r.json()).then(data => {
+              if(data.success){
+                // replace guarantor list
+                var container = document.getElementById('guarantorListContainer');
+                container.innerHTML = data.html;
+                // hide button
+                var btn = document.getElementById('openAddGuarantorBtn'); if(btn) btn.style.display = 'none';
+                addModal.hide();
+                document.getElementById('addGuarantorModal').remove();
+              } else {
+                alert(data.message || 'Failed to add');
+              }
+            }).catch(err=>{ alert('Network error'); });
+          };
+        }).catch(err=>{ document.getElementById('addGuarantorModalBody').innerHTML = '<div class="alert alert-danger">Failed to load form.</div>'; });
+    });
+  }
+});
+</script>

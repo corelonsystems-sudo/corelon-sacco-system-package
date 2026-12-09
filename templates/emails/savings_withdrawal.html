@@ -1,0 +1,21 @@
+{% extends 'emails/base_notification.html' %}
+{% load humanize %}
+{% block email_title %}Savings withdrawal confirmation{% endblock %}
+{% block preheader %}Savings withdrawal confirmation for UGX {{ transaction.amount|floatformat:0|intcomma }}{% endblock %}
+{% block headline %}You withdrew UGX {{ transaction.amount|floatformat:0|intcomma }}{% endblock %}
+{% block intro %}
+<p>Dear {{ member.get_full_name }},</p>
+<p>Your savings withdrawal has been successfully processed.</p>
+{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Transaction ID</td><td class="detail-value">{{ transaction.transaction_number }}</td></tr>
+<tr><td class="detail-label">Transaction date</td><td class="detail-value">{{ transaction.transaction_date|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Money withdrawn</td><td class="detail-value">UGX {{ transaction.amount|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Payment method</td><td class="detail-value">{{ transaction.get_payment_method_display }}</td></tr>
+{% if transaction.balance_after %}<tr><td class="detail-label">New balance</td><td class="detail-value">UGX {{ transaction.balance_after|floatformat:0|intcomma }}</td></tr>{% endif %}
+<tr><td class="detail-label">Status</td><td class="detail-value">Completed</td></tr>
+<tr><td class="detail-label">Processed by</td><td class="detail-value muted-value">{{ transaction.processed_by.get_full_name|default:"SACCO office" }}</td></tr>
+{% endblock %}
+{% block note_content %}
+<div class="note-box">Please confirm that you received the correct amount. If you did not authorize this withdrawal, contact the SACCO office immediately and quote transaction ID <strong>{{ transaction.transaction_number }}</strong>.</div>
+{% endblock %}

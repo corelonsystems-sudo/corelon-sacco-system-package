@@ -1,0 +1,60 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Loan {{ loan.loan_number }}{% endblock %}
+{% block content %}
+<div style="margin-bottom:12px" class="no-print"><a href="{% url 'members:member_loans' %}"><i class="bi bi-arrow-left"></i> All loans</a></div>
+<div class="balance-card">
+    <div class="balance-label">{{ loan.loan_product.name }} &middot; Outstanding balance</div>
+    <div class="balance-amount"><small>UGX</small>{{ loan.outstanding_balance|floatformat:0|intcomma }}</div>
+    <div class="balance-meta"><span class="chip">{{ loan.get_status_display }}</span><span class="chip">{{ loan.get_payment_progress_percentage|floatformat:0 }}% repaid</span></div>
+</div>
+{% if overdue_count %}<div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill"></i><span>{{ overdue_count }} instalment{{ overdue_count|pluralize }} overdue: UGX {{ overdue_amount|floatformat:0|intcomma }}. Please pay as soon as possible.</span></div>{% endif %}
+{% if next_due %}
+<div class="card" style="border-left:4px solid {% if next_due.status == 'overdue' %}var(--danger){% else %}var(--primary){% endif %}">
+    <div class="card-header">Next payment</div>
+    <div class="kv"><span>Due date</span><span>{{ next_due.due_date|date:"d M Y" }}</span></div>
+    <div class="kv"><span>Amount due</span><span class="{% if next_due.status == 'overdue' %}text-danger{% endif %}">UGX {{ next_due.remaining|floatformat:0|intcomma }}</span></div>
+    <div class="kv"><span>Instalment</span><span>{{ next_due.period }} of {{ loan.repayment_period_months }}</span></div>
+</div>
+{% endif %}
+<div class="grid-2">
+    <div class="card"><div class="card-header">Loan details</div>
+        <div class="kv"><span>Loan amount</span><span>UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</span></div>
+        <div class="kv"><span>Interest rate</span><span>{{ loan.interest_rate|floatformat:2 }}% per month ({{ loan.loan_product.get_interest_calculation_method_display }})</span></div>
+        <div class="kv"><span>Term</span><span>{{ loan.repayment_period_months }} months</span></div>
+        <div class="kv"><span>Monthly instalment</span><span>UGX {{ loan.monthly_installment|floatformat:0|intcomma }}</span></div>
+        <div class="kv"><span>Fees</span><span>UGX {{ loan.processing_fee|add:loan.insurance_fee|floatformat:0|intcomma }}</span></div>
+        <div class="kv"><span>Total payable</span><span>UGX {{ loan.total_payable|floatformat:0|intcomma }}</span></div>
+        <div class="kv"><span>Paid so far</span><span class="text-success">UGX {{ loan.total_paid|floatformat:0|intcomma }}</span></div>
+    </div>
+    <div class="card"><div class="card-header">Dates</div>
+        <div class="kv"><span>Applied</span><span>{{ loan.application_date|date:"d M Y" }}</span></div>
+        <div class="kv"><span>Approved</span><span>{{ loan.approval_date|date:"d M Y"|default:"—" }}</span></div>
+        <div class="kv"><span>Disbursed</span><span>{{ loan.disbursement_date|date:"d M Y"|default:"Not yet" }}</span></div>
+        <div class="kv"><span>Expected completion</span><span>{{ loan.expected_completion_date|date:"d M Y"|default:"—" }}</span></div>
+        <div class="kv"><span>Purpose</span><span>{{ loan.purpose|default:"—" }}</span></div>
+    </div>
+</div>
+<div class="card card-flush">
+    <div class="card-header">Repayment schedule {% if schedule %}<a href="{% url 'members:member_loan_print' loan.pk %}?print=1" target="_blank"><i class="bi bi-printer"></i> Print</a>{% endif %}</div>
+    {% if schedule %}
+    <div class="table-wrap"><table class="compact-table"><thead><tr><th>#</th><th>Due date</th><th class="text-right">Principal</th><th class="text-right">Interest</th><th class="text-right">Instalment</th><th class="text-right">Paid</th><th>Status</th></tr></thead><tbody>
+    {% for r in schedule %}<tr><td>{{ r.period }}</td><td>{{ r.due_date|date:"d M Y" }}</td><td class="text-right">{{ r.principal|floatformat:0|intcomma }}</td><td class="text-right">{{ r.interest|floatformat:0|intcomma }}</td><td class="text-right fw-bold">{{ r.total|floatformat:0|intcomma }}</td><td class="text-right">{{ r.paid|floatformat:0|intcomma }}</td><td><span class="badge {% if r.status == 'paid' %}badge-success{% elif r.status == 'overdue' %}badge-danger{% elif r.status == 'partial' %}badge-warning{% else %}badge-muted{% endif %}">{% if r.status == 'paid' %}Paid{% elif r.status == 'overdue' %}Overdue{% elif r.status == 'partial' %}Part paid{% else %}Upcoming{% endif %}</span></td></tr>{% endfor %}
+    </tbody></table></div>
+    <p class="muted" style="font-size:12px;padding:10px 12px">Payments are applied to instalments in date order. Processing and insurance fees are not included in the schedule.</p>
+    {% else %}<div class="empty"><i class="bi bi-calendar"></i><strong>No schedule yet</strong><p>The schedule appears once the loan is disbursed.</p></div>{% endif %}
+</div>
+<div class="card">
+    <div class="card-header">Payments</div>
+    {% for t in loan_transactions %}
+    <div class="transaction-item">
+        <span class="transaction-icon {% if t.transaction_type == 'loan_disbursement' %}deposit{% else %}withdrawal{% endif %}"><i class="bi bi-{% if t.transaction_type == 'loan_disbursement' %}arrow-down-left{% else %}check2{% endif %}"></i></span>
+        <div class="transaction-details"><div class="transaction-title">{{ t.get_transaction_type_display }}</div><div class="transaction-date">{{ t.transaction_date|date:"d M Y" }} &middot; {{ t.transaction_number }}</div></div>
+        <div class="transaction-amount">{{ t.amount|floatformat:0|intcomma }} <a href="{% url 'members:member_transaction_receipt' t.pk %}?print=1" target="_blank" title="Receipt"><i class="bi bi-receipt"></i></a></div>
+    </div>
+    {% empty %}
+    {% for r in repayments %}<div class="kv"><span>{{ r.payment_date|date:"d M Y" }} &middot; {{ r.get_payment_method_display }}</span><span>UGX {{ r.amount|floatformat:0|intcomma }}</span></div>
+    {% empty %}<div class="empty"><i class="bi bi-receipt"></i><strong>No payments yet</strong></div>{% endfor %}
+    {% endfor %}
+</div>
+{% endblock %}

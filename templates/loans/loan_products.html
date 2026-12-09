@@ -1,0 +1,378 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Loan Products{% endblock %}
+
+{% block page_title %}<div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Loan Products</div> <p class="dashboard-subtitle">View and manage all available loan products with their terms and requirements.</p> {% endblock %}
+
+{% block page_actions %}
+<div class="d-flex gap-2 flex-wrap">
+    <a href="{% url 'loans:loan_product_create' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle"></i> New Product
+    </a>
+    <a href="{% url 'loans:loan_dashboard' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-cash-coin"></i> Loan Dashboard
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <style>
+        :root {
+            --primary-dark: #1B5E96;
+            --primary-light: #2E8B57;
+            --primary-color: var(--primary-dark);
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --info-color: #bfeee8;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --surface: #ffffff;
+            --border-color: #e9ecef;
+            --muted-color: #6c757d;
+            --card-radius: 0.5rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            margin-bottom: 1.75rem;
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.25rem;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .dashboard-title {
+            margin: 0;
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #212529;
+        }
+
+        .dashboard-subtitle {
+            margin: 0;
+            color: var(--muted-color);
+            font-size: 0.95rem;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            gap: 1rem;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            margin-bottom: 1.5rem;
+        }
+
+        .dashboard-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            padding: 1.2rem;
+            box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04);
+            min-height: auto;
+        }
+
+        .dashboard-card1 {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            text-transform: uppercase;
+            padding: 1rem;
+            min-height: auto;
+            border-right: 1px solid #aaadae;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .dashboard-card1:hover {
+            transform: translateY(-4px);
+        }
+
+        .dashboard-cardl {
+            text-transform: uppercase;
+            padding: 1rem;
+            min-height: auto;
+            transition: transform 0.18s ease;
+        }
+
+        .dashboard-cardl:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(33,37,41,0.08);
+        }
+
+        .dashboard-card h6 {
+            margin-bottom: 0.85rem;
+            color: #212529;
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        .dashboard-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #212529;
+            line-height: 1;
+        }
+
+        .dashboard-label {
+            color: var(--muted-color);
+            font-size: 0.88rem;
+            margin-top: 0.25rem;
+        }
+
+        .table-card {
+            background: var(--surface);
+            border: 1px solid var(--border-color);
+            border-radius: var(--card-radius);
+            box-shadow: 0 12px 30px rgba(33, 37, 41, 0.04);
+            overflow: hidden;
+            margin-bottom: 2rem;
+        }
+
+        .table-card-header {
+            padding: 1.1rem 1.25rem;
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            background: #f8f9fa;
+        }
+
+        .table-card-header h5 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .dashboard-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.75rem;
+        }
+
+        .dashboard-table th,
+        .dashboard-table td {
+            padding: 0.85rem 0.95rem;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+
+        .dashboard-table th {
+            text-align: left;
+            color: #495057;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+        }
+
+        .status-pill {
+            padding: 0.35rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .status-pill.active { background: #d4edda; color: #155724; }
+        .status-pill.inactive { background: #f8f9fa; color: #6c757d; }
+
+        .product-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding: 1rem;
+            border-bottom: 1px solid #e9ecef;
+            background: var(--surface);
+        }
+
+        .product-row:last-child {
+            border-bottom: none;
+        }
+
+        .product-row:hover {
+            background: #f8f9fa;
+        }
+
+        .product-header-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            gap: 1rem;
+        }
+
+        .product-name {
+            font-weight: 700;
+            color: #212529;
+            font-size: 0.95rem;
+        }
+
+        .product-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .product-details-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            font-size: 0.85rem;
+        }
+
+        .detail-cell {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            color: var(--muted-color);
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            margin-bottom: 0.25rem;
+        }
+
+        .detail-value {
+            color: #212529;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .btn-action {
+            padding: 0.35rem 0.65rem;
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 992px) {
+            .dashboard-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-header { gap: 0.5rem; }
+            .table-card-header { flex-direction: column; align-items: flex-start; }
+            .product-header-row { flex-direction: column; }
+            .product-details-row { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+
+    <section class="dashboard-header">
+        <div style="color: #f8f9fa !important;">
+            <h1 class="dashboard-title" style="color: #f8f9fa !important;">Loan Products</h1>
+            <p class="dashboard-subtitle" style="color: #f8f9fa !important;">Manage available loan products with their terms, rates, and requirements.</p>
+        </div>
+    </section>
+
+    <section class="dashboard-grid">
+        <article class="dashboard-card1">
+            <h6>Total Products</h6>
+            <div class="dashboard-value">{{ total_products|default:0 }}</div>
+            <div class="dashboard-label">All loan products</div>
+        </article>
+        <article class="dashboard-card1">
+            <h6>Active</h6>
+            <div class="dashboard-value" style="color: #198754 !important;">{{ active_products|default:0 }}</div>
+            <div class="dashboard-label">Available for lending</div>
+        </article>
+        <article class="dashboard-cardl">
+            <h6>Inactive</h6>
+            <div class="dashboard-value">{{ inactive_products|default:0 }}</div>
+            <div class="dashboard-label">Disabled products</div>
+        </article>
+    </section>
+
+    <div class="table-card">
+        <div class="table-card-header">
+            <div>
+                <h5>Loan Products</h5>
+                <div class="dashboard-label">Complete list of all available loan products</div>
+            </div>
+        </div>
+
+        {% if products %}
+            {% for product in products %}
+            <div class="product-row">
+                <div class="product-header-row">
+                    <div>
+                        <div class="product-name">{{ product.name }}</div>
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                            <span class="status-pill {% if product.is_active %}active{% else %}inactive{% endif %}">
+                                {% if product.is_active %}Active{% else %}Inactive{% endif %}
+                            </span>
+                            <span style="font-size: 0.75rem; color: var(--muted-color); padding: 0.35rem 0.65rem; background: #f1f3f5; border-radius: 999px; text-transform: uppercase; font-weight: 600;">
+                                {{ product.get_category_display }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="product-actions">
+                        <a href="{% url 'loans:loan_product_update' product.pk %}" class="btn btn-sm btn-outline-primary btn-action">
+                            <i class="bi bi-pencil"></i> Edit
+                        </a>
+                        <a href="{% url 'loans:loan_product_delete' product.pk %}" class="btn btn-sm btn-outline-danger btn-action" onclick="return confirm('Delete this product?')">
+                            <i class="bi bi-trash"></i> Delete
+                        </a>
+                    </div>
+                </div>
+
+                {% if product.description %}
+                <div style="font-size: 0.85rem; color: var(--muted-color); line-height: 1.5;">{{ product.description }}</div>
+                {% endif %}
+
+                <div class="product-details-row">
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-percent"></i> Interest Rate</span>
+                        <span class="detail-value">{{ product.interest_rate }}% / month</span>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-cash-coin"></i> Fees</span>
+                        <span class="detail-value">{{ product.processing_fee_percentage }}% + {{ product.insurance_fee_percentage }}%</span>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-wallet"></i> Loan Amount</span>
+                        <span class="detail-value">UGX {{ product.minimum_amount|intcomma }} - {{ product.maximum_amount|intcomma }}</span>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-calendar"></i> Repayment</span>
+                        <span class="detail-value">{{ product.minimum_period_months }} - {{ product.maximum_period_months }} months</span>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-person-check"></i> Shares Required</span>
+                        <span class="detail-value">{{ product.minimum_shares_required }}</span>
+                    </div>
+                    {% if product.minimum_savings_required > 0 %}
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-piggy-bank"></i> Savings Required</span>
+                        <span class="detail-value">UGX {{ product.minimum_savings_required|intcomma }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-shield-check"></i> Guarantors</span>
+                        <span class="detail-value">
+                            {% if product.requires_guarantors %}{{ product.number_of_guarantors }} Required{% else %}Not Required{% endif %}
+                        </span>
+                    </div>
+                    <div class="detail-cell">
+                        <span class="detail-label"><i class="bi bi-safe"></i> Collateral</span>
+                        <span class="detail-value">
+                            {% if product.requires_collateral %}<span style="color: var(--danger-color);">Required</span>{% else %}<span style="color: var(--success-color);">Not Required</span>{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div style="text-align: center; padding: 3rem 1rem; color: var(--muted-color);">
+                <i class="bi bi-inbox" style="font-size: 2rem; opacity: 0.35; display: block; margin-bottom: 1rem;"></i>
+                <div>No loan products found.</div>
+                <a href="{% url 'loans:loan_product_create' %}" class="btn btn-primary btn-sm mt-3">
+                    <i class="bi bi-plus-circle"></i> Create First Product
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

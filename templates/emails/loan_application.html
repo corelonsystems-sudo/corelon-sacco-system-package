@@ -1,0 +1,34 @@
+{% extends 'emails/base_notification.html' %}
+{% load humanize %}
+{% block email_title %}Loan application received{% endblock %}
+{% block preheader %}Your loan application for UGX {{ loan.requested_amount|floatformat:0|intcomma }} was received{% endblock %}
+{% block headline %}We received your loan application{% endblock %}
+{% block intro %}
+<p>Dear {{ member.get_full_name }},</p>
+<p>Your application for <strong>UGX {{ loan.requested_amount|floatformat:0|intcomma }}</strong> is now under review.</p>
+{% endblock %}
+{% block details_title %}Application Details{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Loan number</td><td class="detail-value">{{ loan.loan_number }}</td></tr>
+<tr><td class="detail-label">Application date</td><td class="detail-value">{{ loan.application_date|date:"d M Y" }}</td></tr>
+<tr><td class="detail-label">Loan product</td><td class="detail-value">{{ loan.loan_product.name }}</td></tr>
+<tr><td class="detail-label">Amount requested</td><td class="detail-value">UGX {{ loan.requested_amount|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Repayment period</td><td class="detail-value">{{ loan.repayment_period_months }} months</td></tr>
+<tr><td class="detail-label">Interest rate</td><td class="detail-value">{{ loan.interest_rate }}% per month</td></tr>
+<tr><td class="detail-label">Status</td><td class="detail-value">Pending approval</td></tr>
+{% endblock %}
+{% block extra_content %}
+<div class="sub-section-title">What happens next?</div>
+<div class="text-block">
+    <ol>
+        <li>The loan committee reviews your application.</li>
+        <li>The office may contact you if additional information is needed.</li>
+        <li>You will receive the decision by email and SMS.</li>
+        <li>If approved, the loan will be prepared for disbursement.</li>
+    </ol>
+    <p>The review process normally takes 1–3 business days.</p>
+</div>
+{% endblock %}
+{% block note_content %}
+<div class="note-box">Keep loan number <strong>{{ loan.loan_number }}</strong> for reference when contacting the SACCO office about this application.</div>
+{% endblock %}

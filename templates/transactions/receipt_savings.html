@@ -1,0 +1,19 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Savings Receipt {{ transaction.transaction_number }}{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block doc_title %}{% if transaction.transaction_type == 'savings_deposit' %}Deposit{% else %}Withdrawal{% endif %} Receipt{% endblock %}
+{% block doc_sub %}Savings &middot; No. {{ transaction.transaction_number }}{% endblock %}
+{% block content %}
+{% include "print/_receipt_top.html" %}
+<h3 class="sec">Savings account</h3>
+<div class="grid2">
+  <div class="kv"><span>Account No.</span><span>{{ account.account_number|default:"—" }}</span></div>
+  <div class="kv"><span>Account type</span><span>{{ account.get_account_type_display|default:"Savings" }}</span></div>
+  <div class="kv"><span>Balance before</span><span>UGX {{ transaction.balance_before|default:0|floatformat:2|intcomma }}</span></div>
+  <div class="kv"><span>Balance after</span><span>UGX {{ transaction.balance_after|default:0|floatformat:2|intcomma }}</span></div>
+</div>
+<div class="amount-box avoid"><span class="lbl">Amount {% if transaction.transaction_type == 'savings_deposit' %}deposited{% else %}withdrawn{% endif %}</span><span class="val">UGX {{ transaction.amount|floatformat:2|intcomma }}</span></div>
+{% include "print/_receipt_bottom.html" %}
+{% endblock %}
+{% block foot_note %}Official receipt. Please keep it for your records.{% endblock %}

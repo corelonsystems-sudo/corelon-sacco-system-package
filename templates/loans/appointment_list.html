@@ -1,0 +1,1162 @@
+{% extends 'base.html' %}
+
+{% block title %}loan_applications - {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-calendar-check-fill me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">loan_application Management</span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loan_applicationCreateModal">
+        <i class="bi bi-calendar-plus"></i> Schedule New loan_application
+    </button>
+    <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-download"></i> Export
+        </button>
+        <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="#" onclick="exportloan_applicationsToExcel()"><i class="bi bi-file-earmark-excel"></i> Export to Excel</a></li>
+            <li><a class="dropdown-item" href="#" onclick="exportloan_applicationsToPDF()"><i class="bi bi-file-earmark-pdf"></i> Export to PDF</a></li>
+        </ul>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Compact Calendar Styles */
+    .compact-calendar-container {
+        background: white;
+        border-radius: 8px;
+        padding: 1rem;
+    }
+
+    .compact-calendar-grid {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 1px;
+        background: #e2e8f0;
+        border-radius: 8px;
+        overflow: hidden;
+    }
+
+    .calendar-day-header {
+        background: var(--alafia-primary);
+        color: white;
+        padding: 0.5rem;
+        text-align: center;
+        font-weight: 600;
+        font-size: 0.75rem;
+    }
+
+    .calendar-day-compact {
+        background: white;
+        min-height: 60px;
+        padding: 0.25rem;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        border: 1px solid transparent;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+    }
+
+    .calendar-day-compact:hover {
+        background: var(--alafia-primary-light);
+        border-color: var(--alafia-primary);
+    }
+
+    .calendar-day-compact.other-month {
+        background: #f8f9fa;
+        color: #6c757d;
+    }
+
+    .calendar-day-compact.today {
+        background: var(--alafia-success-light);
+        border-color: var(--alafia-success);
+        font-weight: bold;
+    }
+
+    .calendar-day-compact.has-loan_applications {
+        border-left: 3px solid var(--alafia-success);
+    }
+
+    .day-number-compact {
+        font-weight: 600;
+        font-size: 0.875rem;
+        margin-bottom: 0.125rem;
+    }
+
+    .loan_application-dot {
+        width: 6px;
+        height: 6px;
+        background: var(--alafia-success);
+        border-radius: 50%;
+        margin: 1px;
+    }
+
+    .loan_application-dots {
+        display: flex;
+        justify-content: center;
+        margin: 2px 0;
+    }
+
+    .view-loan_applications-link {
+        font-size: 0.55rem;
+        background: var(--alafia-primary);
+        color: white;
+        padding: 1px 4px;
+        border-radius: 3px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        margin-top: 2px;
+    }
+
+    .view-loan_applications-link:hover {
+        background: var(--alafia-success);
+        transform: scale(1.05);
+    }
+
+    .loan_application-count-compact {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        background: var(--alafia-primary);
+        color: white;
+        border-radius: 50%;
+        width: 16px;
+        height: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.625rem;
+        font-weight: 600;
+    }
+
+    .calendar-nav-header h5 {
+        color: var(--alafia-primary);
+        font-weight: 700;
+    }
+
+    .calendar-stats-compact {
+        padding: 0.5rem;
+        background: var(--alafia-primary-light);
+        border-radius: 6px;
+    }
+
+    /* View Toggle Styles */
+    .btn-check:checked + .btn-outline-primary {
+        background-color: var(--alafia-primary);
+        border-color: var(--alafia-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- loan_application Filters -->
+<div class="card mb-3" style="border: 1px solid #e3e6f0;">
+    <div class="card-body py-2">
+        <form method="GET" id="loan_applicationFilterForm">
+            <div class="row align-items-center g-2">
+                <div class="col-md-3">
+                    <input type="text" class="form-control form-control-sm" name="search" value="{{ search_query }}" placeholder="Search loan_applications..." style="border: 1px solid var(--alafia-primary);">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control form-control-sm" name="date_from" value="{{ date_from }}" placeholder="From">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" class="form-control form-control-sm" name="date_to" value="{{ date_to }}" placeholder="To">
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select form-select-sm" name="status">
+                        <option value="">All Status</option>
+                        <option value="scheduled" {% if status == 'scheduled' %}selected{% endif %}>Scheduled</option>
+                        <option value="confirmed" {% if status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                        <option value="completed" {% if status == 'completed' %}selected{% endif %}>Completed</option>
+                        <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="text" class="form-control form-control-sm" name="provider" placeholder="Provider" value="{{ provider_query }}">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-sm btn-primary">
+                        <i class="bi bi-search"></i>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary ms-1" onclick="clearFilters()">
+                        <i class="bi bi-x-circle"></i>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- loan_applications Calendar View Toggle -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">
+            loan_applications 
+            {% if date_from or date_to or status or search_query %}
+                - Filtered Results
+            {% endif %}
+        </h6>
+        <div class="btn-group btn-group-sm" role="group">
+            <input type="radio" class="btn-check" name="view" id="list-view" checked>
+            <label class="btn btn-outline-primary" for="list-view">
+                <i class="bi bi-list"></i> List
+            </label>
+            <input type="radio" class="btn-check" name="view" id="calendar-view">
+            <label class="btn btn-outline-primary" for="calendar-view">
+                <i class="bi bi-calendar"></i> Calendar
+            </label>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Column Filters (Hidden by default) -->
+        <div id="loan_applicationColumnFilters" class="card mb-3" style="display: none; border: 2px solid var(--alafia-success); border-radius: 10px;">
+            <div class="card-header" style="background: var(--alafia-success-gradient); color: white;">
+                <h6 class="mb-0"><i class="bi bi-funnel-fill me-2"></i>Column-Specific Filters</h6>
+            </div>
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-2">
+                        <input type="text" class="form-control form-control-sm" placeholder="Filter Date..." onkeyup="filterloan_applicationColumn(0, this.value)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" class="form-control form-control-sm" placeholder="Filter Member..." onkeyup="filterloan_applicationColumn(1, this.value)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" class="form-control form-control-sm" placeholder="Filter loan_product..." onkeyup="filterloan_applicationColumn(2, this.value)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" class="form-control form-control-sm" placeholder="Filter Provider..." onkeyup="filterloan_applicationColumn(3, this.value)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" class="form-control form-control-sm" placeholder="Filter Status..." onkeyup="filterloan_applicationColumn(4, this.value)">
+                    </div>
+                    <div class="col-md-2">
+                        <input type="text" class="form-control form-control-sm" placeholder="Filter Duration..." onkeyup="filterloan_applicationColumn(5, this.value)">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- List View -->
+        <div id="list-view-content">
+            {% if page_obj %}
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm" id="loan_applicationsTable" style="border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+                        <thead style="background: var(--alafia-gradient); color: white;">
+                            <tr>
+                                <th onclick="sortloan_applicationTable(0)" style="cursor: pointer; user-select: none;">
+                                    Date & Time <i class="bi bi-arrow-down-up text-light"></i>
+                                </th>
+                                <th onclick="sortloan_applicationTable(1)" style="cursor: pointer; user-select: none;">
+                                    Member <i class="bi bi-arrow-down-up text-light"></i>
+                                </th>
+                                <th onclick="sortloan_applicationTable(2)" style="cursor: pointer; user-select: none;">
+                                    loan_product <i class="bi bi-arrow-down-up text-light"></i>
+                                </th>
+                                <th onclick="sortloan_applicationTable(3)" style="cursor: pointer; user-select: none;">
+                                    Provider <i class="bi bi-arrow-down-up text-light"></i>
+                                </th>
+                                <th onclick="sortloan_applicationTable(4)" style="cursor: pointer; user-select: none;">
+                                    Status <i class="bi bi-arrow-down-up text-light"></i>
+                                </th>
+                                <th onclick="sortloan_applicationTable(5)" style="cursor: pointer; user-select: none;">
+                                    Duration <i class="bi bi-arrow-down-up text-light"></i>
+                                </th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan_application in loan_applications %}
+                            <tr>
+                                <td>
+                                    <strong>{{ loan_application.application_date|date:"M d, Y" }}</strong><br>
+                                    <small class="text-muted">{{ loan_application.created_at|time:"g:i A" }}</small>
+                                </td>
+                                <td>
+                                    <a href="{% url 'members:patient_detail' loan_application.member.member_number %}" class="text-decoration-none">
+                                        {{ loan_application.member.get_full_name }}
+                                    </a><br>
+                                    <small class="text-muted">{{ loan_application.member.member_number }}</small>
+                                </td>
+                                <td>
+                                    {{ loan_application.loan_product.name }}<br>
+                                    <small class="text-muted">UGX {{ loan_application.loan_product.price }}</small>
+                                </td>
+                                <td>
+                                    {{ loan_application.provider.get_full_name }}<br>
+                                    <small class="text-muted">{{ loan_application.provider.get_role_display }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{% if loan_application.status == 'scheduled' %}secondary{% elif loan_application.status == 'confirmed' %}primary{% elif loan_application.status == 'in_progress' %}warning{% elif loan_application.status == 'completed' %}success{% elif loan_application.status == 'cancelled' %}danger{% else %}dark{% endif %}">
+                                        {{ loan_application.get_status_display }}
+                                    </span>
+                                </td>
+                                <td>{{ loan_application.loan_product.duration }} min</td>
+                                <td class="text-center" style="width: 120px; padding: 0.25rem;">
+                                    <a href="{% url 'loans:loan_application_detail' loan_application.id %}" class="btn btn-sm btn-link text-muted p-1" title="View">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                   
+                                    {% if loan_application.status == 'scheduled' or loan_application.status == 'confirmed' %}
+                                        <button class="btn btn-sm btn-link text-danger p-1" onclick="cancelloan_application({{ loan_application.id }})" title="Cancel">
+                                            <i class="bi bi-x"></i>
+                                        </button>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination with Page Size Selector -->
+                {% include 'includes/pagination_with_size.html' %}
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-calendar-x text-muted" style="font-size: 4rem;"></i>
+                    <h4 class="text-muted mt-3">No loan_applications Found</h4>
+                    {% if date_from or date_to or status or search_query %}
+                        <p class="text-muted">No loan_applications match your filter criteria.</p>
+                        <a href="{% url 'loans:loan_application_list' %}" class="btn btn-outline-primary">Clear Filters</a>
+                    {% else %}
+                        <p class="text-muted">Start by scheduling your first loan_application.</p>
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loan_applicationCreateModal">
+                            <i class="bi bi-calendar-plus"></i> Schedule First loan_application
+                        </button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Compact Calendar View -->
+        <div id="calendar-view-content" style="display: none;">
+            <div class="compact-calendar-container">
+                <!-- Compact Calendar Navigation -->
+                <div class="calendar-nav-header mb-2">
+                    <div class="row align-items-center g-2">
+                        <div class="col-md-4">
+                            <select class="form-select form-select-sm" id="monthSelector" onchange="changeCalendarMonth()">
+                                <option value="1">January</option>
+                                <option value="2">February</option>
+                                <option value="3">March</option>
+                                <option value="4">April</option>
+                                <option value="5">May</option>
+                                <option value="6">June</option>
+                                <option value="7">July</option>
+                                <option value="8">August</option>
+                                <option value="9">September</option>
+                                <option value="10">October</option>
+                                <option value="11">November</option>
+                                <option value="12">December</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select form-select-sm" id="yearSelector" onchange="changeCalendarYear()">
+                                <!-- Years will be populated by JavaScript -->
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="btn-group btn-group-sm w-100" role="group">
+                                <button class="btn btn-outline-primary" onclick="navigateMonth(-1)">
+                                    <i class="bi bi-chevron-left"></i>
+                                </button>
+                                <button class="btn btn-outline-secondary" onclick="goToToday()">Today</button>
+                                <button class="btn btn-outline-primary" onclick="navigateMonth(1)">
+                                    <i class="bi bi-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Compact Calendar Grid -->
+                <div class="compact-calendar-grid">
+                    <!-- Day Headers -->
+                    <div class="calendar-day-header">Mon</div>
+                    <div class="calendar-day-header">Tue</div>
+                    <div class="calendar-day-header">Wed</div>
+                    <div class="calendar-day-header">Thu</div>
+                    <div class="calendar-day-header">Fri</div>
+                    <div class="calendar-day-header">Sat</div>
+                    <div class="calendar-day-header">Sun</div>
+                    
+                    <!-- Calendar Days will be populated by JavaScript -->
+                    <div id="calendarDays" style="display: contents;"></div>
+                </div>
+
+                <!-- Calendar Stats -->
+                <div class="calendar-stats-compact mt-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted" id="monthStats">Loading...</small>
+                        <div>
+                            <button class="btn btn-sm btn-primary" onclick="refreshCalendar()">
+                                <i class="bi bi-arrow-clockwise"></i> Refresh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- loan_application Detail Modal -->
+<div class="modal fade" id="loan_applicationDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header" style="background: var(--alafia-gradient); color: white;">
+                <h5 class="modal-title" id="loan_applicationModalTitle">loan_application Details</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="loan_applicationModalBody">
+                <div class="text-center">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <a href="#" id="viewFullloan_applicationBtn" class="btn btn-primary">
+                    <i class="bi bi-eye"></i> View Full Details
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Today's loan_applications Summary -->
+<div class="row">
+    <div class="col-md-3">
+        <div class="card border-left-primary shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Today's loan_applications</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ today_loans_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-calendar-day fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-left-success shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Completed Today</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ completed_today_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-check-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-left-warning shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_loans_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-clock fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-left-danger shadow h-100 py-2">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col mr-2">
+                        <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">Cancelled</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800">{{ cancelled_today_count }}</div>
+                    </div>
+                    <div class="col-auto">
+                        <i class="bi bi-x-circle fa-2x text-gray-300"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for Advanced Table Features -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+<script>
+// View toggle functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const listViewRadio = document.getElementById('list-view');
+    const calendarViewRadio = document.getElementById('calendar-view');
+    const listViewContent = document.getElementById('list-view-content');
+    const calendarViewContent = document.getElementById('calendar-view-content');
+
+    listViewRadio.addEventListener('change', function() {
+        if (this.checked) {
+            listViewContent.style.display = 'block';
+            calendarViewContent.style.display = 'none';
+        }
+    });
+
+    calendarViewRadio.addEventListener('change', function() {
+        if (this.checked) {
+            listViewContent.style.display = 'none';
+            calendarViewContent.style.display = 'block';
+        }
+    });
+});
+
+// Toggle column filters
+function toggleloan_applicationColumnFilters() {
+    const filters = document.getElementById('loan_applicationColumnFilters');
+    filters.style.display = filters.style.display === 'none' ? 'block' : 'none';
+}
+
+// Toggle column visibility
+function toggleloan_applicationColumnVisibility() {
+    // Implementation for column visibility toggle
+    alert('Column visibility toggle - to be implemented');
+}
+
+// Filter table columns
+function filterloan_applicationColumn(columnIndex, filterValue) {
+    const table = document.getElementById('loan_applicationsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let i = 0; i < rows.length; i++) {
+        const cell = rows[i].getElementsByTagName('td')[columnIndex];
+        if (cell) {
+            const cellText = cell.textContent || cell.innerText;
+            if (cellText.toLowerCase().indexOf(filterValue.toLowerCase()) > -1) {
+                rows[i].style.display = '';
+            } else {
+                rows[i].style.display = 'none';
+            }
+        }
+    }
+}
+
+// Sort table
+let loan_applicationSortDirection = {};
+function sortloan_applicationTable(columnIndex) {
+    const table = document.getElementById('loan_applicationsTable');
+    const tbody = table.getElementsByTagName('tbody')[0];
+    const rows = Array.from(tbody.getElementsByTagName('tr'));
+    
+    const isAscending = loan_applicationSortDirection[columnIndex] !== 'asc';
+    loan_applicationSortDirection[columnIndex] = isAscending ? 'asc' : 'desc';
+    
+    rows.sort((a, b) => {
+        const aText = a.getElementsByTagName('td')[columnIndex].textContent.trim();
+        const bText = b.getElementsByTagName('td')[columnIndex].textContent.trim();
+        
+        if (isAscending) {
+            return aText.localeCompare(bText, undefined, {numeric: true});
+        } else {
+            return bText.localeCompare(aText, undefined, {numeric: true});
+        }
+    });
+    
+    rows.forEach(row => tbody.appendChild(row));
+    
+    // Update sort indicators
+    const headers = table.getElementsByTagName('th');
+    for (let i = 0; i < headers.length; i++) {
+        const icon = headers[i].querySelector('i');
+        if (icon) {
+            if (i === columnIndex) {
+                icon.className = isAscending ? 'bi bi-arrow-up text-light' : 'bi bi-arrow-down text-light';
+            } else {
+                icon.className = 'bi bi-arrow-down-up text-light';
+            }
+        }
+    }
+}
+
+// Calendar View Variables - Initialize to current date
+const today = new Date();
+let currentCalendarYear = today.getFullYear();
+let currentCalendarMonth = today.getMonth() + 1;
+let calendarloan_applications = {};
+
+// Initialize calendar and view toggle functionality
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize calendar if calendar view exists
+    if (document.getElementById('calendarView')) {
+        initializeYearSelector();
+        updateCalendarSelectors();
+        loadCalendarData();
+    }
+    
+    // View toggle functionality
+    const listViewRadio = document.getElementById('list-view');
+    const calendarViewRadio = document.getElementById('calendar-view');
+    const listViewContent = document.getElementById('list-view-content');
+    const calendarViewContent = document.getElementById('calendar-view-content');
+    
+    if (listViewRadio && calendarViewRadio && listViewContent && calendarViewContent) {
+        listViewRadio.addEventListener('change', function() {
+            if (this.checked) {
+                listViewContent.style.display = 'block';
+                calendarViewContent.style.display = 'none';
+            }
+        });
+
+        calendarViewRadio.addEventListener('change', function() {
+            if (this.checked) {
+                listViewContent.style.display = 'none';
+                calendarViewContent.style.display = 'block';
+                initializeYearSelector();
+                updateCalendarSelectors();
+                loadCalendarData();
+            }
+        });
+    }
+});
+
+// Calendar Functions
+function navigateMonth(direction) {
+    currentCalendarMonth += direction;
+    if (currentCalendarMonth < 1) {
+        currentCalendarMonth = 12;
+        currentCalendarYear--;
+    } else if (currentCalendarMonth > 12) {
+        currentCalendarMonth = 1;
+        currentCalendarYear++;
+    }
+    updateCalendarSelectors();
+    loadCalendarData();
+}
+
+function goToToday() {
+    const today = new Date();
+    currentCalendarYear = today.getFullYear();
+    currentCalendarMonth = today.getMonth() + 1;
+    updateCalendarSelectors();
+    loadCalendarData();
+}
+
+function changeCalendarMonth() {
+    const monthSelector = document.getElementById('monthSelector');
+    currentCalendarMonth = parseInt(monthSelector.value);
+    loadCalendarData();
+}
+
+function changeCalendarYear() {
+    const yearSelector = document.getElementById('yearSelector');
+    currentCalendarYear = parseInt(yearSelector.value);
+    loadCalendarData();
+}
+
+function updateCalendarSelectors() {
+    const monthSelector = document.getElementById('monthSelector');
+    const yearSelector = document.getElementById('yearSelector');
+    
+    if (monthSelector) {
+        monthSelector.value = currentCalendarMonth;
+    }
+    
+    if (yearSelector) {
+        yearSelector.value = currentCalendarYear;
+    }
+}
+
+function initializeYearSelector() {
+    const yearSelector = document.getElementById('yearSelector');
+    if (!yearSelector) return;
+    
+    const currentYear = new Date().getFullYear();
+    const startYear = currentYear - 5;
+    const endYear = currentYear + 5;
+    
+    yearSelector.innerHTML = '';
+    
+    for (let year = startYear; year <= endYear; year++) {
+        const option = document.createElement('option');
+        option.value = year;
+        option.textContent = year;
+        if (year === currentCalendarYear) {
+            option.selected = true;
+        }
+        yearSelector.appendChild(option);
+    }
+}
+
+function loadCalendarData() {
+    updateCalendarSelectors();
+    renderCalendar();
+    updateMonthStats();
+}
+
+function updateCalendarHeader() {
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December'];
+    document.getElementById('currentMonthYear').textContent = 
+        monthNames[currentCalendarMonth - 1] + ' ' + currentCalendarYear;
+}
+
+function renderCalendar() {
+    const calendarDays = document.getElementById('calendarDays');
+    const today = new Date();
+    const firstDay = new Date(currentCalendarYear, currentCalendarMonth - 1, 1);
+    const lastDay = new Date(currentCalendarYear, currentCalendarMonth, 0);
+    
+    // Calculate the start date (Monday of the week containing the first day)
+    const startDate = new Date(firstDay);
+    const dayOfWeek = (firstDay.getDay() + 6) % 7; // Convert Sunday=0 to Monday=0
+    startDate.setDate(startDate.getDate() - dayOfWeek);
+    
+    let calendarHTML = '';
+    
+    // Generate 6 weeks (42 days) to ensure full calendar grid
+    for (let i = 0; i < 42; i++) {
+        const currentDate = new Date(startDate);
+        currentDate.setDate(startDate.getDate() + i);
+        
+        const isCurrentMonth = currentDate.getMonth() === (currentCalendarMonth - 1);
+        const isToday = currentDate.toDateString() === today.toDateString();
+        const dateStr = currentDate.toISOString().split('T')[0];
+        
+        // Get loan_applications for this day
+        const dayloan_applications = getDayloan_applications(dateStr);
+        
+        calendarHTML += '<div class="calendar-day-compact ' + 
+            (!isCurrentMonth ? 'other-month ' : '') + 
+            (isToday ? 'today ' : '') + 
+            (dayloan_applications.length > 0 ? 'has-loan_applications' : '') + 
+            '" onclick="showDayloan_applications(\'' + dateStr + '\')">' +
+            '<div class="day-number-compact">' + currentDate.getDate() + '</div>';
+        
+        // Show loan_application indicators and view link
+        if (dayloan_applications.length > 0) {
+            calendarHTML += '<div class="loan_application-count-compact">' + dayloan_applications.length + '</div>';
+            calendarHTML += '<div class="loan_application-dots">';
+            
+            // Show up to 3 dots for loan_applications
+            for (let j = 0; j < Math.min(dayloan_applications.length, 3); j++) {
+                calendarHTML += '<div class="loan_application-dot"></div>';
+            }
+            
+            calendarHTML += '</div>';
+            calendarHTML += '<div class="view-loan_applications-link" onclick="event.stopPropagation(); showDayloan_applications(\'' + dateStr + '\')">View</div>';
+        }
+        
+        calendarHTML += '</div>';
+    }
+    
+    calendarDays.innerHTML = calendarHTML;
+}
+
+function showDayloan_applications(dateStr) {
+    const dayloan_applications = getDayloan_applications(dateStr);
+    
+    if (dayloan_applications.length === 0) {
+        alert('No loan_applications for ' + dateStr);
+        return;
+    }
+    
+    // Show modal with all loan_applications for the day
+    const modal = new bootstrap.Modal(document.getElementById('loan_applicationDetailModal'));
+    const titleElement = document.getElementById('loan_applicationModalTitle');
+    const bodyElement = document.getElementById('loan_applicationModalBody');
+    const viewBtn = document.getElementById('viewFullloan_applicationBtn');
+    
+    const date = new Date(dateStr);
+    const formattedDate = date.toLocaleDateString('en-US', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    });
+    
+    titleElement.textContent = 'loan_applications for ' + formattedDate;
+    
+    const statusColors = {
+        'scheduled': 'warning',
+        'confirmed': 'success', 
+        'completed': 'primary',
+        'cancelled': 'danger'
+    };
+    
+    let loan_applicationsHTML = '<div class="row">';
+    
+    dayloan_applications.forEach((loan_application, index) => {
+        loan_applicationsHTML += `
+            <div class="col-md-6 mb-3">
+                <div class="card h-100 border-left-${statusColors[loan_application.status] || 'secondary'}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h6 class="card-title text-primary mb-0">
+                                <i class="bi bi-clock"></i> ${loan_application.time}
+                            </h6>
+                            <span class="badge bg-${statusColors[loan_application.status] || 'secondary'}">
+                                ${loan_application.status.charAt(0).toUpperCase() + loan_application.status.slice(1)}
+                            </span>
+                        </div>
+                        <p class="card-text mb-1">
+                            <strong><i class="bi bi-person"></i> Member:</strong> ${loan_application.member_name}
+                        </p>
+                        <p class="card-text mb-1">
+                            <strong><i class="bi bi-heart-pulse"></i> loan_product:</strong> ${loan_application.loan_product}
+                        </p>
+                        <p class="card-text mb-2">
+                            <strong><i class="bi bi-person-badge"></i> Provider:</strong> ${loan_application.provider}
+                        </p>
+                        <div class="text-end">
+                            <a href="/loan_applications/${loan_application.id}/" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> View Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+    
+    loan_applicationsHTML += '</div>';
+    
+    if (dayloan_applications.length > 4) {
+        loan_applicationsHTML += `
+            <div class="alert alert-info mt-3">
+                <i class="bi bi-info-circle"></i> 
+                Showing ${dayloan_applications.length} loan_applications for this day. 
+                Use the loan_application list view for more detailed management options.
+            </div>
+        `;
+    }
+    
+    bodyElement.innerHTML = loan_applicationsHTML;
+    
+    // Hide the single view button since we have individual buttons
+    viewBtn.style.display = 'none';
+    
+    modal.show();
+}
+
+function updateMonthStats() {
+    let totalloan_applications = 0;
+    for (const date in calendarloan_applicationData) {
+        totalloan_applications += calendarloan_applicationData[date].length;
+    }
+    document.getElementById('monthStats').textContent = totalloan_applications + ' loan_applications this month';
+}
+
+// Calendar loan_application data
+let calendarloan_applicationData = {};
+
+function getDayloan_applications(dateStr) {
+    return calendarloan_applicationData[dateStr] || [];
+}
+
+// Load loan_application data from Django backend
+function loadCalendarData() {
+    // Get current filter parameters from the form
+    const form = document.getElementById('loan_applicationFilterForm');
+    const formData = new FormData(form);
+    const params = new URLSearchParams(formData);
+    params.append('year', currentCalendarYear);
+    params.append('month', currentCalendarMonth);
+    
+    const url = `/loan_applications/calendar/?${params.toString()}`;
+    
+    fetch(url, {
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            calendarloan_applicationData = {};
+            
+            // Process loan_applications by date
+            if (data.loans_by_date) {
+                for (const [dateStr, loan_applications] of Object.entries(data.loans_by_date)) {
+                    calendarloan_applicationData[dateStr] = loan_applications.map(apt => ({
+                        id: apt.id,
+                        time: apt.created_at,
+                        member_name: apt.member_name,
+                        loan_product: apt.loan_product_name,
+                        provider: apt.provider_name,
+                        status: apt.status
+                    }));
+                }
+            }
+            
+            renderCalendar();
+            updateMonthStats();
+        })
+        .catch(error => {
+            console.error('Error loading calendar data:', error);
+            // Clear loan_application data for months with no loan_applications
+            calendarloan_applicationData = {};
+            renderCalendar();
+            updateMonthStats();
+        });
+}
+
+function showloan_applicationDetail(loan_applicationId) {
+    // Find the loan_application
+    let loan_application = null;
+    for (const date in calendarloan_applicationData) {
+        const found = calendarloan_applicationData[date].find(apt => apt.id === loan_applicationId);
+        if (found) {
+            loan_application = found;
+            break;
+        }
+    }
+    
+    if (!loan_application) return;
+    
+    // Show modal with loan_application details
+    const modal = new bootstrap.Modal(document.getElementById('loan_applicationDetailModal'));
+    const titleElement = document.getElementById('loan_applicationModalTitle');
+    const bodyElement = document.getElementById('loan_applicationModalBody');
+    const viewBtn = document.getElementById('viewFullloan_applicationBtn');
+    
+    titleElement.textContent = 'loan_application Details - ' + loan_application.member_name;
+    
+    const statusColors = {
+        'scheduled': 'warning',
+        'confirmed': 'success', 
+        'completed': 'primary',
+        'cancelled': 'danger'
+    };
+    
+    bodyElement.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card border-left-primary h-100">
+                    <div class="card-body">
+                        <h6 class="text-primary mb-3"><i class="bi bi-person-fill"></i> Member Information</h6>
+                        <p class="mb-2"><strong>Name:</strong> ${loan_application.member_name}</p>
+                        <p class="mb-2"><strong>loan_product:</strong> ${loan_application.loan_product}</p>
+                        <p class="mb-0"><strong>Provider:</strong> ${loan_application.provider}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card border-left-success h-100">
+                    <div class="card-body">
+                        <h6 class="text-success mb-3"><i class="bi bi-clock-fill"></i> loan_application Details</h6>
+                        <p class="mb-2"><strong>Time:</strong> ${loan_application.time}</p>
+                        <p class="mb-2"><strong>Status:</strong> 
+                            <span class="badge bg-${statusColors[loan_application.status]}">${loan_application.status.charAt(0).toUpperCase() + loan_application.status.slice(1)}</span>
+                        </p>
+                        <p class="mb-0"><strong>Duration:</strong> 60 minutes</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="text-info mb-3"><i class="bi bi-chat-text-fill"></i> Notes</h6>
+                        <p class="text-muted mb-0">Regular follow-up loan_application. Member showing good progress.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Check if loan_application exists before setting link
+    fetch('/loan_applications/' + loan_applicationId + '/', {method: 'HEAD'})
+        .then(response => {
+            if (response.ok) {
+                viewBtn.href = '/loan_applications/' + loan_applicationId + '/';
+                viewBtn.style.display = 'inline-block';
+            } else {
+                viewBtn.style.display = 'none';
+            }
+        })
+        .catch(() => {
+            viewBtn.style.display = 'none';
+        });
+    
+    modal.show();
+}
+
+// Connect to real loan_application data
+function loadRealloan_applicationData() {
+    loadCalendarData();
+}
+
+function refreshCalendar() {
+    loadCalendarData();
+}
+
+// Clear all filters
+function clearFilters() {
+    window.location.href = window.location.pathname;
+}
+
+// Apply filters when form changes
+document.addEventListener('DOMContentLoaded', function() {
+    const filterForm = document.getElementById('loan_applicationFilterForm');
+    if (filterForm) {
+        // Auto-submit on select change
+        const selects = filterForm.querySelectorAll('select');
+        selects.forEach(select => {
+            select.addEventListener('change', function() {
+                filterForm.submit();
+            });
+        });
+        
+        // Auto-submit on date change
+        const dateInputs = filterForm.querySelectorAll('input[type="date"]');
+        dateInputs.forEach(input => {
+            input.addEventListener('change', function() {
+                filterForm.submit();
+            });
+        });
+        
+        // Reload calendar when filters change
+        filterForm.addEventListener('submit', function(e) {
+            // If calendar view is active, reload calendar data with new filters
+            const calendarView = document.getElementById('calendar-view');
+            if (calendarView && calendarView.checked) {
+                e.preventDefault();
+                // Update URL with new parameters
+                const formData = new FormData(filterForm);
+                const params = new URLSearchParams(formData);
+                const newUrl = window.location.pathname + '?' + params.toString();
+                window.history.pushState({}, '', newUrl);
+                // Reload calendar with new filters
+                loadCalendarData();
+            }
+        });
+    }
+});
+
+// Export to Excel
+function exportloan_applicationsToExcel() {
+    const table = document.getElementById('loan_applicationsTable');
+    const wb = XLSX.utils.table_to_book(table, {sheet: 'loan_applications'});
+    const filename = `{{ sacco_settings.sacco_name|default:"Corelon SACCO System"|slugify }}_loan_applications_${new Date().toISOString().split('T')[0]}.xlsx`;
+    XLSX.writeFile(wb, filename);
+}
+
+// Export to PDF
+function exportloan_applicationsToPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    
+    // Add header
+    doc.setFontSize(16);
+    doc.text('{{ sacco_settings.sacco_name|default:"Corelon SACCO System"|escapejs }}', 20, 20);
+    doc.setFontSize(12);
+    doc.text('loan_application List Report', 20, 30);
+    doc.text(`Generated on: ${new Date().toLocaleDateString()}`, 20, 40);
+    
+    // Get table data
+    const table = document.getElementById('loan_applicationsTable');
+    const headers = [];
+    const data = [];
+    
+    // Extract headers
+    const headerCells = table.querySelectorAll('thead th');
+    headerCells.forEach((cell, index) => {
+        if (index < headerCells.length - 1) { // Exclude Actions column
+            headers.push(cell.textContent.replace(/\s+/g, ' ').trim());
+        }
+    });
+    
+    // Extract data
+    const rows = table.querySelectorAll('tbody tr');
+    rows.forEach(row => {
+        const rowData = [];
+        const cells = row.querySelectorAll('td');
+        cells.forEach((cell, index) => {
+            if (index < cells.length - 1) { // Exclude Actions column
+                rowData.push(cell.textContent.replace(/\s+/g, ' ').trim());
+            }
+        });
+        data.push(rowData);
+    });
+    
+    // Add table
+    doc.autoTable({
+        head: [headers],
+        body: data,
+        startY: 50,
+        theme: 'striped',
+        headStyles: { fillColor: [27, 94, 150] },
+        styles: { fontSize: 8 }
+    });
+    
+    const filename = `{{ sacco_settings.sacco_name|default:"Corelon SACCO System"|slugify }}_loan_applications_${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(filename);
+}
+
+// Real-time search
+document.getElementById('globalloan_applicationSearch').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const table = document.getElementById('loan_applicationsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        const cells = row.getElementsByTagName('td');
+        let found = false;
+        
+        for (let j = 0; j < cells.length - 1; j++) { // Exclude Actions column
+            const cellText = cells[j].textContent.toLowerCase();
+            if (cellText.indexOf(searchTerm) > -1) {
+                found = true;
+                break;
+            }
+        }
+        
+        row.style.display = found ? '' : 'none';
+    }
+});
+
+// Cancel loan_application function
+function cancelloan_application(loan_applicationId) {
+    if (confirm('Are you sure you want to cancel this loan_application?')) {
+        // This would typically make an AJAX call to cancel the loan_application
+        // For now, we'll redirect to a cancel URL
+        window.location.href = `/loan_applications/${loan_applicationId}/cancel/`;
+    }
+}
+</script>
+
+<style>
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+</style>
+{% endblock %}

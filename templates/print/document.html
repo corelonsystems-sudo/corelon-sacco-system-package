@@ -1,0 +1,83 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}Document{% endblock %} | {{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</title>
+<style>
+  @page { size: {% block page_size %}A4{% endblock %}; margin: 12mm 14mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 12px; color: #1f2937; background: #e5e7eb; line-height: 1.45; }
+  .sheet { background: #fff; width: 210mm; max-width: 100%; min-height: 150mm; margin: 16px auto; padding: 14mm; box-shadow: 0 4px 24px rgba(0,0,0,.12); }
+  .toolbar { position: sticky; top: 0; z-index: 10; display: flex; justify-content: center; gap: 8px; padding: 10px; background: #1f2937; }
+  .toolbar button, .toolbar a { font: inherit; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 6px; border: 0; cursor: pointer; text-decoration: none; }
+  .btn-print { background: {{ sacco_settings.primary_color|default:'#1B5E96' }}; color: #fff; }
+  .btn-close { background: #fff; color: #1f2937; }
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid {{ sacco_settings.primary_color|default:'#1B5E96' }}; }
+  .org { display: flex; gap: 12px; align-items: center; }
+  .org-logo { width: 56px; height: 56px; object-fit: contain; }
+  .org-mark { width: 52px; height: 52px; border-radius: 10px; background: {{ sacco_settings.primary_color|default:'#1B5E96' }}; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .org-name { font-size: 18px; font-weight: 800; color: #111827; text-transform: uppercase; letter-spacing: .02em; }
+  .org-meta { font-size: 11px; color: #4b5563; }
+  .doc-id { text-align: right; }
+  .doc-title { font-size: 16px; font-weight: 800; color: {{ sacco_settings.primary_color|default:'#1B5E96' }}; text-transform: uppercase; letter-spacing: .04em; }
+  .doc-sub { font-size: 11px; color: #4b5563; }
+  h3.sec { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #374151; margin: 16px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #e5e7eb; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px dotted #d1d5db; }
+  .kv span:first-child { color: #6b7280; }
+  .kv span:last-child { font-weight: 600; text-align: right; }
+  table.t { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 11px; }
+  table.t th { background: #f3f4f6; text-align: left; font-weight: 700; padding: 6px 8px; border: 1px solid #d1d5db; text-transform: uppercase; font-size: 10px; letter-spacing: .03em; }
+  table.t td { padding: 6px 8px; border: 1px solid #e5e7eb; }
+  table.t tfoot td { font-weight: 700; background: #f9fafb; }
+  .r { text-align: right; white-space: nowrap; }
+  .amount-box { margin: 16px 0 4px; border: 2px solid {{ sacco_settings.primary_color|default:'#1B5E96' }}; border-radius: 8px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+  .amount-box .lbl { font-size: 11px; font-weight: 700; text-transform: uppercase; color: #374151; letter-spacing: .05em; }
+  .amount-box .val { font-size: 22px; font-weight: 800; color: #111827; }
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; border: 1px solid currentColor; }
+  .ok { color: #15803d; } .warn { color: #b45309; } .bad { color: #b91c1c; }
+  .sigs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
+  .sig { border-top: 1px solid #374151; padding-top: 4px; font-size: 11px; color: #4b5563; }
+  .doc-foot { margin-top: 20px; padding-top: 8px; border-top: 1px solid #e5e7eb; font-size: 10px; color: #6b7280; display: flex; justify-content: space-between; gap: 12px; }
+  .muted { color: #6b7280; }
+  .avoid { break-inside: avoid; page-break-inside: avoid; }
+  {% block extra_css %}{% endblock %}
+  @media print {
+    body { background: #fff; }
+    .toolbar { display: none !important; }
+    .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+  }
+  @media screen and (max-width: 800px) { .sheet { margin: 0; padding: 16px; } .grid2, .sigs { grid-template-columns: 1fr; gap: 0; } .sigs { gap: 28px; } }
+</style>
+</head>
+<body>
+<div class="toolbar"><button class="btn-print" onclick="window.print()">Print</button><button class="btn-close" onclick="history.length > 1 ? history.back() : window.close()">Back</button></div>
+<div class="sheet">
+  <header class="doc-head">
+    <div class="org">
+      {% if sacco_settings.logo %}<img class="org-logo" src="{{ sacco_settings.logo.url }}" alt="">{% else %}<div class="org-mark">{{ sacco_settings.sacco_name|default:"Corelon SACCO System"|first|upper }}</div>{% endif %}
+      <div>
+        <div class="org-name">{{ sacco_settings.sacco_name|default:"Corelon SACCO System" }}</div>
+        {% if sacco_settings.tagline %}<div class="org-meta">{{ sacco_settings.tagline }}</div>{% endif %}
+        <div class="org-meta">{% if sacco_settings.address %}{{ sacco_settings.address }}{% endif %}{% if sacco_settings.phone %}{% if sacco_settings.address %} &middot; {% endif %}Tel: {{ sacco_settings.phone }}{% endif %}</div>
+        <div class="org-meta">{% if sacco_settings.email %}{{ sacco_settings.email }}{% endif %}{% if sacco_settings.website %}{% if sacco_settings.email %} &middot; {% endif %}{{ sacco_settings.website }}{% endif %}</div>
+      </div>
+    </div>
+    <div class="doc-id">
+      <div class="doc-title">{% block doc_title %}{% endblock %}</div>
+      <div class="doc-sub">{% block doc_sub %}{% endblock %}</div>
+    </div>
+  </header>
+  {% block content %}{% endblock %}
+  <footer class="doc-foot">
+    <span>{% block foot_note %}This is a computer-generated document.{% endblock %}</span>
+    <span>Printed {% now "d M Y, H:i" %}{% if request.user.is_authenticated %} by {{ request.user.get_full_name|default:request.user.username }}{% endif %}</span>
+  </footer>
+</div>
+{% if request.GET.print == '1' %}<script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 300); });</script>{% endif %}
+</body>
+</html>

@@ -1,0 +1,133 @@
+{% extends 'members/portal/base.html' %}
+{% load humanize %}
+
+{% block title %}My Loans{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="mb-1"><i class="bi bi-cash-stack"></i> My Loans</h2>
+            <p class="text-muted">View your loan history and repayments</p>
+        </div>
+    </div>
+    
+    <!-- Summary -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <div class="card text-center p-4">
+                <i class="bi bi-credit-card fs-1 text-primary mb-2"></i>
+                <h4 class="text-primary">UGX {{ total_approved|floatformat:0|intcomma }}</h4>
+                <small class="text-muted">Total Approved</small>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card text-center p-4">
+                <i class="bi bi-check-circle fs-1 text-success mb-2"></i>
+                <h4 class="text-success">UGX {{ total_repaid|floatformat:0|intcomma }}</h4>
+                <small class="text-muted">Total Repaid</small>
+            </div>
+        </div>
+    </div>
+    
+    <!-- All Loans -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-list-ul"></i> All Loans
+        </div>
+        <div class="card-body">
+            {% if loans %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Application Date</th>
+                                <th>Product</th>
+                                <th>Amount</th>
+                                <th>Repaid</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for loan in loans %}
+                            <tr>
+                                <td>{{ loan.application_date|date:"M d, Y" }}</td>
+                                <td>{{ loan.loan_product.product_name }}</td>
+                                <td class="fw-bold">UGX {{ loan.approved_amount|default:loan.requested_amount|floatformat:0|intcomma }}</td>
+                                <td>UGX {{ loan.total_repaid|default:0|floatformat:0|intcomma }}</td>
+                                <td>
+                                    {% if loan.status == 'active' %}
+                                        <span class="badge bg-warning">Active</span>
+                                    {% elif loan.status == 'pending' %}
+                                        <span class="badge bg-info">Pending</span>
+                                    {% elif loan.status == 'approved' %}
+                                        <span class="badge bg-primary">Approved</span>
+                                    {% elif loan.status == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% elif loan.status == 'rejected' %}
+                                        <span class="badge bg-danger">Rejected</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ loan.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                    <p class="text-muted">No loan history</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Recent Repayments -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-clock-history"></i> Recent Repayments
+        </div>
+        <div class="card-body">
+            {% if loan_repayments %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Loan Product</th>
+                                <th>Amount</th>
+                                <th>Method</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for repayment in loan_repayments %}
+                            <tr>
+                                <td>{{ repayment.payment_date|date:"M d, Y" }}</td>
+                                <td>{{ repayment.loan.loan_product.product_name }}</td>
+                                <td class="fw-bold text-success">UGX {{ repayment.amount|floatformat:0|intcomma }}</td>
+                                <td>{{ repayment.get_payment_method_display }}</td>
+                                <td>
+                                    {% if repayment.status == 'completed' %}
+                                        <span class="badge bg-success">Completed</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ repayment.get_status_display }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                    <p class="text-muted">No repayment history</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

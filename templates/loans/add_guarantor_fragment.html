@@ -1,0 +1,23 @@
+{% load humanize %}
+<form id="addGuarantorForm">
+  {% csrf_token %}
+  <div class="row">
+    <div class="col-md-8 mb-3">
+      <label class="form-label">Select Member</label>
+      <select name="member" class="form-control" required>
+        <option value="">-- select --</option>
+        {% for m in members %}
+        <option value="{{ m.pk }}">{{ m.get_full_name }} ({{ m.member_number }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4 mb-3">
+      <label class="form-label">Amount (UGX)</label>
+      <input type="number" name="guaranteed_amount" class="form-control" step="1000" required>
+    </div>
+    <div class="col-12 mb-3">
+      <label class="form-label">Relationship</label>
+      <input type="text" name="guarantor_relationship" class="form-control">
+    </div>
+  </div>
+</form>

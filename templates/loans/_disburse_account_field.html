@@ -1,0 +1,15 @@
+{% load humanize %}{% with accounts=loan.member.savings_accounts.all %}
+<div class="mb-3">
+    <label class="form-label">Disburse To <span class="text-danger">*</span></label>
+    <select class="form-select" name="disbursement_account" required>
+        {% for acc in accounts %}{% if acc.status == 'active' %}
+        <option value="{{ acc.pk }}">Member account: {{ acc.get_account_type_display }} - {{ acc.account_number }} (UGX {{ acc.current_balance|floatformat:0|intcomma }})</option>
+        {% endif %}{% endfor %}
+        {% if not accounts %}
+        <option value="new" selected>Member account: open a Regular Savings account for {{ loan.member.get_full_name }} and credit it</option>
+        {% endif %}
+        <option value="external">Pay out directly (cash / bank / mobile money)</option>
+    </select>
+    <small class="text-muted">Funds paid into a member account are added to the member's savings balance and statement.</small>
+</div>
+{% endwith %}

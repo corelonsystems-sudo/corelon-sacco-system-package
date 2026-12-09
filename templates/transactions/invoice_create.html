@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Create Transaction - Physio & Nutrition SACCO{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-receipt-cutoff me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: var(--alafia-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">Create New Transaction</span>
+    </div>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Transaction Creation Form</h6>
+            </div>
+            <div class="card-body">
+                <form method="post" id="transaction-form">
+                    {% csrf_token %}
+                    
+                    <!-- Member Selection -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Member Information</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ form.member|as_crispy_field }}
+                            <div id="member-info" class="mt-2" style="display: none;">
+                                <div class="alert alert-info">
+                                    <div id="member-details"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Transaction Details -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Transaction Details</h5>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.due_date|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.tax_rate|as_crispy_field }}
+                        </div>
+                    </div>
+
+                    <!-- Loan Products/Items -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <h5 class="text-primary border-bottom pb-2">Loan Products & Items</h5>
+                        </div>
+                        <div class="col-md-12">
+                            {{ formset.management_form }}
+                            {% for form_item in formset %}
+                                <div class="formset-row border p-3 mb-3 rounded">
+                                    <div class="row">
+                                        <div class="col-md-3">
+                                            {{ form_item.loan product|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-3">
+                                            {{ form_item.description|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-2">
+                                            {{ form_item.quantity|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-2">
+                                            {{ form_item.unit_price|as_crispy_field }}
+                                        </div>
+                                        <div class="col-md-2">
+                                            {% if formset.can_delete %}
+                                                {{ form_item.DELETE }}
+                                                <label for="{{ form_item.DELETE.id_for_label }}" class="btn btn-outline-danger btn-sm">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </label>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% for hidden in form_item.hidden_fields %}
+                                        {{ hidden }}
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.discount_amount|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.notes|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'transactions:transaction_list' %}" class="btn btn-secondary me-md-2">Cancel</a>
+                        <button type="submit" class="btn btn-primary">Create Transaction</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <!-- Quick Loan Product Selection -->
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Quick Loan Product Selection</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    {% for loan product in loan products %}
+                    <div class="loan product-item mb-2 p-2 border rounded">
+                        <strong>{{ loan product.name }}</strong><br>
+                        <small class="text-muted">{{ loan product.description|truncatechars:50 }}</small><br>
+                        <!-- <span class="text-success">UGX {{ loan product.base_price }}</span> -->
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transaction Guidelines -->
+        <div class="card shadow">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary">Transaction Guidelines</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Select member and due date
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Add at least one loan product item
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Set appropriate tax rate if applicable
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success"></i>
+                        Review totals before creating
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'emails/base_notification.html' %}
+{% load humanize %}
+{% block email_title %}Loan fully repaid{% endblock %}
+{% block preheader %}Loan {{ loan.loan_number }} is fully repaid{% endblock %}
+{% block headline %}Your loan is fully repaid{% endblock %}
+{% block intro %}
+<p>Dear {{ member.get_full_name }},</p>
+<p>Congratulations. You have successfully completed repayment of loan <strong>{{ loan.loan_number }}</strong>.</p>
+{% endblock %}
+{% block details_title %}Loan Summary{% endblock %}
+{% block detail_rows %}
+<tr><td class="detail-label">Loan number</td><td class="detail-value">{{ loan.loan_number }}</td></tr>
+<tr><td class="detail-label">Disbursement date</td><td class="detail-value">{{ loan.disbursement_date|date:"d M Y" }}</td></tr>
+{% if loan.actual_completion_date %}<tr><td class="detail-label">Completion date</td><td class="detail-value">{{ loan.actual_completion_date|date:"d M Y" }}</td></tr>{% endif %}
+<tr><td class="detail-label">Loan amount</td><td class="detail-value">UGX {{ loan.approved_amount|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Total paid</td><td class="detail-value">UGX {{ loan.total_paid|floatformat:0|intcomma }}</td></tr>
+<tr><td class="detail-label">Repayment period</td><td class="detail-value">{{ loan.repayment_period_months }} months</td></tr>
+<tr><td class="detail-label">Status</td><td class="detail-value">Completed</td></tr>
+{% endblock %}
+{% block extra_content %}
+<div class="sub-section-title">What this means</div>
+<div class="text-block">
+    <ul>
+        <li>Your repayment record with the SACCO has been strengthened.</li>
+        <li>You may qualify for improved borrowing terms in future.</li>
+        <li>You remain eligible for SACCO savings, shares and loan services.</li>
+    </ul>
+    <p>Thank you for being a responsible member.</p>
+</div>
+{% endblock %}
+{% block note_content %}
+<div class="note-box">Keep this email as confirmation that loan <strong>{{ loan.loan_number }}</strong> has been fully repaid and closed.</div>
+{% endblock %}

@@ -1,0 +1,50 @@
+<!-- Approve Member Modal -->
+<div class="modal fade" id="approveMemberModal" tabindex="-1" role="dialog" aria-labelledby="approveMemberModalLabel" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="approveMemberModalLabel">Approve Member Account</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p>Approve membership for <strong>{{ member.get_full_name }}</strong> ({{ member.member_number }})?</p>
+        <p class="text-muted">Email: {{ member.email }} · Phone: {{ member.phone }}</p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="button" class="btn btn-primary" id="approveMemberBtn">Approve Member</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const btn = document.getElementById('approveMemberBtn');
+  const formAction = '{% url "accounts:approve_member_modal" member.pk %}';
+  if (btn) {
+    btn.addEventListener('click', function() {
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Approving...';
+      fetch(formAction, { method: 'POST', headers: { 'X-CSRFToken': document.querySelector('[name="csrfmiddlewaretoken"]') ? document.querySelector('[name="csrfmiddlewaretoken"]').value : '' } })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            const modalEl = document.getElementById('approveMemberModal');
+            bootstrap.Modal.getInstance(modalEl)?.hide();
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-success alert-dismissible fade show';
+            alert.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+            document.body.insertBefore(alert, document.body.firstChild);
+            setTimeout(() => location.reload(), 800);
+          } else {
+            alert(data.message || 'Error approving member');
+            btn.disabled = false;
+            btn.innerHTML = 'Approve Member';
+          }
+        })
+        .catch(err => { console.error(err); alert('Error approving member'); btn.disabled = false; btn.innerHTML = 'Approve Member'; });
+    });
+  }
+});
+</script>

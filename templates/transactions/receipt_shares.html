@@ -1,0 +1,19 @@
+{% extends "print/document.html" %}
+{% load humanize %}
+{% block title %}Share Receipt {{ transaction.transaction_number }}{% endblock %}
+{% block page_size %}A5{% endblock %}
+{% block doc_title %}Share {% if transaction.transaction_type == 'share_transfer' %}Transfer{% else %}Purchase{% endif %}{% endblock %}
+{% block doc_sub %}Receipt No. {{ transaction.transaction_number }}{% endblock %}
+{% block content %}
+{% include "print/_receipt_top.html" %}
+<h3 class="sec">Shares</h3>
+<div class="grid2">
+  <div class="kv"><span>Number of shares</span><span>{{ share_transaction.number_of_shares|default:"—" }}</span></div>
+  <div class="kv"><span>Price per share</span><span>{% if share_transaction.price_per_share %}UGX {{ share_transaction.price_per_share|floatformat:2|intcomma }}{% else %}—{% endif %}</span></div>
+  <div class="kv"><span>Certificate No.</span><span>{{ share_transaction.certificate_number|default:"—" }}</span></div>
+  <div class="kv"><span>Total shares held</span><span>{{ member.total_shares }}</span></div>
+</div>
+<div class="amount-box avoid"><span class="lbl">Amount paid</span><span class="val">UGX {{ transaction.amount|floatformat:2|intcomma }}</span></div>
+{% include "print/_receipt_bottom.html" %}
+{% endblock %}
+{% block foot_note %}Official receipt. Please keep it for your records.{% endblock %}

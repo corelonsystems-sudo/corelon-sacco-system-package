@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block page_title %}
+                <div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Loans Directory <span class="mb-2 opacity-75" style="font-size: small;">
+                   </div> 
+                <!-- <h1 class="h2 mb-2">{{ appointment.loan_number }}</h1> -->
+                 {% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+    <style>
+        :root{--primary-color:#10b8a8;--primary-dark:#1B5E96}
+        .loans-hero{
+            background: linear-gradient(90deg,var(--primary-dark) 0%, var(--primary-color) 100%);
+            color: #fff; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem;
+        }
+        .card1{
+        /* border: none !important; */
+        background: none !important;
+           /* border: 1px solid var(--border-color); */
+            padding: 0.04rem !important;
+            min-height: auto !important;
+            border-right: 1px solid rgba(13,110,253,0.12) !important;
+            /* transition: transform 0.18s ease, box-shadow 0.18s ease !important; */
+        }
+        .loans-hero .hero-left{display:flex;gap:1rem;align-items:center}
+        .loans-hero .avatar{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:4px solid rgba(255,255,255,0.08)}
+        .loans-stats .card{border-radius:12px}
+        .metric-value {font-weight:700}
+        .product-badge{background:rgba(255,255,255,0.12);padding:.25rem .6rem;border-radius:999px;color:#fff;font-size:.85rem}
+        .fab-add{position:fixed;right:28px;bottom:28px;background:var(--primary-color);color:#fff;border-radius:50%;width:56px;height:56px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(16,184,168,0.25);cursor:pointer}
+    </style>
+
+    <!-- Hero header like the image -->
+    <div class="loans-hero">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="hero-left">
+                    <div class="avatar"><i class="fas fa-file-invoice-dollar"></i></div>
+                    <div>
+                        <h3 class="mb-1">Loans</h3>
+                        <div class="small">Overview and management of loan applications</div>
+                        <div class="mt-2">
+                            <span class="product-badge">Dashboard</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'loans:loan_create' %}" class="btn btn-light btn-sm me-2">Create Loan</a>
+                <a href="#" class="btn btn-outline-light btn-sm">Export</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Large stat cards -->
+    <div class="row g-3 mb-3 loans-stats">
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Pending</div>
+                <div class="h4 metric-value mb-0">{{ stats.pending|default:0 }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Approved</div>
+                <div class="h4 metric-value mb-0">{{ stats.approved|default:0 }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Active</div>
+                <div class="h4 metric-value mb-0">{{ stats.active|default:0 }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Completed</div>
+                <div class="h4 metric-value mb-0">{{ stats.completed|default:0 }}</div>
+            </div>
+        </div>
+    </div><hr>
+
+<div class="bg-white">
+        <!-- Filter bar -->
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">From</label>
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">To</label>
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="" {% if not status %}selected{% endif %}>All</option>
+                <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="approved" {% if status == 'approved' %}selected{% endif %}>Approved</option>
+                <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+                <option value="completed" {% if status == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>Rejected</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4">
+            <label class="form-label small text-muted">Search</label>
+            <input type="text" name="search" value="{{ search_query }}" placeholder="Member, loan #, product" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+        </div>
+    </form>
+
+    <!-- Loans table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 pt-2">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Loan #</th>
+                            <th>Member</th>
+                            <th>Product</th>
+                            <th style="text-align:right;">Amount</th>
+                            <th>Status</th>
+                            <th>Applied</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loan in page_obj %}
+                        <tr>
+                            <td class="font-monospace"><a href="{% url 'loans:loan_detail' loan.pk %}" class="text-decoration-none">{{ loan.loan_number }}</a></td>
+                            <td><a href="{% url 'members:member_detail' loan.member.member_number %}" class="text-decoration-none">{{ loan.member.get_full_name }}</a></td>
+                            <td>{{ loan.loan_product.name }}</td>
+                            <td style="text-align:right;">UGX {{ loan.requested_amount|floatformat:0|intcomma }}</td>
+                            <td>
+                                {% if loan.status == 'pending' %}
+                                <span class="badge bg-warning text-dark small">Pending</span>
+                                {% elif loan.status == 'approved' %}
+                                <span class="badge bg-info text-dark small">Approved</span>
+                                {% elif loan.status == 'disbursed' or loan.status == 'active' %}
+                                <span class="badge bg-success small">Active</span>
+                                {% elif loan.status == 'completed' %}
+                                <span class="badge bg-secondary small">Completed</span>
+                                {% elif loan.status == 'rejected' %}
+                                <span class="badge bg-danger small">Rejected</span>
+                                {% else %}
+                                <span class="badge bg-secondary small">{{ loan.status|title }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ loan.application_date|date:"M d, Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No loans found. Try adjusting filters.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if page_obj.has_other_pages %}
+        <div class="card-footer bg-white border-0">
+            <nav>
+                <ul class="pagination mb-0 justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item"><a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">First</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Previous</a></li>
+                    {% endif %}
+                    <li class="page-item active"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+                    {% if page_obj.has_next %}
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Next</a></li>
+                    <li class="page-item"><a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">Last</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Small footer notes -->
+    <div class="text-muted small mt-2">Showing loans. Use filters to narrow results.</div>
+
+</div>
+
+    <!-- Include SACCO modals -->
+    {% include 'modals/sacco_modals.html' %}
+    
+    <!-- Floating add button -->
+    <a href="{% url 'loans:loan_create' %}" class="fab-add" title="Create loan">
+        <i class="fas fa-plus"></i>
+    </a>
+</div>
+{% endblock %}
+            </nav>

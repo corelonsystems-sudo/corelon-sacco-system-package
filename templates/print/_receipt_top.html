@@ -1,0 +1,17 @@
+{% load humanize %}<div class="grid2" style="margin-top:14px">
+  <div>
+    <h3 class="sec">Received from</h3>
+    <div class="kv"><span>Member</span><span>{{ member.get_full_name }}</span></div>
+    <div class="kv"><span>Member No.</span><span>{{ member.member_number }}</span></div>
+    <div class="kv"><span>Account No.</span><span>{{ member.account_number|default:"—" }}</span></div>
+    <div class="kv"><span>Phone</span><span>{{ member.phone|default:"—" }}</span></div>
+  </div>
+  <div>
+    <h3 class="sec">Transaction</h3>
+    <div class="kv"><span>Receipt No.</span><span>{{ transaction.transaction_number }}</span></div>
+    <div class="kv"><span>Date</span><span>{{ transaction.transaction_date|date:"d M Y, H:i" }}</span></div>
+    <div class="kv"><span>Payment method</span><span>{{ transaction.get_payment_method_display }}</span></div>
+    <div class="kv"><span>Reference</span><span>{{ transaction.reference_number|default:"—" }}</span></div>
+    <div class="kv"><span>Status</span><span><span class="badge {% if transaction.status == 'completed' %}ok{% elif transaction.status == 'pending' %}warn{% else %}bad{% endif %}">{{ transaction.get_status_display }}</span></span></div>
+  </div>
+</div>

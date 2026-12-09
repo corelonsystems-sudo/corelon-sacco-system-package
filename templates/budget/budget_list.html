@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% load budget_tags %}
+
+{% block title %}All Budgets - {{ SACCO_settings.SACCO_name }}{% endblock %}
+
+{% block page_title %}
+    <div class="d-flex align-items-center">
+        <i class="bi bi-folder2 me-3" style="font-size: 1.5rem; color: var(--alafia-primary);"></i>
+        <span style="background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 700;">
+            All Budgets
+        </span>
+    </div>
+{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group" role="group">
+    <a href="{% url 'budget:dashboard' %}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Dashboard
+    </a>
+    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createBudgetModal">
+        <i class="bi bi-plus-circle"></i> Create Budget
+    </button>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --alafia-primary: #0ea5e9;
+        --alafia-success: #10b981;
+        --alafia-warning: #f59e0b;
+        --alafia-danger: #ef4444;
+        --alafia-info: #6366f1;
+    }
+
+    .stats-card {
+        border-radius: 8px;
+        padding: 1rem;
+        background: white;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        border-left: 3px solid;
+        transition: transform 0.2s, box-shadow 0.2s;
+        height: 100%;
+    }
+
+    .stats-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    .stats-card.primary { border-left-color: var(--alafia-primary); }
+    .stats-card.success { border-left-color: var(--alafia-success); }
+    .stats-card.warning { border-left-color: var(--alafia-warning); }
+    .stats-card.danger { border-left-color: var(--alafia-danger); }
+
+    .stats-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .stats-icon.primary { background: rgba(14, 165, 233, 0.1); color: var(--alafia-primary); }
+    .stats-icon.success { background: rgba(16, 185, 129, 0.1); color: var(--alafia-success); }
+    .stats-icon.warning { background: rgba(245, 158, 11, 0.1); color: var(--alafia-warning); }
+    .stats-icon.danger { background: rgba(239, 68, 68, 0.1); color: var(--alafia-danger); }
+
+    .stats-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin: 0.25rem 0;
+        color: #1e293b;
+    }
+
+    .stats-label {
+        color: #64748b;
+        font-size: 0.75rem;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.25rem;
+    }
+
+    .table-wrapper {
+        background: white;
+        border-radius: 8px;
+        padding: 0;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        overflow: hidden;
+    }
+
+    .modern-table thead th {
+        background: linear-gradient(135deg, #0ea5e9 0%, #3b82f6 100%);
+        color: white;
+        font-weight: 600;
+        padding: 1rem;
+        text-align: left;
+        font-size: 0.875rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        border: none;
+    }
+
+    .modern-table tbody tr {
+        border-bottom: 1px solid #e2e8f0;
+        transition: background-color 0.2s;
+    }
+
+    .modern-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .modern-table tbody td {
+        padding: 1rem;
+        color: #475569;
+        font-size: 0.875rem;
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card primary">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Total Budgets</div>
+                        <div class="stats-value">{{ budgets.count }}</div>
+                        <small class="text-muted">All budget plans</small>
+                    </div>
+                    <div class="stats-icon primary">
+                        <i class="bi bi-folder2"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card success">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Active Budgets</div>
+                        <div class="stats-value">{{ budgets|count_by_status:'active' }}</div>
+                        <small class="text-muted">Currently active</small>
+                    </div>
+                    <div class="stats-icon success">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card warning">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Draft Budgets</div>
+                        <div class="stats-value">{{ budgets|count_by_status:'draft' }}</div>
+                        <small class="text-muted">Pending activation</small>
+                    </div>
+                    <div class="stats-icon warning">
+                        <i class="bi bi-file-earmark"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-3 col-md-6 mb-3">
+            <div class="stats-card danger">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="stats-label">Closed Budgets</div>
+                        <div class="stats-value">{{ budgets|count_by_status:'closed' }}</div>
+                        <small class="text-muted">Completed</small>
+                    </div>
+                    <div class="stats-icon danger">
+                        <i class="bi bi-x-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <div class="table-responsive">
+            <table class="modern-table table mb-0">
+                <thead>
+                        <tr>
+                            <th>Budget Name</th>
+                            <th>Period</th>
+                            <th>Total Amount</th>
+                            <th>Spent</th>
+                            <th>Remaining</th>
+                            <th>Utilization</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for budget in budgets %}
+                        <tr>
+                            <td>
+                                <strong>{{ budget.name }}</strong>
+                                {% if budget.description %}
+                                    <br><small class="text-muted">{{ budget.description|truncatewords:10 }}</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>
+                                    {{ budget.start_date|date:"M d" }} - {{ budget.end_date|date:"M d, Y" }}
+                                    <br><span class="badge bg-secondary">{{ budget.get_period_type_display }}</span>
+                                </small>
+                            </td>
+                            <td class="fw-bold">UGX {{ budget.total_amount|floatformat:0|intcomma }}</td>
+                            <td class="text-danger">UGX {{ budget.get_spent_amount|floatformat:0|intcomma }}</td>
+                            <td class="text-success">UGX {{ budget.get_remaining_amount|floatformat:0|intcomma }}</td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="progress me-2" style="height: 8px; width: 100px;">
+                                        {% with utilization=budget.get_utilization_percentage %}
+                                            <div class="progress-bar {% if utilization >= 90 %}bg-danger{% elif utilization >= 75 %}bg-warning{% else %}bg-success{% endif %}" 
+                                                 style="width: {{ utilization }}%"></div>
+                                        {% endwith %}
+                                    </div>
+                                    <small>{{ budget.get_utilization_percentage|floatformat:1 }}%</small>
+                                </div>
+                            </td>
+                            <td>
+                                {% if budget.status == 'draft' %}
+                                    <span class="badge bg-secondary">Draft</span>
+                                {% elif budget.status == 'active' %}
+                                    <span class="badge bg-success">Active</span>
+                                {% elif budget.status == 'closed' %}
+                                    <span class="badge bg-dark">Closed</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'budget:budget_detail' budget.pk %}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye"></i> View
+                                </a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center py-5">
+                                <i class="bi bi-folder2-open fs-1 text-muted mb-3"></i>
+                                <p class="text-muted mb-3">No budgets created yet</p>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createBudgetModal">
+                                    <i class="bi bi-plus-circle me-1"></i> Create First Budget
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% include 'budget/modals.html' %}
+{% endblock %}

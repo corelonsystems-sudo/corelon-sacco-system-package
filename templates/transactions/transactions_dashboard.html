@@ -1,0 +1,179 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block page_title %}
+                <div class="mb-2" style="font-size: 2rem;font-weight: 700;color: #212529;line-height: 1;">Transactions Directory</div> 
+                 {% endblock %}
+{% block content %}
+<div class="container-fluid py-3">
+    <style>
+        :root{--primary-color:#10b8a8;--primary-dark:#1B5E96}
+        .transactions-hero{
+            background: linear-gradient(90deg,var(--primary-dark) 0%, var(--primary-color) 100%);
+            color: #fff; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 1.25rem; margin-bottom: 1.25rem;
+        }
+        .card1{
+        background: none !important;
+           padding: 0.04rem !important;
+            min-height: auto !important;
+            border-right: 1px solid rgba(13,110,253,0.12) !important;
+        }
+        .transactions-hero .hero-left{display:flex;gap:1rem;align-items:center}
+        .transactions-hero .avatar{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-size:1.5rem;border:4px solid rgba(255,255,255,0.08)}
+        .transactions-stats .card{border-radius:12px}
+        .metric-value {font-weight:700}
+        .product-badge{background:rgba(255,255,255,0.12);padding:.25rem .6rem;border-radius:999px;color:#fff;font-size:.85rem}
+        .fab-add{position:fixed;right:28px;bottom:28px;background:var(--primary-color);color:#fff;border-radius:50%;width:56px;height:56px;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(16,184,168,0.25);cursor:pointer}
+    </style>
+
+    <!-- Hero header -->
+    <div class="transactions-hero">
+        <div class="row align-items-center">
+            <div class="col-md-8">
+                <div class="hero-left">
+                    <div class="avatar"><i class="fas fa-exchange-alt"></i></div>
+                    <div>
+                        <h3 class="mb-1">Transactions</h3>
+                        <div class="small">Overview and management of all transactions</div>
+                        <div class="mt-2">
+                            <span class="product-badge">Dashboard</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                <a href="{% url 'transactions:savings' %}" class="btn btn-light btn-sm me-2">Savings</a>
+                <a href="{% url 'transactions:shares' %}" class="btn btn-outline-light btn-sm">Shares</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Large stat cards -->
+    <div class="row g-3 mb-3 transactions-stats">
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Monthly Revenue</div>
+                <div class="h4 metric-value mb-0">UGX {{ monthly_revenue|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Outstanding</div>
+                <div class="h4 metric-value mb-0">UGX {{ outstanding_amount|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Today's Payments</div>
+                <div class="h4 metric-value mb-0">UGX {{ daily_payments|floatformat:0|intcomma }}</div>
+            </div>
+        </div>
+        <div class="col-6 col-sm-3">
+            <div class="card1 p-3 text-center">
+                <div class="small text-muted">Total Activity</div>
+                <div class="h4 metric-value mb-0">{{ total_transactions|default:0 }}</div>
+            </div>
+        </div>
+    </div><hr>
+
+<div class="bg-white">
+        <!-- Filter bar -->
+    <form method="get" class="row g-2 align-items-end mb-3">
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">From</label>
+            <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">To</label>
+            <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small text-muted">Type</label>
+            <select name="type" class="form-select form-select-sm">
+                <option value="">All Types</option>
+                <option value="savings_deposit">Savings Deposit</option>
+                <option value="savings_withdrawal">Savings Withdrawal</option>
+                <option value="share_purchase">Share Purchase</option>
+                <option value="dividend">Dividend</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-4">
+            <label class="form-label small text-muted">Search</label>
+            <input type="text" name="search" value="{{ search_query }}" placeholder="Member, transaction #, amount" class="form-control form-control-sm">
+        </div>
+        <div class="col-6 col-md-2">
+            <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+        </div>
+    </form>
+
+    <!-- Transactions table -->
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0 pt-2">
+                    <thead class="table-light small">
+                        <tr>
+                            <th>Date</th>
+                            <th>Transaction #</th>
+                            <th>Member</th>
+                            <th>Type</th>
+                            <th style="text-align:right;">Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for invoice in recent_invoices %}
+                        <tr>
+                            <td>{{ invoice.transaction_date|date:"M d, Y" }}</td>
+                            <td class="font-monospace"><a href="javascript:void(0)" class="text-decoration-none" style="cursor: pointer;" onclick="openTransactionModal({{ invoice.pk }})">
+                                {% if invoice.transaction_number %}
+                                    {{ invoice.transaction_number }}
+                                {% elif invoice.invoice_number %}
+                                    {{ invoice.invoice_number }}
+                                {% else %}
+                                    TXN-{{ invoice.id }}
+                                {% endif %}
+                            </a></td>
+                            <td>
+                                {% if invoice.member %}
+                                <a href="{% url 'members:member_detail' invoice.member.member_number %}" class="text-decoration-none">
+                                    {{ invoice.member.get_full_name }}
+                                </a>
+                                {% else %}
+                                N/A
+                                {% endif %}
+                            </td>
+                            <td>{{ invoice.get_transaction_type_display }}</td>
+                            <td style="text-align:right;">UGX {{ invoice.amount|floatformat:0|intcomma }}</td>
+                            <td>
+                                {% if invoice.status == 'completed' or invoice.status == 'paid' %}
+                                <span class="badge bg-success small">Completed</span>
+                                {% elif invoice.status == 'pending' or invoice.status == 'draft' %}
+                                <span class="badge bg-warning text-dark small">Pending</span>
+                                {% elif invoice.status == 'overdue' %}
+                                <span class="badge bg-danger small">Overdue</span>
+                                {% else %}
+                                <span class="badge bg-secondary small">{{ invoice.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">
+                                No transactions found. Try adjusting filters.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Small footer notes -->
+    <div class="text-muted small mt-2">Showing transactions. Use filters to narrow results.</div>
+
+</div>
+
+</div>
+{% endblock %}

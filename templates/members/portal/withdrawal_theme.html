@@ -1,0 +1,32 @@
+{% extends 'members/portal/base_theme.html' %}
+{% load humanize %}
+{% block page_title %}Request Withdrawal{% endblock %}
+{% block content %}
+{% if accounts %}
+<div class="card" style="max-width:620px">
+    <p class="muted" style="font-size:13px;margin-bottom:14px">Your request goes to the SACCO office. The money leaves your account only when staff approve and pay it.</p>
+    <form method="post" class="form-stack">
+        {% csrf_token %}
+        <div class="field"><label>From account</label>
+            <select name="account" class="form-control" required>
+                {% for a in accounts %}<option value="{{ a.pk }}" {% if values.account == a.pk|stringformat:"s" %}selected{% endif %}>{{ a.get_account_type_display }} &middot; {{ a.account_number }} &middot; can withdraw UGX {{ a.withdrawable|floatformat:0|intcomma }}</option>{% endfor %}
+            </select>
+            {% if errors.account %}<div class="field-error">{{ errors.account }}</div>{% endif %}
+        </div>
+        <div class="field"><label>Amount (UGX)</label><input type="number" name="amount" min="1" step="1" class="form-control" value="{{ values.amount }}" required>{% if errors.amount %}<div class="field-error">{{ errors.amount }}</div>{% endif %}</div>
+        <div class="field"><label>Receive money by</label>
+            <select name="payment_method" class="form-control" required>
+                <option value="bank_transfer" {% if values.payment_method == 'bank_transfer' %}selected{% endif %}>Bank transfer</option>
+                <option value="cash" {% if values.payment_method == 'cash' %}selected{% endif %}>Cash at the office</option>
+            </select>
+            {% if errors.payment_method %}<div class="field-error">{{ errors.payment_method }}</div>{% endif %}
+        </div>
+        <div class="field"><label>Bank account (for bank transfer)</label><input type="text" name="payout_details" class="form-control" maxlength="150" value="{{ values.payout_details }}" placeholder="Bank name and account number">{% if errors.payout_details %}<div class="field-error">{{ errors.payout_details }}</div>{% endif %}</div>
+        <div class="field"><label>Reason (optional)</label><textarea name="member_note" class="form-control" rows="2">{{ values.member_note }}</textarea></div>
+        <button type="submit" class="btn btn-primary btn-block"><i class="bi bi-send"></i> Send request</button>
+    </form>
+</div>
+{% else %}
+<div class="card"><div class="empty"><i class="bi bi-piggy-bank"></i><strong>No active savings account</strong><p>Contact the SACCO office to open or reactivate a savings account.</p></div></div>
+{% endif %}
+{% endblock %}

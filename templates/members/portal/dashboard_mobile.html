@@ -1,0 +1,195 @@
+{% extends 'members/portal/base_mobile.html' %}
+{% load static %}
+{% load humanize %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- Mobile App-Style Dashboard -->
+<div class="mobile-app-dashboard">
+    
+    <!-- Curved Header with Balance -->
+    <div class="curved-header">
+        <div class="header-top">
+            <div class="user-greeting">
+                <h2>Hello,</h2>
+                <h1>{{ member.first_name|upper }}</h1>
+            </div>
+            <div class="header-icons">
+                <button class="icon-btn" onclick="window.location.href='{% url 'members:member_profile' %}'">
+                    <i class="bi bi-grid"></i>
+                </button>
+                <button class="icon-btn">
+                    <i class="bi bi-bell"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="balance-card">
+            <div class="balance-label">Total Balance</div>
+            <div class="balance-amount">
+                Shs {{ total_balance|floatformat:0|intcomma }}
+            </div>
+            <div class="balance-subtitle">SACCO Member Account</div>
+        </div>
+        
+        <!-- Money Stack Icon Decoration -->
+        <div class="money-stack-icon">
+            <i class="bi bi-cash-stack"></i>
+        </div>
+    </div>
+    
+    <!-- Quick Actions Grid -->
+    <div class="quick-actions-section">
+        <div class="quick-actions-grid">
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_savings' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%)">
+                    <i class="bi bi-arrow-up"></i>
+                </div>
+                <div class="action-label">Save</div>
+            </div>
+            
+            <div class="action-item" onclick="scrollToSection('transactions')">
+                <div class="action-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%)">
+                    <i class="bi bi-arrow-down"></i>
+                </div>
+                <div class="action-label">Withdraw</div>
+            </div>
+            
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_statement' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)">
+                    <i class="bi bi-receipt"></i>
+                </div>
+                <div class="action-label">Bills</div>
+            </div>
+            
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_transactions' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)">
+                    <i class="bi bi-clock-history"></i>
+                </div>
+                <div class="action-label">History</div>
+            </div>
+            
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_loans' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%)">
+                    <i class="bi bi-cash-coin"></i>
+                </div>
+                <div class="action-label">Loans</div>
+            </div>
+            
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_shares' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #30cfd0 0%, #330867 100%)">
+                    <i class="bi bi-pie-chart"></i>
+                </div>
+                <div class="action-label">Shares</div>
+            </div>
+            
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_savings' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)">
+                    <i class="bi bi-piggy-bank"></i>
+                </div>
+                <div class="action-label">Savings</div>
+            </div>
+            
+            <div class="action-item" onclick="window.location.href='{% url 'members:member_profile' %}'">
+                <div class="action-icon" style="background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="action-label">Profile</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Account Stats Cards -->
+    <div class="stats-cards-slider">
+        <div class="stats-card purple-gradient">
+            <div class="stats-card-content">
+                <div class="stats-icon">
+                    <i class="bi bi-piggy-bank-fill"></i>
+                </div>
+                <div class="stats-info">
+                    <div class="stats-label">Savings</div>
+                    <div class="stats-value">Shs {{ total_savings|floatformat:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-card blue-gradient">
+            <div class="stats-card-content">
+                <div class="stats-icon">
+                    <i class="bi bi-pie-chart-fill"></i>
+                </div>
+                <div class="stats-info">
+                    <div class="stats-label">Shares</div>
+                    <div class="stats-value">Shs {{ total_shares|floatformat:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-card pink-gradient">
+            <div class="stats-card-content">
+                <div class="stats-icon">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+                <div class="stats-info">
+                    <div class="stats-label">Loans</div>
+                    <div class="stats-value">Shs {{ outstanding_balance|floatformat:0|intcomma }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Transactions -->
+    <div class="transactions-section" id="transactions">
+        <div class="section-header">
+            <h3>Recent Transactions</h3>
+            <a href="{% url 'members:member_transactions' %}" class="view-all-link">View All</a>
+        </div>
+        
+        <div class="transactions-list">
+            {% for transaction in recent_transactions %}
+            <div class="transaction-item">
+                <div class="transaction-icon {{ transaction.transaction_type }}">
+                    {% if transaction.transaction_type == 'deposit' or transaction.transaction_type == 'savings_deposit' %}
+                        <i class="bi bi-arrow-down-circle"></i>
+                    {% elif transaction.transaction_type == 'withdrawal' or transaction.transaction_type == 'savings_withdrawal' %}
+                        <i class="bi bi-arrow-up-circle"></i>
+                    {% elif transaction.transaction_type == 'loan_disbursement' %}
+                        <i class="bi bi-cash-coin"></i>
+                    {% elif transaction.transaction_type == 'loan_repayment' %}
+                        <i class="bi bi-arrow-return-left"></i>
+                    {% else %}
+                        <i class="bi bi-arrow-left-right"></i>
+                    {% endif %}
+                </div>
+                <div class="transaction-details">
+                    <div class="transaction-title">{{ transaction.get_transaction_type_display }}</div>
+                    <div class="transaction-date">{{ transaction.transaction_date|date:"d M Y" }}</div>
+                </div>
+                <div class="transaction-amount {{ transaction.transaction_type }}">
+                    {% if transaction.transaction_type == 'deposit' or transaction.transaction_type == 'savings_deposit' %}
+                        + Shs {{ transaction.amount|floatformat:0|intcomma }}
+                    {% else %}
+                        - Shs {{ transaction.amount|floatformat:0|intcomma }}
+                    {% endif %}
+                </div>
+            </div>
+            {% empty %}
+            <div class="empty-state">
+                <i class="bi bi-inbox"></i>
+                <p>No recent transactions</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    
+    <!-- Spacer for bottom nav -->
+    <div style="height: 80px;"></div>
+</div>
+
+<script>
+function scrollToSection(sectionId) {
+    document.getElementById(sectionId).scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+{% endblock %}

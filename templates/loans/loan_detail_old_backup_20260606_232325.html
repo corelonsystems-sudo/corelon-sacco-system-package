@@ -1,0 +1,584 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Loan Details - {{ appointment.loan_number }}{% endblock %}
+
+{% block page_title %}Loan {{ appointment.loan_number }}{% endblock %}
+
+{% block page_actions %}
+<!-- Quick Actions based on status -->
+{% if appointment.status == 'pending' %}
+<div class="btn-group">
+    <a href="{% url 'loans:loan_approve' appointment.pk %}" class="btn btn-success">
+        <i class="bi bi-check-circle"></i> Approve
+    </a>
+    <a href="{% url 'loans:loan_reject' appointment.pk %}" class="btn btn-danger">
+        <i class="bi bi-x-circle"></i> Reject
+    </a>
+</div>
+{% elif appointment.status == 'approved' %}
+<a href="{% url 'loans:loan_disburse' appointment.pk %}" class="btn btn-primary">
+    <i class="bi bi-cash-stack"></i> Disburse Loan
+</a>
+{% elif appointment.status == 'disbursed' or appointment.status == 'active' %}
+<button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal">
+    <i class="bi bi-arrow-repeat"></i> Record Repayment
+</button>
+{% endif %}
+<button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#loanCalculatorModal">
+    <i class="bi bi-calculator"></i> Loan Calculator
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <!-- Main Content -->
+        <div class="col-lg-8">
+            <!-- Status Alert -->
+            <div class="alert alert-{% if appointment.status == 'pending' %}warning{% elif appointment.status == 'approved' %}info{% elif appointment.status == 'disbursed' or appointment.status == 'active' %}success{% elif appointment.status == 'completed' %}secondary{% elif appointment.status == 'rejected' %}danger{% endif %} mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="mb-1">
+                            <i class="bi bi-{% if appointment.status == 'pending' %}clock{% elif appointment.status == 'approved' %}check-circle{% elif appointment.status == 'disbursed' or appointment.status == 'active' %}wallet2{% elif appointment.status == 'completed' %}check-all{% elif appointment.status == 'rejected' %}x-circle{% endif %}"></i>
+                            Status: <strong>{{ appointment.get_status_display|title }}</strong>
+                        </h5>
+                        {% if appointment.status == 'pending' %}
+                        <small>This loan is awaiting approval from staff.</small>
+                        {% elif appointment.status == 'approved' %}
+                        <small>This loan has been approved and is ready for disbursement.</small>
+                        {% elif appointment.status == 'disbursed' or appointment.status == 'active' %}
+                        <small>This loan is active and accepting repayments.</small>
+                        {% elif appointment.status == 'completed' %}
+                        <small>This loan has been fully repaid.</small>
+                        {% elif appointment.status == 'rejected' %}
+                        <small>This loan application was rejected.</small>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loan Information Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> Loan Information</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Loan Number:</td>
+                                    <td><strong class="font-monospace">{{ appointment.loan_number }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Member:</td>
+                                    <td>
+                                        <a href="{% url 'members:member_detail' appointment.member.member_number %}">
+                                            {{ appointment.member.get_full_name }}
+                                        </a>
+                                        <br><small class="text-muted">{{ appointment.member.member_number }}</small>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Loan Product:</td>
+                                    <td><strong>{{ appointment.loan_product.name }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Requested Amount:</td>
+                                    <td class="fw-bold text-primary">UGX {{ appointment.requested_amount|floatformat:0|intcomma }}</td>
+                                </tr>
+                                {% if appointment.approved_amount %}
+                                <tr>
+                                    <td class="text-muted">Approved Amount:</td>
+                                    <td class="fw-bold text-success">UGX {{ appointment.approved_amount|floatformat:0|intcomma }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-sm table-borderless">
+                                <tr>
+                                    <td class="text-muted">Interest Rate:</td>
+                                    <td><strong>{{ appointment.interest_rate }}%</strong> per annum</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Repayment Period:</td>
+                                    <td><strong>{{ appointment.repayment_period_months }}</strong> months</td>
+                                </tr>
+                                {% if appointment.monthly_installment %}
+                                <tr>
+                                    <td class="text-muted">Monthly Installment:</td>
+                                    <td class="fw-bold text-info">UGX {{ appointment.monthly_installment|floatformat:0|intcomma }}</td>
+                                </tr>
+                                {% endif %}
+                                <tr>
+                                    <td class="text-muted">Application Date:</td>
+                                    <td>{{ appointment.application_date|date:"M d, Y" }}</td>
+                                </tr>
+                                {% if appointment.disbursement_date %}
+                                <tr>
+                                    <td class="text-muted">Disbursement Date:</td>
+                                    <td>{{ appointment.disbursement_date|date:"M d, Y" }}</td>
+                                </tr>
+                                {% endif %}
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loan Calculations Card -->
+            {% if appointment.approved_amount and appointment.interest_rate %}
+            <div class="card mb-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-calculator-fill"></i> Loan Calculations</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card bg-primary bg-opacity-10 border-primary">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">Principal Amount</h6>
+                                    <h4 class="mb-0 text-primary">UGX {{ appointment.approved_amount|floatformat:0|intcomma }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-success bg-opacity-10 border-success">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">Interest ({{ appointment.interest_rate }}%)</h6>
+                                    {% widthratio appointment.approved_amount 100 appointment.interest_rate as interest_amount %}
+                                    <h4 class="mb-0 text-success">UGX {{ interest_amount|floatformat:0|intcomma }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-info bg-opacity-10 border-info">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">Total Payable</h6>
+                                    {% widthratio appointment.approved_amount 100 appointment.interest_rate as interest_amt %}
+                                    <h4 class="mb-0 text-info">UGX {{ appointment.approved_amount|add:interest_amt|floatformat:0|intcomma }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card bg-warning bg-opacity-10 border-warning">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-2">Monthly Installment</h6>
+                                    {% if appointment.monthly_installment %}
+                                    <h4 class="mb-0 text-warning">UGX {{ appointment.monthly_installment|floatformat:0|intcomma }}</h4>
+                                    {% else %}
+                                    <h4 class="mb-0 text-muted">Not calculated</h4>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Repayment Status (for active/disbursed loans) -->
+            {% if appointment.status == 'disbursed' or appointment.status == 'active' or appointment.status == 'completed' %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-arrow-repeat"></i> Repayment Status</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Total Paid</h6>
+                                    <h4 class="text-success mb-0">UGX {{ appointment.total_paid|default:0|floatformat:0|intcomma }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Outstanding Balance</h6>
+                                    <h4 class="text-warning mb-0">UGX {{ appointment.outstanding_balance|default:0|floatformat:0|intcomma }}</h4>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body text-center">
+                                    <h6 class="text-muted">Progress</h6>
+                                    {% if appointment.approved_amount > 0 %}
+                                    <h4 class="text-info mb-0">{% widthratio appointment.total_paid appointment.approved_amount 100 %}%</h4>
+                                    {% else %}
+                                    <h4 class="text-muted mb-0">0%</h4>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar -->
+                    {% if appointment.approved_amount > 0 %}
+                    <div class="progress" style="height: 30px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {% widthratio appointment.total_paid appointment.approved_amount 100 %}%">
+                            {% widthratio appointment.total_paid appointment.approved_amount 100 %}% Repaid
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between mt-3">
+                        <a href="{% url 'loans:loan_repayment' appointment.pk %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-clock-history"></i> View Repayment History
+                        </a>
+                        {% if appointment.status != 'completed' %}
+                        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal">
+                            <i class="bi bi-plus-circle"></i> Record Repayment
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Purpose and Collateral -->
+            {% if appointment.purpose or appointment.collateral_description %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-file-text"></i> Additional Information</h5>
+                </div>
+                <div class="card-body">
+                    {% if appointment.purpose %}
+                    <div class="mb-3">
+                        <h6 class="text-muted">Purpose of Loan</h6>
+                        <p class="mb-0">{{ appointment.purpose }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if appointment.collateral_description %}
+                    <div>
+                        <h6 class="text-muted">Collateral Description</h6>
+                        <p class="mb-0">{{ appointment.collateral_description }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Notes -->
+            {% if appointment.notes %}
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-sticky"></i> Notes</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-0" style="white-space: pre-line;">{{ appointment.notes }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Sidebar -->
+        <div class="col-lg-4">
+            <!-- Member Summary -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-circle"></i> Member Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <div class="mb-2">
+                            <i class="bi bi-person-circle" style="font-size: 4rem; color: var(--bs-primary);"></i>
+                        </div>
+                        <h5 class="mb-1">{{ appointment.member.get_full_name }}</h5>
+                        <p class="text-muted mb-0">{{ appointment.member.member_number }}</p>
+                    </div>
+                    
+                    <table class="table table-sm">
+                        <tr>
+                            <td class="text-muted">Phone:</td>
+                            <td>{{ appointment.member.phone }}</td>
+                        </tr>
+                        {% if appointment.member.email %}
+                        <tr>
+                            <td class="text-muted">Email:</td>
+                            <td>{{ appointment.member.email }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <td class="text-muted">Total Savings:</td>
+                            <td class="fw-bold text-success">UGX {{ appointment.member.total_savings|default:0|floatformat:0|intcomma }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Total Shares:</td>
+                            <td class="fw-bold text-info">{{ appointment.member.total_shares|default:0 }}</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Share Value:</td>
+                            <td class="fw-bold text-primary">UGX {{ appointment.member.share_value|default:0|floatformat:0|intcomma }}</td>
+                        </tr>
+                    </table>
+
+                    <a href="{% url 'members:member_detail' appointment.member.member_number %}" class="btn btn-outline-primary w-100">
+                        <i class="bi bi-eye"></i> View Full Profile
+                    </a>
+                </div>
+            </div>
+
+            <!-- Timeline -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Timeline</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <i class="bi bi-circle-fill text-primary" style="font-size: 0.5rem;"></i>
+                                </div>
+                                <div>
+                                    <strong>Application Submitted</strong>
+                                    <br><small class="text-muted">{{ appointment.application_date|date:"M d, Y" }}</small>
+                                    <br><small>By: {{ appointment.processed_by.get_full_name }}</small>
+                                </div>
+                            </div>
+                        </li>
+                        
+                        {% if appointment.approval_date %}
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i>
+                                </div>
+                                <div>
+                                    <strong>Loan Approved</strong>
+                                    <br><small class="text-muted">{{ appointment.approval_date|date:"M d, Y" }}</small>
+                                    {% if appointment.approved_by %}
+                                    <br><small>By: {{ appointment.approved_by.get_full_name }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </li>
+                        {% endif %}
+
+                        {% if appointment.disbursement_date %}
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <i class="bi bi-circle-fill text-info" style="font-size: 0.5rem;"></i>
+                                </div>
+                                <div>
+                                    <strong>Loan Disbursed</strong>
+                                    <br><small class="text-muted">{{ appointment.disbursement_date|date:"M d, Y" }}</small>
+                                    {% if appointment.disbursed_by %}
+                                    <br><small>By: {{ appointment.disbursed_by.get_full_name }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </li>
+                        {% endif %}
+
+                        {% if appointment.actual_completion_date %}
+                        <li class="mb-3">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <i class="bi bi-circle-fill text-success" style="font-size: 0.5rem;"></i>
+                                </div>
+                                <div>
+                                    <strong>Loan Completed</strong>
+                                    <br><small class="text-muted">{{ appointment.actual_completion_date|date:"M d, Y" }}</small>
+                                </div>
+                            </div>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-lightning-fill"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if appointment.status == 'pending' %}
+                        <a href="{% url 'loans:loan_approve' appointment.pk %}" class="btn btn-success">
+                            <i class="bi bi-check-circle"></i> Approve Loan
+                        </a>
+                        <a href="{% url 'loans:loan_reject' appointment.pk %}" class="btn btn-danger">
+                            <i class="bi bi-x-circle"></i> Reject Loan
+                        </a>
+                        {% elif appointment.status == 'approved' %}
+                        <a href="{% url 'loans:loan_disburse' appointment.pk %}" class="btn btn-primary">
+                            <i class="bi bi-cash-stack"></i> Disburse Loan
+                        </a>
+                        {% elif appointment.status == 'disbursed' or appointment.status == 'active' %}
+                        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#loanRepaymentModal">
+                            <i class="bi bi-arrow-repeat"></i> Record Repayment
+                        </button>
+                        <a href="{% url 'loans:loan_repayment' appointment.pk %}" class="btn btn-outline-primary">
+                            <i class="bi bi-clock-history"></i> View Repayments
+                        </a>
+                        {% endif %}
+                        
+                        <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#loanCalculatorModal">
+                            <i class="bi bi-calculator"></i> Loan Calculator
+                        </button>
+                        
+                        <a href="{% url 'loans:loan_dashboard' %}" class="btn btn-outline-secondary">
+                            <i class="bi bi-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Loan Calculator Modal -->
+<div class="modal fade" id="loanCalculatorModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-calculator-fill"></i> Loan Calculator</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Calculate Your Loan</h6>
+                        <div class="mb-3">
+                            <label class="form-label">Principal Amount (UGX)</label>
+                            <input type="number" class="form-control" id="calcPrincipal" value="{{ appointment.requested_amount|default:1000000 }}" step="10000">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Interest Rate (%)</label>
+                            <input type="number" class="form-control" id="calcInterest" value="{{ appointment.interest_rate|default:15 }}" step="0.1">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Repayment Period (months)</label>
+                            <input type="number" class="form-control" id="calcPeriod" value="{{ appointment.repayment_period_months|default:12 }}" min="1">
+                        </div>
+                        <button type="button" class="btn btn-primary w-100" onclick="calculateLoan()">
+                            <i class="bi bi-calculator"></i> Calculate
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="mb-3">Results</h6>
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">Monthly Installment</h6>
+                                <h3 class="mb-0 text-primary" id="resultMonthly">UGX 0</h3>
+                            </div>
+                        </div>
+                        <div class="card bg-light mb-3">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">Total Interest</h6>
+                                <h4 class="mb-0 text-success" id="resultInterest">UGX 0</h4>
+                            </div>
+                        </div>
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="text-muted mb-2">Total Payable</h6>
+                                <h4 class="mb-0 text-info" id="resultTotal">UGX 0</h4>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info mt-3 mb-0" id="calcBreakdown" style="display:none;">
+                            <small id="breakdownText"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Include SACCO modals -->
+{% include 'modals/sacco_modals.html' %}
+
+<script>
+// Loan Calculator Function with Monthly Compounding Interest
+function calculateLoan() {
+    const principal = parseFloat(document.getElementById('calcPrincipal').value) || 0;
+    const monthlyRatePercent = parseFloat(document.getElementById('calcInterest').value) || 0;
+    const months = parseInt(document.getElementById('calcPeriod').value) || 1;
+    
+    let monthlyInstallment, totalPayable, totalInterest;
+    
+    if (monthlyRatePercent > 0) {
+        // Monthly interest rate (entered rate is already monthly, just convert to decimal)
+        const monthlyRate = monthlyRatePercent / 100;
+        
+        // Loan payment formula: M = P × [r(1+r)^n] / [(1+r)^n - 1]
+        const numerator = monthlyRate * Math.pow(1 + monthlyRate, months);
+        const denominator = Math.pow(1 + monthlyRate, months) - 1;
+        
+        monthlyInstallment = principal * (numerator / denominator);
+        totalPayable = monthlyInstallment * months;
+        totalInterest = totalPayable - principal;
+    } else {
+        // No interest, just divide equally
+        monthlyInstallment = principal / months;
+        totalPayable = principal;
+        totalInterest = 0;
+    }
+    
+    // Format numbers
+    const formatter = new Intl.NumberFormat('en-UG');
+    
+    // Update results
+    document.getElementById('resultMonthly').textContent = 'UGX ' + formatter.format(monthlyInstallment.toFixed(0));
+    document.getElementById('resultInterest').textContent = 'UGX ' + formatter.format(totalInterest.toFixed(0));
+    document.getElementById('resultTotal').textContent = 'UGX ' + formatter.format(totalPayable.toFixed(0));
+    
+    // Show breakdown
+    const breakdown = document.getElementById('calcBreakdown');
+    const breakdownText = document.getElementById('breakdownText');
+    breakdownText.innerHTML = `
+        <strong>Calculation Breakdown (Monthly Compounding):</strong><br>
+        Principal: UGX ${formatter.format(principal)}<br>
+        Monthly Interest Rate: ${monthlyRatePercent}% per month<br>
+        Total Interest: UGX ${formatter.format(totalInterest.toFixed(0))}<br>
+        Total Payable: UGX ${formatter.format(totalPayable.toFixed(0))}<br>
+        Monthly Payment: UGX ${formatter.format(monthlyInstallment.toFixed(0))} × ${months} months
+    `;
+    breakdown.style.display = 'block';
+}
+
+// Auto-calculate on modal show
+document.addEventListener('DOMContentLoaded', function() {
+    const calcModal = document.getElementById('loanCalculatorModal');
+    if (calcModal) {
+        calcModal.addEventListener('shown.bs.modal', function() {
+            calculateLoan();
+        });
+    }
+    
+    // Pre-select member and loan in repayment modal
+    const repayModal = document.getElementById('loanRepaymentModal');
+    if (repayModal) {
+        repayModal.addEventListener('show.bs.modal', function() {
+            setTimeout(function() {
+                const memberSelect = document.getElementById('repaymentMemberSelect');
+                const loanSelect = document.getElementById('repaymentLoanSelect');
+                
+                if (memberSelect) {
+                    memberSelect.value = '{{ appointment.member.pk }}';
+                    memberSelect.dispatchEvent(new Event('change'));
+                }
+                
+                setTimeout(function() {
+                    if (loanSelect) {
+                        loanSelect.value = '{{ appointment.pk }}';
+                        loanSelect.dispatchEvent(new Event('change'));
+                    }
+                }, 500);
+            }, 100);
+        });
+    }
+});
+</script>
+{% endblock %}

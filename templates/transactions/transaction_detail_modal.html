@@ -1,0 +1,209 @@
+{% load humanize %}
+<!-- Transaction Detail Modal -->
+<div class="modal-header">
+    <h5 class="modal-title">
+        <i class="bi bi-receipt"></i> Transaction Details
+    </h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+    <!-- Transaction Header -->
+    <div style="background: linear-gradient(135deg, #1B5E96 0%, #2E8B57 100%); color: white; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div>
+                <div style="font-size: 12px; opacity: 0.9; text-transform: uppercase;">Transaction Number</div>
+                <div style="font-size: 18px; font-weight: 700;">{{ transaction.transaction_number }}</div>
+            </div>
+            <span style="background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; text-transform: uppercase;">{{ transaction.get_transaction_type_display }}</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; font-size: 13px;">
+            <div>
+                <div style="opacity: 0.9;">Date</div>
+                <div style="font-weight: 600;">{{ transaction.transaction_date|date:"d M Y H:i" }}</div>
+            </div>
+            <div>
+                <div style="opacity: 0.9;">Status</div>
+                <div style="font-weight: 600;">{{ transaction.get_status_display }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Amount Section -->
+    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #2E8B57;">
+        <div style="color: #6c757d; font-size: 12px; text-transform: uppercase; margin-bottom: 6px; font-weight: 700;">Transaction Amount</div>
+        <div style="font-size: 28px; font-weight: 700; color: #1B5E96;">UGX {{ transaction.amount|intcomma }}</div>
+    </div>
+
+    <!-- Member Information -->
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Member Details</h6>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Name</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ member.get_full_name }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Member ID</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ member.member_id }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Phone</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ member.phone_number|default:"—" }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Email</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ member.email|default:"—" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transaction Details -->
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Transaction Information</h6>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Type</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ transaction.get_transaction_type_display }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Payment Method</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ transaction.get_payment_method_display }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Reference</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ transaction.reference_number|default:"—" }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Status</div>
+                <span style="display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; background: #d4edda; color: #155724;">{{ transaction.get_status_display }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Balance Information -->
+    {% if transaction.balance_before or transaction.balance_after %}
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Balance Information</h6>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Balance Before</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">UGX {{ transaction.balance_before|intcomma }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Balance After</div>
+                <div style="font-size: 13px; font-weight: 600; color: #2E8B57;">UGX {{ transaction.balance_after|intcomma }}</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Account Information (for savings) -->
+    {% if account %}
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Account Details</h6>
+        <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+            <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Account Number</div>
+            <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ account.account_number }}</div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Loan Information (for loan transactions) -->
+    {% if loan %}
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Loan Details</h6>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Loan Number</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ loan.loan_number }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Product</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ loan.product.name }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Principal Amount</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">UGX {{ loan.principal_amount|intcomma }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Interest Rate</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ loan.product.interest_rate }}%</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Share Information (for share transactions) -->
+    {% if share_transaction %}
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Share Transaction Details</h6>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Number of Shares</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ share_transaction.number_of_shares }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Price per Share</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">UGX {{ share_transaction.price_per_share|intcomma }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Total Value</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">UGX {{ share_transaction.total_value|intcomma }}</div>
+            </div>
+            <div style="background: #f8f9fa; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 11px; color: #6c757d; margin-bottom: 4px; font-weight: 600;">Share Class</div>
+                <div style="font-size: 13px; font-weight: 600; color: #212529;">{{ share_transaction.get_share_class_display|default:"Standard" }}</div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Description -->
+    {% if transaction.description %}
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 8px; letter-spacing: 0.5px;">Description</h6>
+        <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; font-size: 13px; color: #212529;">{{ transaction.description }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Notes -->
+    {% if transaction.notes %}
+    <div style="margin-bottom: 20px;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 8px; letter-spacing: 0.5px;">Notes</h6>
+        <div style="background: #f8f9fa; padding: 12px; border-radius: 6px; font-size: 13px; color: #212529; line-height: 1.6;">{{ transaction.notes }}</div>
+    </div>
+    {% endif %}
+
+    <!-- Processing Information -->
+    <div style="margin-bottom: 0;">
+        <h6 style="font-size: 12px; font-weight: 700; text-transform: uppercase; color: #6c757d; margin-bottom: 12px; letter-spacing: 0.5px;">Processing Information</h6>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; font-size: 12px;">
+            <div>
+                <div style="color: #6c757d; margin-bottom: 4px;">Processed By</div>
+                <div style="font-weight: 600; color: #212529;">{{ transaction.processed_by.get_full_name|default:"System" }}</div>
+            </div>
+            {% if transaction.approved_by %}
+            <div>
+                <div style="color: #6c757d; margin-bottom: 4px;">Approved By</div>
+                <div style="font-weight: 600; color: #212529;">{{ transaction.approved_by.get_full_name }}</div>
+            </div>
+            {% endif %}
+            <div>
+                <div style="color: #6c757d; margin-bottom: 4px;">Created</div>
+                <div style="font-weight: 600; color: #212529;">{{ transaction.created_at|date:"d M Y H:i" }}</div>
+            </div>
+            <div>
+                <div style="color: #6c757d; margin-bottom: 4px;">Updated</div>
+                <div style="font-weight: 600; color: #212529;">{{ transaction.updated_at|date:"d M Y H:i" }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal-footer">
+    <a href="{% url 'transactions:transaction_receipt' transaction.pk %}" class="btn btn-primary btn-sm" target="_blank">
+        <i class="bi bi-printer"></i> Print Receipt
+    </a>
+    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+</div>

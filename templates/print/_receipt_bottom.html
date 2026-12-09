@@ -1,0 +1,5 @@
+{% load humanize %}{% if transaction.description or transaction.notes %}<h3 class="sec">Narration</h3><div>{{ transaction.description }}{% if transaction.notes and transaction.notes|first != '{' %}<br><span class="muted">{{ transaction.notes }}</span>{% endif %}</div>{% endif %}
+<div class="sigs avoid">
+  <div class="sig">Received by: {% if transaction.processed_by %}{{ transaction.processed_by.get_full_name|default:transaction.processed_by.username }}{% endif %}</div>
+  <div class="sig">Member's signature</div>
+</div>
